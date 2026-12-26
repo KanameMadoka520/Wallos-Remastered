@@ -1,10 +1,10 @@
 # Wallos-Remastered
 
-[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.2) · [升级与回退](docs/upgrade-go.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
+[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.3) · [升级与回退](docs/upgrade-go.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
 
 用一套自托管的订阅账本，回答三个问题。今年实际花了多少？下个月有哪些续费？哪些订阅值得调整？可以在浏览器里操作，也可以把指定范围的账本权限交给自己的 Agent。
 
-**v6.2.1-remastered.2** 使用 Go、SQLite 和浏览器原生前端。一个 Go 进程处理页面、API、MCP、备份和计划任务。容器内无需 PHP、Nginx、独立 cron 或额外数据库。旧链接里的 `.php` 只是保留的 HTTP 路径。
+**v6.2.1-remastered.3** 使用 Go、SQLite 和浏览器原生前端。一个 Go 进程处理页面、API、MCP、备份和计划任务。容器内无需 PHP、Nginx、独立 cron 或额外数据库。旧链接里的 `.php` 只是保留的 HTTP 路径。
 
 ![浅色仪表盘，展示近期扣款、年度预算和实际支出，全部为演示数据](screenshots/go-dashboard.png)
 
@@ -24,7 +24,7 @@
 
 ```bash
 mkdir wallos-remastered && cd wallos-remastered
-version=v6.2.1-remastered.2
+version=v6.2.1-remastered.3
 base=https://github.com/KanameMadoka520/Wallos-Remastered/releases/download/$version
 image=wallos-remastered-$version-linux-amd64.tar.gz
 for file in "$image" compose.new.yaml SHA256SUMS
@@ -96,9 +96,9 @@ curl -fsS http://127.0.0.1:18282/health
 ## 从源码构建
 
 ```bash
-git clone --branch v6.2.1-remastered.2 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
+git clone --branch v6.2.1-remastered.3 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
 cd Wallos-Remastered
-docker build --build-arg RELEASE_ID=v6.2.1-remastered.2 -t wallos-remastered:v6.2.1-remastered.2 .
+docker build --build-arg RELEASE_ID=v6.2.1-remastered.3 -t wallos-remastered:v6.2.1-remastered.3 .
 docker compose -f docker/compose.new.yaml up -d
 ```
 

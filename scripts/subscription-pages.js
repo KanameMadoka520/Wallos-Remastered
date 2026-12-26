@@ -177,8 +177,10 @@
       const width = content.reduce((n, node) => n + node.offsetWidth, 0)
         + Math.max(0, content.length - 1) * (parseFloat(getComputedStyle(tabs).columnGap) || 0);
       for (const arrow of arrows) arrow.hidden = width <= strip.clientWidth;
-      if (resized || tabs.dataset.currentFilter !== lastFilter) {
-        revealFolder(tabs, tabs.querySelector(".is-active"));
+      const changed = tabs.dataset.currentFilter !== lastFilter;
+      if (resized || changed) {
+        const focused = !changed && tabs.querySelector("[data-page-filter]:focus-visible");
+        revealFolder(tabs, focused || tabs.querySelector(".is-active"));
       }
       lastFilter = tabs.dataset.currentFilter;
       boundaries();
@@ -190,6 +192,13 @@
       });
     }
     tabs.addEventListener("scroll", boundaries, { passive: true });
+    // Native Tab navigation may expose only the edge of a button. Keep
+    // pointer targets still between pointerdown and click.
+    tabs.addEventListener("focusin", (event) => {
+      if (!event.target.matches("[data-page-filter]:focus-visible")) return;
+      revealFolder(tabs, event.target);
+      boundaries();
+    });
     tabs.addEventListener("keydown", (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const items = [...tabs.querySelectorAll("[data-page-filter]")];
@@ -285,7 +294,7 @@
         } catch (error) {
           focusedTab.focus();
         }
-        tabsContainer.scrollLeft = previousScrollLeft;
+        if (!focusedTab.matches(":focus-visible")) tabsContainer.scrollLeft = previousScrollLeft;
       }
     }
   }

@@ -72,6 +72,25 @@ try {
   await page.keyboard.press('Home');
   check(await visibleTab(tabList.locator('[data-page-filter="all"]')) && await arrows.first().isDisabled(),
     'Home key exposes first folder');
+  // A browser can leave all but a sliver of a focused button outside the strip.
+  const tabs = tabList.locator('[data-page-filter]');
+  const total = await tabs.count();
+  for (const [key, step] of [['Tab', 1], ['Shift+Tab', -1]]) {
+    for (let n = 1; n < total; n++) {
+      await page.keyboard.press(key);
+      const tab = tabs.nth(step === 1 ? n : total - 1 - n);
+      assert(await tab.evaluate(e => e === document.activeElement) && await visibleTab(tab),
+        key + ' exposes focused folder ' + n + ' without selecting it');
+    }
+    check(await activeTab.getAttribute('data-page-filter') === String(pageRef),
+      key + ' reveals each folder without changing the selected filter');
+  }
+  await page.keyboard.press('End');
+  await testWidth(390);
+  check(await visibleTab(endTab) && await endTab.evaluate(e => e === document.activeElement),
+    'viewport resize preserves the focused folder');
+  await testWidth(320);
+  await page.keyboard.press('Home');
   await arrows.last().click();
   check(await tabList.evaluate(e => e.scrollLeft > 0) && await activeTab.getAttribute('data-page-filter') === String(pageRef),
     'scrolling the strip preserves the selected folder');
