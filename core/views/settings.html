@@ -1,91 +1,91 @@
-<script defer src="scripts/libs/sortable.min.js?v={{$.v}}"></script>
+<script defer src="scripts/libs/sortable.min.js?v={{ root.v|query_escape }}"></script>
 <style>
     .settings .notification-reset:not([hidden]) {display:flex;align-items:center;gap:6px;min-width:max-content;font-size:.85em;}
     .settings .notification-reset[hidden],.settings [hidden].form-group,#second-day-field[hidden],#removeFixerKey[hidden],#settings-logos [hidden] {display:none!important;}
     .settings button[id^="reset-"] { max-width: 100%; height: auto; min-height: 36px; white-space: normal; overflow-wrap: anywhere; }
     .logo-preview:after {
-        content: '{{tr $.lang "upload_logo"}}';
+        content: '{{ tr(root.lang, "upload_logo")|css_string }}';
     }
 </style>
 <section class="contain settings has-page-nav">
     <div class="page-layout">
-        {{template "sections.html" .}}
+        {% include "sections.html" %}
         <div class="page-content">
     <section class="account-section">
-        <h2><a href="agent.php">{{tr .lang "agent.title"}}</a></h2>
-        <p>{{tr .lang "agent.intro"}}</p>
+        <h2><a href="agent.php">{{ tr(root.lang, "agent.title") }}</a></h2>
+        <p>{{ tr(root.lang, "agent.intro") }}</p>
     </section>
 
     <section class="account-section" id="settings-budget" data-page-section>
         <header>
-            <h2>{{tr $.lang "budget"}}</h2>
+            <h2>{{ tr(root.lang, "budget") }}</h2>
         </header>
         <div class="account-budget">
             <div class="account-budget-grid">
                 <div class="account-budget-field">
-                    <label for="budget">{{tr $.lang "monthly_budget"}}</label>
+                    <label for="budget">{{ tr(root.lang, "monthly_budget") }}</label>
                     <div class="form-group-inline">
-                        <label for="budget">{{.symbol}}</label>
+                        <label for="budget">{{ root.symbol }}</label>
                         <input type="number" id="budget" name="budget" autocomplete="off"
-                            value="{{.budget.budget}}" placeholder="{{tr $.lang "monthly_budget"}}"
+                            value="{{ root.budget.budget }}" placeholder="{{ tr(root.lang, "monthly_budget") }}"
                             min="0" step="0.01">
                     </div>
                 </div>
                 <div class="account-budget-field">
-                    <label for="yearly_budget">{{tr $.lang "yearly_budget"}}</label>
+                    <label for="yearly_budget">{{ tr(root.lang, "yearly_budget") }}</label>
                     <div class="form-group-inline">
-                        <label for="yearly_budget">{{.symbol}}</label>
+                        <label for="yearly_budget">{{ root.symbol }}</label>
                         <input type="number" id="yearly_budget" name="yearly_budget" autocomplete="off"
-                            value="{{.budget.yearly_budget}}"
-                            placeholder="{{tr $.lang "yearly_budget"}}" min="0" step="0.01">
+                            value="{{ root.budget.yearly_budget }}"
+                            placeholder="{{ tr(root.lang, "yearly_budget") }}" min="0" step="0.01">
                     </div>
                 </div>
                 <div class="account-budget-field">
-                    <label for="period_budget">{{tr $.lang "period_budget"}}</label>
+                    <label for="period_budget">{{ tr(root.lang, "period_budget") }}</label>
                     <div class="form-group-inline">
-                        <label for="period_budget">{{.symbol}}</label>
+                        <label for="period_budget">{{ root.symbol }}</label>
                         <input type="number" id="period_budget" name="period_budget" autocomplete="off"
-                            value="{{.budget.period_budget}}" placeholder="{{tr $.lang "period_budget"}}"
+                            value="{{ root.budget.period_budget }}" placeholder="{{ tr(root.lang, "period_budget") }}"
                             min="0" step="0.01">
                     </div>
                 </div>
             </div>
             <div class="account-budget-grid period-budget-options">
                 <div class="account-budget-field">
-                    <label for="budget_period_type">{{tr $.lang "budget_period"}}</label>
+                    <label for="budget_period_type">{{ tr(root.lang, "budget_period") }}</label>
                     <select id="budget_period_type" name="budget_period_type">
-                        <option value="weekly" {{if same .budget.budget_period_type "weekly"}}selected{{end}}>{{tr $.lang "budget_period_weekly"}}</option>
-                        <option value="fortnightly" {{if same .budget.budget_period_type "fortnightly"}}selected{{end}}>{{tr $.lang "fortnightly"}}</option>
-                        <option value="semimonthly" {{if same .budget.budget_period_type "semimonthly"}}selected{{end}}>{{tr .lang "semimonthly"}}</option>
-                        <option value="monthly" {{if same .budget.budget_period_type "monthly"}}selected{{end}}>{{tr $.lang "monthly"}}</option>
+                        <option value="weekly" {% if same(root.budget.budget_period_type, "weekly") %}selected{% endif %}>{{ tr(root.lang, "budget_period_weekly") }}</option>
+                        <option value="fortnightly" {% if same(root.budget.budget_period_type, "fortnightly") %}selected{% endif %}>{{ tr(root.lang, "fortnightly") }}</option>
+                        <option value="semimonthly" {% if same(root.budget.budget_period_type, "semimonthly") %}selected{% endif %}>{{ tr(root.lang, "semimonthly") }}</option>
+                        <option value="monthly" {% if same(root.budget.budget_period_type, "monthly") %}selected{% endif %}>{{ tr(root.lang, "monthly") }}</option>
                     </select>
                 </div>
                 <div class="account-budget-field">
-                    <label for="budget_period_anchor_date">{{tr $.lang "budget_anchor_date"}}</label>
+                    <label for="budget_period_anchor_date">{{ tr(root.lang, "budget_anchor_date") }}</label>
                     <input type="date" id="budget_period_anchor_date" name="budget_period_anchor_date"
-                        value="{{.budget.budget_period_anchor_date}}">
+                        value="{{ root.budget.budget_period_anchor_date }}">
                 </div>
-                <div class="account-budget-field" id="second-day-field" {{if not (same .budget.budget_period_type "semimonthly")}}hidden{{end}}>
-                    <label for="budget_period_second_day">{{tr .lang "budget_second_payday"}}</label>
-                    <input type="number" min="1" max="31" step="1" id="budget_period_second_day" value="{{.budget.budget_period_second_day}}">
+                <div class="account-budget-field" id="second-day-field" {% if (not same(root.budget.budget_period_type, "semimonthly")) %}hidden{% endif %}>
+                    <label for="budget_period_second_day">{{ tr(root.lang, "budget_second_payday") }}</label>
+                    <input type="number" min="1" max="31" step="1" id="budget_period_second_day" value="{{ root.budget.budget_period_second_day }}">
                 </div>
             </div>
             <div class="form-group-inline">
-                <input type="checkbox" id="use_custom_period" {{if .budget.use_custom_period}}checked{{end}}>
-                <label for="use_custom_period">{{tr .lang "use_custom_period"}}</label>
+                <input type="checkbox" id="use_custom_period" {% if root.budget.use_custom_period %}checked{% endif %}>
+                <label for="use_custom_period">{{ tr(root.lang, "use_custom_period") }}</label>
             </div>
             <div class="buttons">
-                <input type="submit" value="{{tr $.lang "save"}}" id="saveBudget" onClick="saveBudget()" />
+                <input type="submit" value="{{ tr(root.lang, "save") }}" id="saveBudget" onClick="saveBudget()" />
             </div>
             <div class="settings-notes">
                 <p>
-                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "budget_info"}}
+                    <i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "budget_info") }}
                 </p>
                 <p>
-                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "yearly_budget_info"}}
+                    <i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "yearly_budget_info") }}
                 </p>
                 <p>
-                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "period_budget_info"}}
+                    <i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "period_budget_info") }}
                 </p>
             </div>
         </div>
@@ -95,42 +95,42 @@
 
     <section class="account-section" id="settings-household" data-page-section>
         <header>
-            <h2>{{tr $.lang "household"}}</h2>
+            <h2>{{ tr(root.lang, "household") }}</h2>
         </header>
         <div class="account-members">
             <div id="householdMembers">
-                {{range $idx,$m := .members}}
-                    <div class="form-group-inline" data-memberid="{{.id}}">
-                        <input type="text" name="member" autocomplete="off" value="{{.name}}"
-                            placeholder="{{tr $.lang "member"}}">
-                        {{if $idx}}
-                            <input type="text" name="email" autocomplete="off" value="{{.email}}"
-                                placeholder="{{tr $.lang "email"}}">
-                            {{end}}
-                        <button class="image-button medium" onClick="editMember({{.id}})" name="save"
-                            title="{{tr $.lang "save_member"}}">
-                            {{icon "save"}}
+                {% for m in root.members %}{% set idx = loop.index0 %}
+                    <div class="form-group-inline" data-memberid="{{ m.id }}">
+                        <input type="text" name="member" autocomplete="off" value="{{ m.name }}"
+                            placeholder="{{ tr(root.lang, "member") }}">
+                        {% if idx %}
+                            <input type="text" name="email" autocomplete="off" value="{{ m.email }}"
+                                placeholder="{{ tr(root.lang, "email") }}">
+                            {% endif %}
+                        <button class="image-button medium" onClick="editMember({{ m.id|jsattr }})" name="save"
+                            title="{{ tr(root.lang, "save_member") }}">
+                            {{ icon("save") }}
                         </button>
-                        {{if $idx}}
-                            <button class="image-button medium" onClick="removeMember({{.id}})"
-                                title="{{tr $.lang "delete_member"}}">
-                                {{icon "delete"}}
+                        {% if idx %}
+                            <button class="image-button medium" onClick="removeMember({{ m.id|jsattr }})"
+                                title="{{ tr(root.lang, "delete_member") }}">
+                                {{ icon("delete") }}
                             </button>
-                            {{else}}
-                            <button class="image-button medium disabled" title="{{tr $.lang "cant_delete_member"}}">
-                                {{icon "delete"}}
+                            {% else %}
+                            <button class="image-button medium disabled" title="{{ tr(root.lang, "cant_delete_member") }}">
+                                {{ icon("delete") }}
                             </button>
-                            {{end}}
+                            {% endif %}
                     </div>
-                    {{end}}
+                    {% endfor %}
             </div>
             <div class="buttons">
-                <input type="submit" value="{{tr $.lang "add"}}" id="addMember" onClick="addMemberButton()"
+                <input type="submit" value="{{ tr(root.lang, "add") }}" id="addMember" onClick="addMemberButton()"
                     class="thin mobile-grow" />
             </div>
             <div class="settings-notes">
                 <p>
-                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "household_info"}}
+                    <i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "household_info") }}
                 </p>
                 <p>
             </div>
@@ -141,33 +141,33 @@
 
     <section class="account-section" id="settings-notifications" data-page-section>
         <header>
-            <h2>{{tr $.lang "notifications"}}</h2>
+            <h2>{{ tr(root.lang, "notifications") }}</h2>
         </header>
         <div class="account-notifications">
             <section>
-                <label for="days">{{tr $.lang "notify_me"}}:</label>
+                <label for="days">{{ tr(root.lang, "notify_me") }}:</label>
                 <div class="form-group-inline">
                     <select name="days" id="days">
-                        <option value="0" {{if same .notifications.days 0}}selected{{end}}>
-                            {{tr $.lang "on_due_date"}}
+                        <option value="0" {% if same(root.notifications.days, 0) %}selected{% endif %}>
+                            {{ tr(root.lang, "on_due_date") }}
                         </option>
-                        <option value="1" {{if same .notifications.days 1}}selected{{end}}>
-                            1 {{tr $.lang "day_before"}}
+                        <option value="1" {% if same(root.notifications.days, 1) %}selected{% endif %}>
+                            1 {{ tr(root.lang, "day_before") }}
                         </option>
-                        {{range .days}}
-                            <option value="{{.}}" {{if same $.notifications.days .}}selected{{end}}>
-                                {{.}}     {{tr $.lang "days_before"}}
+                        {% for day in root.days %}
+                            <option value="{{ day }}" {% if same(root.notifications.days, day) %}selected{% endif %}>
+                                {{ day }}     {{ tr(root.lang, "days_before") }}
                             </option>
-                            {{end}}
+                            {% endfor %}
                     </select>
-                    <input type="submit" class="thin" value="{{tr $.lang "save"}}" id="saveNotifications"
+                    <input type="submit" class="thin" value="{{ tr(root.lang, "save") }}" id="saveNotifications"
                         onClick="saveNotifications()" />
                 </div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="period_summary_at_period_start" name="period_summary_at_period_start"
-                        {{if truth .notifications.period_summary_at_period_start}}checked{{end}}>
+                        {% if truth(root.notifications.period_summary_at_period_start) %}checked{% endif %}>
                     <label for="period_summary_at_period_start">
-                        {{tr $.lang "send_period_summary_at_period_start"}}
+                        {{ tr(root.lang, "send_period_summary_at_period_start") }}
                     </label>
                 </div>
             </section>
@@ -176,24 +176,24 @@
         <h3><i class="fa-solid fa-bell"></i> Web Push</h3>
     </header>
     <div class="account-notification-section-settings" data-type="webpush">
-        <p>{{tr $.lang "webpush_intro"}}</p>
+        <p>{{ tr(root.lang, "webpush_intro") }}</p>
         <p id="webpush-status" role="status" aria-live="polite"></p>
         <div class="form-group-inline">
             <input type="checkbox" id="webpush-enabled">
-            <label for="webpush-enabled">{{tr $.lang "enabled"}}</label>
+            <label for="webpush-enabled">{{ tr(root.lang, "enabled") }}</label>
         </div>
         <div class="form-group-inline">
             <input type="checkbox" id="webpush-details">
-            <label for="webpush-details">{{tr $.lang "webpush_show_details"}}</label>
+            <label for="webpush-details">{{ tr(root.lang, "webpush_show_details") }}</label>
         </div>
-        <p>{{tr $.lang "webpush_privacy"}}</p>
+        <p>{{ tr(root.lang, "webpush_privacy") }}</p>
         <div class="webpush-device-controls">
             <label class="webpush-device-field" for="webpush-device-name">
-                <span>{{tr $.lang "webpush_device_name"}}</span>
-                <input id="webpush-device-name" type="text" maxlength="80" placeholder="{{tr $.lang "webpush_device_name"}}" aria-label="{{tr $.lang "webpush_device_name"}}">
+                <span>{{ tr(root.lang, "webpush_device_name") }}</span>
+                <input id="webpush-device-name" type="text" maxlength="80" placeholder="{{ tr(root.lang, "webpush_device_name") }}" aria-label="{{ tr(root.lang, "webpush_device_name") }}">
             </label>
-            <button type="button" class="button thin" id="webpush-subscribe">{{tr $.lang "webpush_enable_device"}}</button>
-            <button type="button" class="secondary-button thin" id="webpush-save">{{tr $.lang "save"}}</button>
+            <button type="button" class="button thin" id="webpush-subscribe">{{ tr(root.lang, "webpush_enable_device") }}</button>
+            <button type="button" class="secondary-button thin" id="webpush-save">{{ tr(root.lang, "save") }}</button>
         </div>
         <ul id="webpush-devices"></ul>
     </div>
@@ -203,72 +203,72 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('email')">
                     <h3>
                         <i class="fa-solid fa-envelope"></i>
-                        {{tr $.lang "email"}}
+                        {{ tr(root.lang, "email") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="email">
                     <div class="form-group-inline">
-                        <input type="checkbox" id="emailenabled" name="emailenabled" {{if truth .notice.email.enabled}}checked{{end}}>
-                        <label for="emailenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                        <input type="checkbox" id="emailenabled" name="emailenabled" {% if truth(root.notice.email.enabled) %}checked{% endif %}>
+                        <label for="emailenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="smtpaddress" id="smtpaddress" autocomplete="off"
-                            placeholder="{{tr $.lang "smtp_address"}}"
-                            value="{{.notice.email.smtp_address}}" />
+                            placeholder="{{ tr(root.lang, "smtp_address") }}"
+                            value="{{ root.notice.email.smtp_address }}" />
                         <input type="text" name="smtpport" id="smtpport" autocomplete="off"
-                            placeholder="{{tr $.lang "port"}}" class="one-third"
-                            value="{{.notice.email.smtp_port}}" />
+                            placeholder="{{ tr(root.lang, "port") }}" class="one-third"
+                            value="{{ root.notice.email.smtp_port }}" />
                     </div>
                     <div class="form-group-inline">
                         <div>
                             <input type="radio" name="encryption" id="encryptionnone" value="none"
-                                {{if same .notice.email.encryption "none"}}checked{{end}} />
-                            <label for="encryptionnone">{{tr $.lang "none"}}</label>
+                                {% if same(root.notice.email.encryption, "none") %}checked{% endif %} />
+                            <label for="encryptionnone">{{ tr(root.lang, "none") }}</label>
                         </div>
                         <div>
                             <input type="radio" name="encryption" id="encryptiontls" value="tls"
-                                {{if same .notice.email.encryption "tls"}}checked{{end}} />
-                            <label for="encryptiontls">{{tr $.lang "tls"}}</label>
+                                {% if same(root.notice.email.encryption, "tls") %}checked{% endif %} />
+                            <label for="encryptiontls">{{ tr(root.lang, "tls") }}</label>
                         </div>
                         <div>
                             <input type="radio" name="encryption" id="encryptionssl" value="ssl"
-                                {{if same .notice.email.encryption "ssl"}}checked{{end}} />
-                            <label for="encryptionssl">{{tr $.lang "ssl"}}</label>
+                                {% if same(root.notice.email.encryption, "ssl") %}checked{% endif %} />
+                            <label for="encryptionssl">{{ tr(root.lang, "ssl") }}</label>
                         </div>
 
 
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="smtpusername" id="smtpusername" autocomplete="off"
-                            placeholder="{{tr $.lang "smtp_username"}}"
-                            value="{{.notice.email.smtp_username}}" />
+                            placeholder="{{ tr(root.lang, "smtp_username") }}"
+                            value="{{ root.notice.email.smtp_username }}" />
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="smtppassword" id="smtppassword" autocomplete="off"
-                            data-secret-name="smtp_password" data-label="{{tr $.lang "smtp_password"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.email.has_smtp_password}}{{.savedHint}}{{else}}{{tr $.lang "smtp_password"}}{{end}}"
+                            data-secret-name="smtp_password" data-label="{{ tr(root.lang, "smtp_password") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.email.has_smtp_password %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "smtp_password") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="fromemail" id="fromemail" autocomplete="off"
-                            placeholder="{{tr $.lang "from_email"}}"
-                            value="{{.notice.email.from_email}}" />
+                            placeholder="{{ tr(root.lang, "from_email") }}"
+                            value="{{ root.notice.email.from_email }}" />
                     </div>
-                    <label for="otheremails">{{tr $.lang "send_to_other_emails"}}</label>
+                    <label for="otheremails">{{ tr(root.lang, "send_to_other_emails") }}</label>
                     <div class="form-group-inline">
                         <input type="text" name="otheremails" id="otheremails" autocomplete="off"
-                            placeholder="{{tr $.lang "other_emails_placeholder"}}"
-                            value="{{.notice.email.other_emails}}" />
+                            placeholder="{{ tr(root.lang, "other_emails_placeholder") }}"
+                            value="{{ root.notice.email.other_emails }}" />
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsEmail"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsEmail"
                             onClick="testNotificationEmailButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsEmail" onClick="saveNotificationsEmailButton()" />
                     </div>
                     <div class="settings-notes">
                         <p>
-                            <i class="fa-solid fa-circle-info"></i> {{tr $.lang "smtp_info"}}
+                            <i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "smtp_info") }}
                         </p>
                         <p>
                     </div>
@@ -278,35 +278,35 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('discord');">
                     <h3>
                         <i class="fa-brands fa-discord"></i>
-                        {{tr $.lang "discord"}}
+                        {{ tr(root.lang, "discord") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="discord">
                     <div class="form-group-inline">
                         <input type="checkbox" id="discordenabled" name="discordenabled"
-                            {{if truth .notice.discord.enabled}}checked{{end}}>
-                        <label for="discordenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.discord.enabled) %}checked{% endif %}>
+                        <label for="discordenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="discordurl" id="discordurl" autocomplete="off"
-                            data-secret-name="webhook_url" data-label="{{tr $.lang "webhook_url"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.discord.has_webhook_url}}{{.savedHint}}{{else}}{{tr $.lang "webhook_url"}}{{end}}"
+                            data-secret-name="webhook_url" data-label="{{ tr(root.lang, "webhook_url") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.discord.has_webhook_url %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "webhook_url") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="discordbotusername" id="discordbotusername" autocomplete="off"
-                            placeholder="{{tr $.lang "discord_bot_username"}}"
-                            value="{{.notice.discord.bot_username}}" />
+                            placeholder="{{ tr(root.lang, "discord_bot_username") }}"
+                            value="{{ root.notice.discord.bot_username }}" />
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="discordbotavatar" id="discordbotavatar" autocomplete="off"
-                            placeholder="{{tr $.lang "discord_bot_avatar_url"}}"
-                            value="{{.notice.discord.bot_avatar}}" />
+                            placeholder="{{ tr(root.lang, "discord_bot_avatar_url") }}"
+                            value="{{ root.notice.discord.bot_avatar }}" />
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsDiscord"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsDiscord"
                             onClick="testNotificationsDiscordButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsDiscord" onClick="saveNotificationsDiscordButton()" />
                     </div>
                 </div>
@@ -315,35 +315,35 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('gotify');">
                     <h3>
                         <i class="fa-solid fa-envelopes-bulk"></i>
-                        {{tr $.lang "gotify"}}
+                        {{ tr(root.lang, "gotify") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="gotify">
-                    {{if .shared.gotify_server}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    {% if root.shared.gotify_server %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
                     <div class="form-group-inline">
                         <input type="checkbox" id="gotifyenabled" name="gotifyenabled"
-                            {{if truth .notice.gotify.enabled}}checked{{end}}>
-                        <label for="gotifyenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.gotify.enabled) %}checked{% endif %}>
+                        <label for="gotifyenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="gotifyurl" id="gotifyurl" autocomplete="off"
-                            placeholder="{{tr $.lang "url"}}" value="{{.notice.gotify.url}}" />
+                            placeholder="{{ tr(root.lang, "url") }}" value="{{ root.notice.gotify.url }}" />
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="gotifytoken" id="gotifytoken" autocomplete="off"
-                            data-secret-name="token" data-label="{{tr $.lang "token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.gotify.has_token}}{{.savedHint}}{{else}}{{tr $.lang "token"}}{{end}}"
+                            data-secret-name="token" data-label="{{ tr(root.lang, "token") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.gotify.has_token %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "token") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="form-group-inline">
                         <input type="checkbox" id="gotifyignoressl" name="gotifyignoressl"
-                            {{if truth .notice.gotify.ignore_ssl}}checked{{end}}>
-                        <label for="gotifyignoressl">{{tr $.lang "ignore_ssl_errors"}}</label>
+                            {% if truth(root.notice.gotify.ignore_ssl) %}checked{% endif %}>
+                        <label for="gotifyignoressl">{{ tr(root.lang, "ignore_ssl_errors") }}</label>
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsGotify"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsGotify"
                             onClick="testNotificationsGotifyButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsGotify" onClick="saveNotificationsGotifyButton()" />
                     </div>
                 </div>
@@ -352,32 +352,32 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('pushover');">
                     <h3>
                         <i class="fa-brands fa-pinterest-p"></i>
-                        {{tr $.lang "pushover"}}
+                        {{ tr(root.lang, "pushover") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="pushover">
-                    {{if .shared.pushover_token}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    {% if root.shared.pushover_token %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
                     <div class="form-group-inline">
                         <input type="checkbox" id="pushoverenabled" name="pushoverenabled"
-                            {{if truth .notice.pushover.enabled}}checked{{end}}>
-                        <label for="pushoverenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.pushover.enabled) %}checked{% endif %}>
+                        <label for="pushoverenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="pushoveruserkey" id="pushoveruserkey" autocomplete="off"
-                            data-secret-name="user_key" data-label="{{tr $.lang "pushover_user_key"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.pushover.has_user_key}}{{.savedHint}}{{else}}{{tr $.lang "pushover_user_key"}}{{end}}"
+                            data-secret-name="user_key" data-label="{{ tr(root.lang, "pushover_user_key") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.pushover.has_user_key %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "pushover_user_key") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="pushovertoken" id="pushovertoken" autocomplete="off"
-                            data-secret-name="token" data-label="{{tr $.lang "token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.pushover.has_token}}{{.savedHint}}{{else}}{{tr $.lang "token"}}{{end}}"
+                            data-secret-name="token" data-label="{{ tr(root.lang, "token") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.pushover.has_token %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "token") }}{% endif %}"
                             value="" />
                     </div>
 
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsPushover"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsPushover"
                             onClick="testNotificationsPushoverButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsPushover" onClick="saveNotificationsPushoverButton()" />
                     </div>
                 </div>
@@ -386,31 +386,31 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('telegram');">
                     <h3>
                         <i class="fa-solid fa-paper-plane"></i>
-                        {{tr $.lang "telegram"}}
+                        {{ tr(root.lang, "telegram") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="telegram">
-                    {{if .shared.telegram_bot_token}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    {% if root.shared.telegram_bot_token %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
                     <div class="form-group-inline">
                         <input type="checkbox" id="telegramenabled" name="telegramenabled"
-                            {{if truth .notice.telegram.enabled}}checked{{end}}>
-                        <label for="telegramenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.telegram.enabled) %}checked{% endif %}>
+                        <label for="telegramenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="telegrambottoken" id="telegrambottoken" autocomplete="off"
-                            data-secret-name="bot_token" data-label="{{tr $.lang "telegram_bot_token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.telegram.has_bot_token}}{{.savedHint}}{{else}}{{tr $.lang "telegram_bot_token"}}{{end}}"
+                            data-secret-name="bot_token" data-label="{{ tr(root.lang, "telegram_bot_token") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.telegram.has_bot_token %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "telegram_bot_token") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="telegramchatid" id="telegramchatid" autocomplete="off"
-                            placeholder="{{tr $.lang "telegram_chat_id"}}"
-                            value="{{.notice.telegram.chat_id}}" />
+                            placeholder="{{ tr(root.lang, "telegram_chat_id") }}"
+                            value="{{ root.notice.telegram.chat_id }}" />
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsTelegram"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsTelegram"
                             onClick="testNotificationsTelegramButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsTelegram" onClick="saveNotificationsTelegramButton()" />
                     </div>
                 </div>
@@ -420,25 +420,25 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('pushplus');">
                     <h3>
                         <i class="fa-solid fa-bell"></i>
-                        {{tr $.lang "pushplus"}}
+                        {{ tr(root.lang, "pushplus") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="pushplus">
                     <div class="form-group-inline">
                         <input type="checkbox" id="pushplusenabled" name="pushplusenabled"
-                            {{if truth .notice.pushplus.enabled}}checked{{end}}>
-                        <label for="pushplusenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.pushplus.enabled) %}checked{% endif %}>
+                        <label for="pushplusenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="pushplustoken" id="pushplustoken" autocomplete="off"
-                            data-secret-name="token" data-label="{{tr $.lang "pushplus_token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.pushplus.has_token}}{{.savedHint}}{{else}}{{tr $.lang "pushplus_token"}}{{end}}"
+                            data-secret-name="token" data-label="{{ tr(root.lang, "pushplus_token") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.pushplus.has_token %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "pushplus_token") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsPushPlus"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsPushPlus"
                             onClick="testNotificationsPushPlusButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsPushPlus" onClick="saveNotificationsPushPlusButton()" />
                     </div>
                 </div>
@@ -448,35 +448,35 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('mattermost');">
                     <h3>
                         <i class="fa-solid fa-gauge-simple-high"></i>
-                        {{tr $.lang "mattermost"}}
+                        {{ tr(root.lang, "mattermost") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="mattermost">
                     <div class="form-group-inline">
                         <input type="checkbox" id="mattermostenabled" name="mattermostenabled"
-                            {{if truth .notice.mattermost.enabled}}checked{{end}}>
-                        <label for="mattermostenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.mattermost.enabled) %}checked{% endif %}>
+                        <label for="mattermostenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="mattermostwebhookurl" id="mattermostwebhookurl"
-                            data-secret-name="webhook_url" data-label="{{tr $.lang "mattermost_webhook_url"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.mattermost.has_webhook_url}}{{.savedHint}}{{else}}{{tr $.lang "mattermost_webhook_url"}}{{end}}"
+                            data-secret-name="webhook_url" data-label="{{ tr(root.lang, "mattermost_webhook_url") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.mattermost.has_webhook_url %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "mattermost_webhook_url") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="mattermostbotusername" id="mattermostbotusername"
-                            placeholder="{{tr $.lang "mattermost_bot_username"}}"
-                            value="{{.notice.mattermost.bot_username}}" />
+                            placeholder="{{ tr(root.lang, "mattermost_bot_username") }}"
+                            value="{{ root.notice.mattermost.bot_username }}" />
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="mattermostboticonemoji" id="mattermostboticonemoji"
-                            placeholder="{{tr $.lang "mattermost_bot_icon_emoji"}}"
-                            value="{{.notice.mattermost.bot_icon_emoji}}" />
+                            placeholder="{{ tr(root.lang, "mattermost_bot_icon_emoji") }}"
+                            value="{{ root.notice.mattermost.bot_icon_emoji }}" />
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsMattermost"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsMattermost"
                             onClick="testNotificationsMattermostButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsMattermost" onClick="saveNotificationsMattermostButton()" />
                     </div>
                 </div>
@@ -489,33 +489,33 @@
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="ntfy">
-                    {{if .shared.ntfy_server}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    {% if root.shared.ntfy_server %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
                     <div class="form-group-inline">
-                        <input type="checkbox" id="ntfyenabled" name="ntfyenabled" {{if truth .notice.ntfy.enabled}}checked{{end}}>
-                        <label for="ntfyenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                        <input type="checkbox" id="ntfyenabled" name="ntfyenabled" {% if truth(root.notice.ntfy.enabled) %}checked{% endif %}>
+                        <label for="ntfyenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="ntfyhost" id="ntfyhost" autocomplete="off"
-                            placeholder="{{tr $.lang "host"}}" value="{{.notice.ntfy.host}}" />
+                            placeholder="{{ tr(root.lang, "host") }}" value="{{ root.notice.ntfy.host }}" />
                     </div>
                     <div class="form-group-inline">
                         <input type="text" name="ntfytopic" id="ntfytopic" autocomplete="off"
-                            placeholder="{{tr $.lang "topic"}}" value="{{.notice.ntfy.topic}}" />
+                            placeholder="{{ tr(root.lang, "topic") }}" value="{{ root.notice.ntfy.topic }}" />
                     </div>
                     <div class="form-group-inline">
                         <textarea class="thin" name="ntfyheaders" id="ntfyheaders"
-                            data-secret-name="headers" data-label="{{tr $.lang "custom_headers"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.ntfy.has_headers}}{{.savedHint}}{{else}}{{tr $.lang "custom_headers"}}{{end}}"></textarea>
+                            data-secret-name="headers" data-label="{{ tr(root.lang, "custom_headers") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.ntfy.has_headers %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "custom_headers") }}{% endif %}"></textarea>
                     </div>
                     <div class="form-grpup-inline">
                         <input type="checkbox" id="ntfyignoressl" name="ntfyignoressl"
-                            {{if truth .notice.ntfy.ignore_ssl}}checked{{end}}>
-                        <label for="ntfyignoressl">{{tr $.lang "ignore_ssl_errors"}}</label>
+                            {% if truth(root.notice.ntfy.ignore_ssl) %}checked{% endif %}>
+                        <label for="ntfyignoressl">{{ tr(root.lang, "ignore_ssl_errors") }}</label>
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsNtfy"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsNtfy"
                             onClick="testNotificationsNtfyButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsNtfy" onClick="saveNotificationsNtfyButton()" />
                     </div>
             </section>
@@ -524,25 +524,25 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('serverchan');">
                     <h3>
                         <i class="fa-solid fa-code"></i>
-                        {{tr $.lang "serverchan"}}
+                        {{ tr(root.lang, "serverchan") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="serverchan">
                     <div class="form-group-inline">
                         <input type="checkbox" id="serverchanenabled" name="serverchanenabled"
-                            {{if truth .notice.serverchan.enabled}}checked{{end}}>
-                        <label for="serverchanenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.serverchan.enabled) %}checked{% endif %}>
+                        <label for="serverchanenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="serverchansendkey" id="serverchansendkey" autocomplete="off"
-                            data-secret-name="sendkey" data-label="{{tr $.lang "serverchan_sendkey"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.serverchan.has_sendkey}}{{.savedHint}}{{else}}{{tr $.lang "serverchan_sendkey"}}{{end}}"
+                            data-secret-name="sendkey" data-label="{{ tr(root.lang, "serverchan_sendkey") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.serverchan.has_sendkey %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "serverchan_sendkey") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsServerchan"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsServerchan"
                             onClick="testNotificationsServerchanButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsServerchan" onClick="saveNotificationsServerchanButton()" />
                     </div>
                 </div>
@@ -552,58 +552,58 @@
                 <header class="account-notification-section-header" onclick="openNotificationsSettings('webhook');">
                     <h3>
                         <i class="fa-solid fa-bolt"></i>
-                        {{tr $.lang "webhook"}}
+                        {{ tr(root.lang, "webhook") }}
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="webhook">
                     <div class="form-group-inline">
                         <input type="checkbox" id="webhookenabled" name="webhookenabled"
-                            {{if truth .notice.webhook.enabled}}checked{{end}}>
-                        <label for="webhookenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                            {% if truth(root.notice.webhook.enabled) %}checked{% endif %}>
+                        <label for="webhookenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
                     </div>
                     <div>
                         <label for="webhookrequestmethod"
-                            class="capitalize">{{tr $.lang "request_method"}}:</label>
+                            class="capitalize">{{ tr(root.lang, "request_method") }}:</label>
                         <div class="form-group-inline">
                             <select name="webhookrequestmethod" id="webhookrequestmethod">
-                                <option value="GET" {{if same .notice.webhook.request_method "GET"}}selected{{end}}>GET</option>
-                                <option value="POST" {{if same .notice.webhook.request_method "POST"}}selected{{end}}>POST</option>
-                                <option value="PUT" {{if same .notice.webhook.request_method "PUT"}}selected{{end}}>PUT</option>
+                                <option value="GET" {% if same(root.notice.webhook.request_method, "GET") %}selected{% endif %}>GET</option>
+                                <option value="POST" {% if same(root.notice.webhook.request_method, "POST") %}selected{% endif %}>POST</option>
+                                <option value="PUT" {% if same(root.notice.webhook.request_method, "PUT") %}selected{% endif %}>PUT</option>
                             </select>
                         </div>
                     </div>
                     <div class="form-group-inline">
                         <input type="password" name="webhookurl" id="webhookurl" autocomplete="off"
-                            data-secret-name="url" data-label="{{tr $.lang "webhook_url"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.webhook.has_url}}{{.savedHint}}{{else}}{{tr $.lang "webhook_url"}}{{end}}"
+                            data-secret-name="url" data-label="{{ tr(root.lang, "webhook_url") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.webhook.has_url %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "webhook_url") }}{% endif %}"
                             value="" />
                     </div>
                     <div class="form-group-inline">
                         <textarea class="thin" name="webhookcustomheaders" id="webhookcustomheaders"
-                            data-secret-name="headers" data-label="{{tr $.lang "custom_headers"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.webhook.has_headers}}{{.savedHint}}{{else}}{{tr $.lang "custom_headers"}}{{end}}"></textarea>
+                            data-secret-name="headers" data-label="{{ tr(root.lang, "custom_headers") }}" data-saved-hint="{{ root.savedHint }}" placeholder="{% if root.notice.webhook.has_headers %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "custom_headers") }}{% endif %}"></textarea>
                     </div>
                     <div class="form-group-inline">
                         <textarea name="webhookpayload" id="webhookpayload"
-                            placeholder="{{tr $.lang "payment_notifications_payload"}}">{{.notice.webhook.payload}}</textarea>
+                            placeholder="{{ tr(root.lang, "payment_notifications_payload") }}">{{ root.notice.webhook.payload }}</textarea>
                     </div>
                     <div class="form-group-inline">
                         <textarea name="webhookcancelationpayload" id="webhookcancelationpayload"
-                            placeholder="{{tr $.lang "cancelation_notification_payload"}}">{{.notice.webhook.cancelation_payload}}</textarea>
+                            placeholder="{{ tr(root.lang, "cancelation_notification_payload") }}">{{ root.notice.webhook.cancelation_payload }}</textarea>
                     </div>
                     <div class="form-group-inline">
                         <input type="checkbox" id="webhookignoressl" name="webhookignoressl"
-                            {{if truth .notice.webhook.ignore_ssl}}checked{{end}}>
-                        <label for="webhookignoressl">{{tr $.lang "ignore_ssl_errors"}}</label>
+                            {% if truth(root.notice.webhook.ignore_ssl) %}checked{% endif %}>
+                        <label for="webhookignoressl">{{ tr(root.lang, "ignore_ssl_errors") }}</label>
                     </div>
                     <div class="buttons">
                         <input type="button" class="secondary-button thin mobile-grow"
-                            value="{{tr $.lang "test"}}" id="testNotificationsWebhook"
+                            value="{{ tr(root.lang, "test") }}" id="testNotificationsWebhook"
                             onClick="testNotificationsWebhookButton()" />
-                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                        <input type="submit" class="thin mobile-grow" value="{{ tr(root.lang, "save") }}"
                             id="saveNotificationsWebhook" onClick="saveNotificationsWebhookButton()" />
                     </div>
                     <div class="settings-notes">
                         <p>
-                            <i class="fa-solid fa-circle-info"></i> {{tr $.lang "variables_available"}}:
+                            <i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "variables_available") }}:
                             &#123;&#123;days_until&#125;&#125;, &#123;&#123;subscription_name&#125;&#125;, &#123;&#123;subscription_price&#125;&#125;, &#123;&#123;subscription_currency&#125;&#125;,
                             &#123;&#123;subscription_category&#125;&#125;, &#123;&#123;subscription_date&#125;&#125;, &#123;&#123;subscription_payer&#125;&#125;,
                             &#123;&#123;subscription_days_until_payment&#125;&#125;, &#123;&#123;subscription_notes&#125;&#125;, &#123;&#123;subscription_url&#125;&#125;
@@ -619,71 +619,71 @@
 
     <section class="account-section" id="settings-categories" data-page-section>
         <header>
-            <h2>{{tr $.lang "categories"}}</h2>
+            <h2>{{ tr(root.lang, "categories") }}</h2>
         </header>
         <div class="account-categories">
-            {{if .privacy}}<p>{{tr $.lang "screenshot_privacy_mode_blocked"}}</p>{{end}}
+            {% if root.privacy %}<p>{{ tr(root.lang, "screenshot_privacy_mode_blocked") }}</p>{% endif %}
             <div id="categories" class="sortable-list">
-                {{if not .privacy}}{{range .categories}}{{if same .id 1}}{{continue}}{{end}}
-                        <div class="form-group-inline" data-categoryid="{{.id}}">
+                {% if (not root.privacy) %}{% for category in root.categories %}{% if same(category.id, 1) %}{% continue %}{% endif %}
+                        <div class="form-group-inline" data-categoryid="{{ category.id }}">
                             <div class=" drag-icon"><i class="fa-solid fa-grip-vertical"></i></div>
-                            <input type="text" name="category" autocomplete="off" value="{{.name}}"
-                                placeholder="{{tr $.lang "category"}}">
-                            <button class="image-button medium" onClick="editCategory({{.id}})" name="save"
-                                title="{{tr $.lang "save_category"}}">
-                                {{icon "save"}}
+                            <input type="text" name="category" autocomplete="off" value="{{ category.name }}"
+                                placeholder="{{ tr(root.lang, "category") }}">
+                            <button class="image-button medium" onClick="editCategory({{ category.id|jsattr }})" name="save"
+                                title="{{ tr(root.lang, "save_category") }}">
+                                {{ icon("save") }}
                             </button>
-                            {{if not .used}}
-                                <button class="image-button medium" onClick="removeCategory({{.id}})"
-                                    title="{{tr $.lang "delete_category"}}">
-                                    {{icon "delete"}}
+                            {% if (not category.used) %}
+                                <button class="image-button medium" onClick="removeCategory({{ category.id|jsattr }})"
+                                    title="{{ tr(root.lang, "delete_category") }}">
+                                    {{ icon("delete") }}
                                 </button>
-                                {{else}}
+                                {% else %}
                                 <button class="image-button medium disabled"
-                                    title="{{tr $.lang "cant_delete_category_in_use"}}">
-                                    {{icon "delete"}}
+                                    title="{{ tr(root.lang, "cant_delete_category_in_use") }}">
+                                    {{ icon("delete") }}
                                 </button>
-                                {{end}}
+                                {% endif %}
                         </div>
-                        {{end}}{{end}}
+                        {% endfor %}{% endif %}
             </div>
             <div class="buttons">
-                <input type="submit" value="{{tr $.lang "add"}}" id="addCategory"
-                    onClick="addCategoryButton()" class="thin mobile-grow" {{if .privacy}}disabled{{end}} />
+                <input type="submit" value="{{ tr(root.lang, "add") }}" id="addCategory"
+                    onClick="addCategoryButton()" class="thin mobile-grow" {% if root.privacy %}disabled{% endif %} />
             </div>
-            <div class="ai-category-translation" id="ai-category-translation" data-privacy="{{if .privacy}}1{{else}}0{{end}}">
-                <h3>{{tr $.lang "ai_categories_title"}}</h3>
-                <p>{{tr $.lang "ai_categories_info"}}</p>
-                <p><a href="#settings-ai">{{tr $.lang "ai_categories_settings"}}</a></p>
+            <div class="ai-category-translation" id="ai-category-translation" data-privacy="{% if root.privacy %}1{% else %}0{% endif %}">
+                <h3>{{ tr(root.lang, "ai_categories_title") }}</h3>
+                <p>{{ tr(root.lang, "ai_categories_info") }}</p>
+                <p><a href="#settings-ai">{{ tr(root.lang, "ai_categories_settings") }}</a></p>
                 <div class="buttons">
-                    <button type="button" class="button thin mobile-grow" id="ai-category-translate" {{if .privacy}}disabled{{end}}>{{tr $.lang "ai_categories_translate"}}</button>
+                    <button type="button" class="button thin mobile-grow" id="ai-category-translate" {% if root.privacy %}disabled{% endif %}>{{ tr(root.lang, "ai_categories_translate") }}</button>
                 </div>
                 <p id="ai-category-status" role="status" aria-live="polite"></p>
                 <div id="ai-category-preview" hidden>
-                    <p>{{tr $.lang "ai_categories_confirm_info"}}</p>
+                    <p>{{ tr(root.lang, "ai_categories_confirm_info") }}</p>
                     <div class="ai-category-preview-scroll">
                         <table>
-                            <thead><tr><th scope="col">{{tr $.lang "ai_categories_before"}}</th><th scope="col">{{tr $.lang "ai_categories_after"}}</th></tr></thead>
+                            <thead><tr><th scope="col">{{ tr(root.lang, "ai_categories_before") }}</th><th scope="col">{{ tr(root.lang, "ai_categories_after") }}</th></tr></thead>
                             <tbody id="ai-category-preview-rows"></tbody>
                         </table>
                     </div>
                     <div class="buttons">
-                        <button type="button" class="warning-button thin mobile-grow" id="ai-category-apply" disabled>{{tr $.lang "ai_categories_apply"}}</button>
-                        <button type="button" class="secondary-button thin mobile-grow" id="ai-category-cancel">{{tr $.lang "cancel"}}</button>
+                        <button type="button" class="warning-button thin mobile-grow" id="ai-category-apply" disabled>{{ tr(root.lang, "ai_categories_apply") }}</button>
+                        <button type="button" class="secondary-button thin mobile-grow" id="ai-category-cancel">{{ tr(root.lang, "cancel") }}</button>
                     </div>
                 </div>
             </div>
             <div class="localized-reset-box">
-                <h3>{{tr $.lang "localized_defaults_reset_title"}}</h3>
-                <p>{{tr $.lang "localized_defaults_reset_categories_info"}}</p>
-                <p>{{tr $.lang "localized_defaults_reset_matching_info"}}</p>
-                <p>{{tr $.lang "localized_defaults_reset_warning"}}</p>
+                <h3>{{ tr(root.lang, "localized_defaults_reset_title") }}</h3>
+                <p>{{ tr(root.lang, "localized_defaults_reset_categories_info") }}</p>
+                <p>{{ tr(root.lang, "localized_defaults_reset_matching_info") }}</p>
+                <p>{{ tr(root.lang, "localized_defaults_reset_warning") }}</p>
                 <div class="form-group-inline localized-reset-confirm">
-                    <input type="checkbox" id="reset-categories-confirm" {{if .privacy}}disabled{{end}} onchange="toggleLocalizedResetButton('categories')">
-                    <label for="reset-categories-confirm">{{tr $.lang "localized_defaults_reset_acknowledge"}}</label>
+                    <input type="checkbox" id="reset-categories-confirm" {% if root.privacy %}disabled{% endif %} onchange="toggleLocalizedResetButton('categories')">
+                    <label for="reset-categories-confirm">{{ tr(root.lang, "localized_defaults_reset_acknowledge") }}</label>
                 </div>
                 <div class="buttons">
-                    <button type="button" class="warning-button thin mobile-grow" id="reset-categories-button" onclick="resetLocalizedDefaults('categories')" disabled>{{tr $.lang "reset_categories_to_current_language"}}</button>
+                    <button type="button" class="warning-button thin mobile-grow" id="reset-categories-button" onclick="resetLocalizedDefaults('categories')" disabled>{{ tr(root.lang, "reset_categories_to_current_language") }}</button>
                 </div>
             </div>
         </div>
@@ -693,74 +693,74 @@
 
     <section class="account-section" id="settings-currencies" data-page-section>
         <header>
-            <h2>{{tr $.lang "currencies"}}</h2>
+            <h2>{{ tr(root.lang, "currencies") }}</h2>
         </header>
         <div class="account-currencies">
             <div id="currencies">
-                {{range .currencies}}
+                {% for currency in root.currencies %}
 
-                    <div class="form-group-inline" data-currencyid="{{.id}}">
-                        <input type="text" class="short" name="symbol" autocomplete="off" value="{{.symbol}}"
+                    <div class="form-group-inline" data-currencyid="{{ currency.id }}">
+                        <input type="text" class="short" name="symbol" autocomplete="off" value="{{ currency.symbol }}"
                             placeholder="$">
-                        <input type="text" name="currency" autocomplete="off" value="{{.name}}"
-                            placeholder="{{tr $.lang "currency_name"}}">
-                        <input type="text" name="code" autocomplete="off" value="{{.code}}"
-                            placeholder="{{tr $.lang "currency_code"}}" {{if .used}}disabled{{end}}>
-                        <button class="image-button medium" onClick="editCurrency({{.id}})" name="save"
-                            title="{{tr $.lang "save_currency"}}">
-                            {{icon "save"}}
+                        <input type="text" name="currency" autocomplete="off" value="{{ currency.name }}"
+                            placeholder="{{ tr(root.lang, "currency_name") }}">
+                        <input type="text" name="code" autocomplete="off" value="{{ currency.code }}"
+                            placeholder="{{ tr(root.lang, "currency_code") }}" {% if currency.used %}disabled{% endif %}>
+                        <button class="image-button medium" onClick="editCurrency({{ currency.id|jsattr }})" name="save"
+                            title="{{ tr(root.lang, "save_currency") }}">
+                            {{ icon("save") }}
                         </button>
-                        {{if not .used}}
-                            <button class="image-button medium" onClick="removeCurrency({{.id}})"
-                                title="{{tr $.lang "delete_currency"}}">
-                                {{icon "delete"}}
+                        {% if (not currency.used) %}
+                            <button class="image-button medium" onClick="removeCurrency({{ currency.id|jsattr }})"
+                                title="{{ tr(root.lang, "delete_currency") }}">
+                                {{ icon("delete") }}
                             </button>
-                            {{else}}
-                            <button class="image-button medium disabled" title="{{.reason}}">
-                                {{icon "delete"}}
+                            {% else %}
+                            <button class="image-button medium disabled" title="{{ currency.reason }}">
+                                {{ icon("delete") }}
                             </button>
-                            {{end}}
+                            {% endif %}
 
                     </div>
-                    {{end}}
+                    {% endfor %}
             </div>
             <div class="buttons">
-                <input type="submit" value="{{tr $.lang "add"}}" id="addCurrency"
+                <input type="submit" value="{{ tr(root.lang, "add") }}" id="addCurrency"
                     onClick="addCurrencyButton()" class="thin mobile-grow" />
             </div>
             <div class="localized-reset-box">
-                <h3>{{tr $.lang "localized_defaults_reset_title"}}</h3>
-                <p>{{tr $.lang "localized_defaults_reset_currencies_info"}}</p>
-                <p>{{tr $.lang "localized_defaults_reset_matching_info"}}</p>
-                <p>{{tr $.lang "localized_defaults_reset_warning"}}</p>
+                <h3>{{ tr(root.lang, "localized_defaults_reset_title") }}</h3>
+                <p>{{ tr(root.lang, "localized_defaults_reset_currencies_info") }}</p>
+                <p>{{ tr(root.lang, "localized_defaults_reset_matching_info") }}</p>
+                <p>{{ tr(root.lang, "localized_defaults_reset_warning") }}</p>
                 <div class="form-group-inline localized-reset-confirm">
                     <input type="checkbox" id="reset-currencies-confirm" onchange="toggleLocalizedResetButton('currencies')">
-                    <label for="reset-currencies-confirm">{{tr $.lang "localized_defaults_reset_acknowledge"}}</label>
+                    <label for="reset-currencies-confirm">{{ tr(root.lang, "localized_defaults_reset_acknowledge") }}</label>
                 </div>
                 <div class="buttons">
-                    <button type="button" class="warning-button thin mobile-grow" id="reset-currencies-button" onclick="resetLocalizedDefaults('currencies')" disabled>{{tr $.lang "reset_currencies_to_current_language"}}</button>
+                    <button type="button" class="warning-button thin mobile-grow" id="reset-currencies-button" onclick="resetLocalizedDefaults('currencies')" disabled>{{ tr(root.lang, "reset_currencies_to_current_language") }}</button>
                 </div>
             </div>
             <div class="settings-notes">
                 <p>
                     <i class="fa-solid fa-circle-info"></i>
-                    {{tr $.lang "exchange_update"}}
+                    {{ tr(root.lang, "exchange_update") }}
                     <span id="lastExchangeDate">
-                        {{.lastUpdate}}
+                        {{ root.lastUpdate }}
                     </span>
                 </p>
                 <p>
                     <i class="fa-solid fa-circle-info"></i>
-                    {{tr $.lang "currency_info"}}
+                    {{ tr(root.lang, "currency_info") }}
                     <span>
                         fixer.io
-                        <a href="https://fixer.io/symbols" target="_blank" title="{{tr $.lang "currency_codes"}}">
+                        <a href="https://fixer.io/symbols" target="_blank" title="{{ tr(root.lang, "currency_codes") }}">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </span>
                 </p>
                 <p>
-                    {{tr $.lang "currency_performance"}}
+                    {{ tr(root.lang, "currency_performance") }}
                 </p>
             </div>
         </div>
@@ -770,41 +770,41 @@
 
     <section class="account-section" id="settings-fixer" data-page-section>
         <header>
-            <h2>{{tr $.lang "fixer_api_key"}}</h2>
+            <h2>{{ tr(root.lang, "fixer_api_key") }}</h2>
         </header>
         <div class="account-fixer">
-            {{if .fxUsage}}<p>{{if .zh}}本月已用请求{{else}}Requests this month{{end}} {{.fxUsage.used}} / {{.fxUsage.total}}</p>{{end}}
+            {% if root.fxUsage %}<p>{% if root.zh %}本月已用请求{% else %}Requests this month{% endif %} {{ root.fxUsage.used }} / {{ root.fxUsage.total }}</p>{% endif %}
             <div class="form-group">
-                <input type="password" name="fixer-key" data-configured="{{.fx.configured}}" id="fixerKey" aria-label="{{tr .lang "api_key"}}" data-provider="{{.fx.provider}}" data-saved-hint="{{.savedHint}}" autocomplete="off" value=""
-                    placeholder="{{if .fx.configured}}{{.savedHint}}{{else}}{{tr $.lang "api_key"}}{{end}}" >
+                <input type="password" name="fixer-key" data-configured="{{ root.fx.configured }}" id="fixerKey" aria-label="{{ tr(root.lang, "api_key") }}" data-provider="{{ root.fx.provider }}" data-saved-hint="{{ root.savedHint }}" autocomplete="off" value=""
+                    placeholder="{% if root.fx.configured %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "api_key") }}{% endif %}" >
             </div>
             <div class="form-group">
-                <label for="fixerProvider">{{tr $.lang "provider"}}:</label>
+                <label for="fixerProvider">{{ tr(root.lang, "provider") }}:</label>
                 <select name="fixer-provider" id="fixerProvider">
-                    <option value="0" {{if same .fx.provider 0}}selected{{end}}>fixer.io</option>
-                    <option value="1" {{if same .fx.provider 1}}selected{{end}}>apilayer.com</option>
-                    <option value="3" {{if same .fx.provider 3}}selected{{end}}>allratestoday.com ({{tr $.lang "no_api_key_required"}})</option>
-                    <option value="2" {{if same .fx.provider 2}}selected{{end}}>frankfurter.dev ({{tr $.lang "no_api_key_required"}})</option>
+                    <option value="0" {% if same(root.fx.provider, 0) %}selected{% endif %}>fixer.io</option>
+                    <option value="1" {% if same(root.fx.provider, 1) %}selected{% endif %}>apilayer.com</option>
+                    <option value="3" {% if same(root.fx.provider, 3) %}selected{% endif %}>allratestoday.com ({{ tr(root.lang, "no_api_key_required") }})</option>
+                    <option value="2" {% if same(root.fx.provider, 2) %}selected{% endif %}>frankfurter.dev ({{ tr(root.lang, "no_api_key_required") }})</option>
                 </select>
             </div>
             <div class="buttons">
-                <input type="submit" value="{{tr $.lang "save"}}" id="addFixerKey"
+                <input type="submit" value="{{ tr(root.lang, "save") }}" id="addFixerKey"
                     onClick="addFixerKeyButton()" class="thin mobile-grow" />
-                <button type="button" class="secondary-button thin mobile-grow" id="removeFixerKey" {{if not .canConvert}}hidden{{end}}>{{if .zh}}停用并清除密钥{{else}}Disable and clear key{{end}}</button>
+                <button type="button" class="secondary-button thin mobile-grow" id="removeFixerKey" {% if (not root.canConvert) %}hidden{% endif %}>{% if root.zh %}停用并清除密钥{% else %}Disable and clear key{% endif %}</button>
             </div>
             <div class="settings-notes">
-                <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "fixer_info"}}</p>
-                <p>{{tr $.lang "get_key"}}:
+                <p><i class="fa-solid fa-circle-info"></i>{{ tr(root.lang, "fixer_info") }}</p>
+                <p>{{ tr(root.lang, "get_key") }}:
                     <span>
                         https://fixer.io/
                         <a href="https://fixer.io/#pricing_plan"
-                            title="{{tr $.lang "get_free_fixer_api_key"}}" target="_blank">
+                            title="{{ tr(root.lang, "get_free_fixer_api_key") }}" target="_blank">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </span>
                 </p>
                 <p>
-                    {{tr $.lang "get_key_alternative"}}
+                    {{ tr(root.lang, "get_key_alternative") }}
                     <span>
                         https://apilayer.com
                         <a href="https://apilayer.com/marketplace/fixer-api" title="Get free fixer api key"
@@ -820,115 +820,115 @@
 
 
     <section class="account-section" id="settings-logos" data-page-section>
-        <header><h2>{{tr .lang "search_logo"}}</h2></header>
-        {{if .privacy}}<p>{{tr .lang "screenshot_privacy_mode_blocked"}}</p>{{else}}
+        <header><h2>{{ tr(root.lang, "search_logo") }}</h2></header>
+        {% if root.privacy %}<p>{{ tr(root.lang, "screenshot_privacy_mode_blocked") }}</p>{% else %}
         <form id="image-provider-form">
           <div class="form-group">
-            <label for="image-provider-key">SerpAPI {{tr .lang "api_key"}}</label>
+            <label for="image-provider-key">SerpAPI {{ tr(root.lang, "api_key") }}</label>
             <input id="image-provider-key" type="password" maxlength="256" pattern="[A-Za-z0-9_\-]{20,256}" required
-                autocomplete="off" data-hint="{{.savedHint}}" placeholder="{{if .googleConfigured}}{{.savedHint}}{{end}}">
+                autocomplete="off" data-hint="{{ root.savedHint }}" placeholder="{% if root.googleConfigured %}{{ root.savedHint }}{% endif %}">
           </div>
           <div class="buttons">
-            <button type="submit" class="button thin mobile-grow">{{tr .lang "save"}}</button>
-            <button id="image-provider-check" type="button" class="secondary-button thin mobile-grow" {{if not .googleConfigured}}hidden{{end}}>{{if .zh}}查询用量{{else}}Check quota{{end}}</button>
-            <button id="image-provider-remove" type="button" class="secondary-button thin mobile-grow" {{if not .googleConfigured}}hidden{{end}}>{{tr .lang "clear"}}</button>
+            <button type="submit" class="button thin mobile-grow">{{ tr(root.lang, "save") }}</button>
+            <button id="image-provider-check" type="button" class="secondary-button thin mobile-grow" {% if (not root.googleConfigured) %}hidden{% endif %}>{% if root.zh %}查询用量{% else %}Check quota{% endif %}</button>
+            <button id="image-provider-remove" type="button" class="secondary-button thin mobile-grow" {% if (not root.googleConfigured) %}hidden{% endif %}>{{ tr(root.lang, "clear") }}</button>
           </div>
           <output role="status" id="image-provider-status"></output>
-          <div class="settings-notes"><p>{{tr .lang "google_search_info"}} <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpAPI <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p></div>
+          <div class="settings-notes"><p>{{ tr(root.lang, "google_search_info") }} <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpAPI <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p></div>
         </form>
-        {{end}}
+        {% endif %}
     </section>
 
     <section class="account-section" id="settings-ai" data-page-section>
         <header>
-            <h2>{{tr $.lang "ai_recommendations"}}</h2>
+            <h2>{{ tr(root.lang, "ai_recommendations") }}</h2>
         </header>
         <div class="account-ai-settings">
-            <script type="application/json" id="ai-profiles-data">{{.aiProfiles}}</script>
+            <script type="application/json" id="ai-profiles-data">{{ root.aiProfiles|tojson }}</script>
             <div class="form-group">
-                <label for="ai_profile">{{tr $.lang "ai_profile"}}</label>
+                <label for="ai_profile">{{ tr(root.lang, "ai_profile") }}</label>
                 <div class="ai-profile-picker">
-                    <select id="ai_profile" data-new="{{tr $.lang "ai_profile_new"}}"
-                            data-active="{{tr $.lang "ai_profile_active"}}"></select>
-                    <button id="activateAiProfile" type="button" class="button secondary-button thin" hidden>{{tr $.lang "ai_profile_activate"}}</button>
+                    <select id="ai_profile" data-new="{{ tr(root.lang, "ai_profile_new") }}"
+                            data-active="{{ tr(root.lang, "ai_profile_active") }}"></select>
+                    <button id="activateAiProfile" type="button" class="button secondary-button thin" hidden>{{ tr(root.lang, "ai_profile_activate") }}</button>
                     <button id="deleteAiProfile" type="button" class="button secondary-button thin" hidden
-                            data-confirm="{{tr $.lang "ai_profile_delete"}}">{{tr $.lang "delete"}}</button>
+                            data-confirm="{{ tr(root.lang, "ai_profile_delete") }}">{{ tr(root.lang, "delete") }}</button>
                 </div>
             </div>
             <div class="form-group">
-                <label for="ai_profile_name">{{tr $.lang "ai_profile_name"}}</label>
+                <label for="ai_profile_name">{{ tr(root.lang, "ai_profile_name") }}</label>
                 <input id="ai_profile_name" type="text" maxlength="80" autocomplete="off">
             </div>
-            <div class="settings-notes compact"><p>{{tr $.lang "ai_profile_tip"}}</p></div>
+            <div class="settings-notes compact"><p>{{ tr(root.lang, "ai_profile_tip") }}</p></div>
             <div class="form-group-inline">
-                <input type="checkbox" id="ai_enabled" name="ai_enabled" {{if truth .ai.enabled}}checked{{end}}>
-                <label for="ai_enabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                <input type="checkbox" id="ai_enabled" name="ai_enabled" {% if truth(root.ai.enabled) %}checked{% endif %}>
+                <label for="ai_enabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
             </div>
             <div class="form-group">
-                <label for="ai_type">{{tr $.lang "provider"}}:</label>
+                <label for="ai_type">{{ tr(root.lang, "provider") }}:</label>
                 <select id="ai_type" name="ai_type" onchange="toggleAiInputs(true)">
-                    <option value="chatgpt" {{if same .ai.type "chatgpt"}}selected{{end}}>ChatGPT</option>
-                    <option value="gemini" {{if same .ai.type "gemini"}}selected{{end}}>Gemini</option>
-                    <option value="openrouter" {{if same .ai.type "openrouter"}}selected{{end}}>OpenRouter</option>
-                    <option value="ollama" {{if same .ai.type "ollama"}}selected{{end}}>Local Ollama</option>
-                    <option value="openai-compatible" {{if same .ai.type "openai-compatible"}}selected{{end}}>OpenAI Compatible</option>
+                    <option value="chatgpt" {% if same(root.ai.type, "chatgpt") %}selected{% endif %}>ChatGPT</option>
+                    <option value="gemini" {% if same(root.ai.type, "gemini") %}selected{% endif %}>Gemini</option>
+                    <option value="openrouter" {% if same(root.ai.type, "openrouter") %}selected{% endif %}>OpenRouter</option>
+                    <option value="ollama" {% if same(root.ai.type, "ollama") %}selected{% endif %}>Local Ollama</option>
+                    <option value="openai-compatible" {% if same(root.ai.type, "openai-compatible") %}selected{% endif %}>OpenAI Compatible</option>
                 </select>
             </div>
             <div class="form-group-inline" id="ai_url_group"
-                {{if not (or (same .ai.type "ollama") (same .ai.type "openai-compatible"))}}style="display:none"{{end}}>
+                {% if (not (same(root.ai.type, "ollama") or same(root.ai.type, "openai-compatible"))) %}style="display:none"{% endif %}>
                 <input type="text" id="ai_ollama_host" name="ai_ollama_host" autocomplete="off"
-                    placeholder="{{if same .ai.type "openai-compatible"}}http://localhost:11434/v1{{else}}http://localhost:11434{{end}}"
-                    value="{{.ai.url}}" />
+                    placeholder="{% if same(root.ai.type, "openai-compatible") %}http://localhost:11434/v1{% else %}http://localhost:11434{% endif %}"
+                    value="{{ root.ai.url }}" />
                     <button type="button" id="fetchModelsButton2"
-                        class="button thin {{if not (same .ai.type "ollama")}}hidden{{end}}"
+                        class="button thin {% if (not same(root.ai.type, "ollama")) %}hidden{% endif %}"
                         onclick="fetch_ai_models()">
-                        {{tr $.lang "test"}}
+                        {{ tr(root.lang, "test") }}
                     </button>
             </div>
             <div class="form-group-inline">
                 <input type="password" id="ai_api_key" name="ai_api_key" autocomplete="off"
-                    class="{{if same .ai.type "ollama"}}hidden{{end}}"
-                    data-default="{{tr $.lang "api_key"}}"
-                    data-saved="{{tr $.lang "ai_profile_saved_key"}}" value="" />
-                <button type="button" id="toggleAiApiKey" class="button secondary-button icon-button {{if same .ai.type "ollama"}}hidden{{end}}" onclick="toggleAiApiKeyVisibility()" aria-label="Toggle API key visibility">
+                    class="{% if same(root.ai.type, "ollama") %}hidden{% endif %}"
+                    data-default="{{ tr(root.lang, "api_key") }}"
+                    data-saved="{{ tr(root.lang, "ai_profile_saved_key") }}" value="" />
+                <button type="button" id="toggleAiApiKey" class="button secondary-button icon-button {% if same(root.ai.type, "ollama") %}hidden{% endif %}" onclick="toggleAiApiKeyVisibility()" aria-label="Toggle API key visibility">
                     <i class="fa-solid fa-eye"></i>
                 </button>
                 <button type="button" id="fetchModelsButton" class="button thin" onclick="fetch_ai_models()">
-                    {{tr $.lang "test"}}
+                    {{ tr(root.lang, "test") }}
                 </button>
             </div>
             <div class="form-group">
-                <label for="ai_model">{{tr $.lang "ai_model"}}:</label>
+                <label for="ai_model">{{ tr(root.lang, "ai_model") }}:</label>
                 <input type="text" id="ai_model" name="ai_model" list="ai_models" autocomplete="off"
-                       placeholder="{{tr $.lang "ai_profile_model_hint"}}" value="{{.ai.model}}">
+                       placeholder="{{ tr(root.lang, "ai_profile_model_hint") }}" value="{{ root.ai.model }}">
                 <datalist id="ai_models"></datalist>
             </div>
             <div class="form-group">
-                <label for="ai_run_schedule" class="flex">{{tr $.lang "run_schedule"}}:</label>
+                <label for="ai_run_schedule" class="flex">{{ tr(root.lang, "run_schedule") }}:</label>
                 <select id="ai_run_schedule" name="ai_run_schedule">
-                    <option value="manual" {{if same .ai.run_schedule "manual"}}selected{{end}}>{{tr $.lang "manually"}}
+                    <option value="manual" {% if same(root.ai.run_schedule, "manual") %}selected{% endif %}>{{ tr(root.lang, "manually") }}
                     </option>
-                    <option value="weekly" {{if same .ai.run_schedule "weekly"}}selected{{end}}>{{tr $.lang "Weekly"}}
+                    <option value="weekly" {% if same(root.ai.run_schedule, "weekly") %}selected{% endif %}>{{ tr(root.lang, "Weekly") }}
                     </option>
-                    <option value="monthly" {{if same .ai.run_schedule "monthly"}}selected{{end}}>{{tr $.lang "Monthly"}}
+                    <option value="monthly" {% if same(root.ai.run_schedule, "monthly") %}selected{% endif %}>{{ tr(root.lang, "Monthly") }}
                     </option>
                 </select>
             </div>
             <div class="buttons wrap mobile-reverse">
 
                 <input type="button" id="runAiRecommendations"
-                    class="secondary-button thin mobile-grow-force {{if not .ai.model}}hidden{{end}}"
-                    onclick="runAiRecommendations()" value="{{tr $.lang "generate_recommendations"}}" />
+                    class="secondary-button thin mobile-grow-force {% if (not root.ai.model) %}hidden{% endif %}"
+                    onclick="runAiRecommendations()" value="{{ tr(root.lang, "generate_recommendations") }}" />
                 <div id="aiSpinner" class="spinner ai-spinner hidden"></div>
 
-                <input type="submit" class="thin mobile-grow-force" value="{{tr $.lang "save"}}"
+                <input type="submit" class="thin mobile-grow-force" value="{{ tr(root.lang, "save") }}"
                     id="saveAiSettings" onClick="saveAiSettingsButton()" />
             </div>
             <div class="settings-notes">
-                <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "ai_recommendations_info"}}</p>
-                <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "may_take_time"}}</p>
+                <p><i class="fa-solid fa-circle-info"></i>{{ tr(root.lang, "ai_recommendations_info") }}</p>
+                <p><i class="fa-solid fa-circle-info"></i>{{ tr(root.lang, "may_take_time") }}</p>
                 <p><i
-                        class="fa-solid fa-circle-info"></i>{{tr $.lang "recommendations_visible_on_dashboard"}}
+                        class="fa-solid fa-circle-info"></i>{{ tr(root.lang, "recommendations_visible_on_dashboard") }}
                 </p>
             </div>
         </div>
@@ -938,45 +938,45 @@
 
     <section class="account-section" id="settings-payments" data-page-section>
         <header>
-            <h2>{{tr $.lang "payment_methods"}}</h2>
+            <h2>{{ tr(root.lang, "payment_methods") }}</h2>
         </header>
         <div class="payments-list" id="payments-list">
-            {{template "payment-methods.html" .}}
+            {% include "payment-methods.html" %}
         </div>
         <div class="settings-notes">
             <p>
                 <i class="fa-solid fa-circle-info"></i>
-                {{tr $.lang "payment_methods_info"}}
+                {{ tr(root.lang, "payment_methods_info") }}
             </p>
             <p>
                 <i class="fa-solid fa-circle-info"></i>
-                {{tr $.lang "rename_payment_methods_info"}}
+                {{ tr(root.lang, "rename_payment_methods_info") }}
             </p>
         </div>
         <div class="localized-reset-box">
-            <h3>{{tr $.lang "localized_defaults_reset_title"}}</h3>
-            <p>{{tr $.lang "localized_defaults_reset_payment_methods_info"}}</p>
-            <p>{{tr $.lang "localized_defaults_reset_matching_info"}}</p>
-            <p>{{tr $.lang "localized_defaults_reset_warning"}}</p>
+            <h3>{{ tr(root.lang, "localized_defaults_reset_title") }}</h3>
+            <p>{{ tr(root.lang, "localized_defaults_reset_payment_methods_info") }}</p>
+            <p>{{ tr(root.lang, "localized_defaults_reset_matching_info") }}</p>
+            <p>{{ tr(root.lang, "localized_defaults_reset_warning") }}</p>
             <div class="form-group-inline localized-reset-confirm">
                 <input type="checkbox" id="reset-payment_methods-confirm" onchange="toggleLocalizedResetButton('payment_methods')">
-                <label for="reset-payment_methods-confirm">{{tr $.lang "localized_defaults_reset_acknowledge"}}</label>
+                <label for="reset-payment_methods-confirm">{{ tr(root.lang, "localized_defaults_reset_acknowledge") }}</label>
             </div>
             <div class="buttons">
-                <button type="button" class="warning-button thin mobile-grow" id="reset-payment_methods-button" onclick="resetLocalizedDefaults('payment_methods')" disabled>{{tr $.lang "reset_payment_methods_to_current_language"}}</button>
+                <button type="button" class="warning-button thin mobile-grow" id="reset-payment_methods-button" onclick="resetLocalizedDefaults('payment_methods')" disabled>{{ tr(root.lang, "reset_payment_methods_to_current_language") }}</button>
             </div>
         </div>
         <header>
-            <h2 class="second-header">{{tr $.lang "add_custom_payment"}}</h2>
+            <h2 class="second-header">{{ tr(root.lang, "add_custom_payment") }}</h2>
         </header>
         <div>
             <form id="payments-form">
                 <div class="form-group-inline">
                     <input type="text" name="paymentname" id="paymentname" autocomplete="off"
-                        placeholder="{{tr $.lang "payment_method_name"}}" onchange="setSearchButtonStatus()"
+                        placeholder="{{ tr(root.lang, "payment_method_name") }}" onchange="setSearchButtonStatus()"
                         onkeypress="this.onchange();" onpaste="this.onchange();" oninput="this.onchange();" />
                     <label for="paymenticon" class="icon-preview">
-                        <img src="" alt="{{tr $.lang "logo_preview"}}" id="form-icon">
+                        <img src="" alt="{{ tr(root.lang, "logo_preview") }}" id="form-icon">
                     </label>
                     <div class="form-icon-search">
                         <input type="file" id="paymenticon" name="paymenticon"
@@ -984,8 +984,8 @@
                             class="hidden-input">
                         <input type="hidden" id="icon-url" name="icon-url">
                         <div id="icon-search-button" class="image-button medium disabled"
-                            title="{{tr $.lang "search_logo"}}" onClick="searchPaymentIcon()">
-                            {{icon "websearch"}}
+                            title="{{ tr(root.lang, "search_logo") }}" onClick="searchPaymentIcon()">
+                            {{ icon("websearch") }}
                         </div>
                         <div id="icon-search-results" class="icon-search">
                             <header>
@@ -996,7 +996,7 @@
                     </div>
 
                     <input type="button" class="button thin" id="add-payment-button" value="+"
-                        title="{{tr $.lang "add"}}" id="addPayment" onClick="addPaymentMethod()" />
+                        title="{{ tr(root.lang, "add") }}" id="addPayment" onClick="addPaymentMethod()" />
                 </div>
             </form>
         </div>
@@ -1004,39 +1004,39 @@
 
     <section class="account-section" id="settings-theme" data-page-section>
         <header>
-            <h2>{{tr $.lang "theme_settings"}}</h2>
+            <h2>{{ tr(root.lang, "theme_settings") }}</h2>
         </header>
         <div class="account-settings-theme">
 
             <div>
-                <h3>{{tr $.lang "theme"}}</h3>
+                <h3>{{ tr(root.lang, "theme") }}</h3>
                 <div class="form-group-inline wrap">
                     <button type="button"
-                        class="dark-theme-button capitalize {{if same .settings.dark_theme "0"}}selected{{end}}"
+                        class="dark-theme-button capitalize {% if same(root.settings.dark_theme, "0") %}selected{% endif %}"
                         onClick="setDarkTheme('0')" id="theme-light">
-                        <i class="fa-solid fa-sun"></i> {{tr $.lang "light_theme"}}
+                        <i class="fa-solid fa-sun"></i> {{ tr(root.lang, "light_theme") }}
                     </button>
                     <button type="button"
-                        class="dark-theme-button capitalize {{if same .settings.dark_theme "1"}}selected{{end}}"
+                        class="dark-theme-button capitalize {% if same(root.settings.dark_theme, "1") %}selected{% endif %}"
                         onClick="setDarkTheme('1')" id="theme-dark">
-                        <i class="fa-solid fa-moon"></i> {{tr $.lang "dark_theme"}}
+                        <i class="fa-solid fa-moon"></i> {{ tr(root.lang, "dark_theme") }}
                     </button>
                     <button type="button"
-                        class="dark-theme-button capitalize {{if same .settings.dark_theme "2"}}selected{{end}}"
+                        class="dark-theme-button capitalize {% if same(root.settings.dark_theme, "2") %}selected{% endif %}"
                         onClick="setDarkTheme('2')" id="theme-automatic">
-                        <i class="fa-solid fa-circle-half-stroke"></i> {{tr $.lang "automatic"}}
+                        <i class="fa-solid fa-circle-half-stroke"></i> {{ tr(root.lang, "automatic") }}
                     </button>
                 </div>
             </div>
             <div>
                 <form class="theme-selector">
-                    <h3>{{tr $.lang "colors"}}</h3>
+                    <h3>{{ tr(root.lang, "colors") }}</h3>
                     <div class="form-group-inline wrap">
                         <div class="theme">
                             <input type="radio" name="theme" id="theme-blue" value="blue" onClick="setTheme('blue')"
-                                {{if same .settings.color_theme "blue"}}checked{{end}}>
+                                {% if same(root.settings.color_theme, "blue") %}checked{% endif %}>
                             <label for="theme-blue"
-                                class="theme-preview blue {{if same .settings.color_theme "blue"}}is-selected{{end}}">
+                                class="theme-preview blue {% if same(root.settings.color_theme, "blue") %}is-selected{% endif %}">
                                 <span class="main-color"></span>
                                 <span class="accent-color"></span>
                                 <span class="hover-color"></span>
@@ -1044,9 +1044,9 @@
                         </div>
                         <div class="theme">
                             <input type="radio" name="theme" id="theme-green" value="green" onClick="setTheme('green')"
-                                {{if same .settings.color_theme "green"}}checked{{end}}>
+                                {% if same(root.settings.color_theme, "green") %}checked{% endif %}>
                             <label for="theme-green"
-                                class="theme-preview green {{if same .settings.color_theme "green"}}is-selected{{end}}">
+                                class="theme-preview green {% if same(root.settings.color_theme, "green") %}is-selected{% endif %}">
                                 <span class="main-color"></span>
                                 <span class="accent-color"></span>
                                 <span class="hover-color"></span>
@@ -1054,9 +1054,9 @@
                         </div>
                         <div class="theme">
                             <input type="radio" name="theme" id="theme-red" value="red" onClick="setTheme('red')"
-                                {{if same .settings.color_theme "red"}}checked{{end}}>
+                                {% if same(root.settings.color_theme, "red") %}checked{% endif %}>
                             <label for="theme-red"
-                                class="theme-preview red {{if same .settings.color_theme "red"}}is-selected{{end}}">
+                                class="theme-preview red {% if same(root.settings.color_theme, "red") %}is-selected{% endif %}">
                                 <span class="main-color"></span>
                                 <span class="accent-color"></span>
                                 <span class="hover-color"></span>
@@ -1064,9 +1064,9 @@
                         </div>
                         <div class="theme">
                             <input type="radio" name="theme" id="theme-yellow" value="yellow"
-                                onClick="setTheme('yellow')" {{if same .settings.color_theme "yellow"}}checked{{end}}>
+                                onClick="setTheme('yellow')" {% if same(root.settings.color_theme, "yellow") %}checked{% endif %}>
                             <label for="theme-yellow"
-                                class="theme-preview yellow {{if same .settings.color_theme "yellow"}}is-selected{{end}}">
+                                class="theme-preview yellow {% if same(root.settings.color_theme, "yellow") %}is-selected{% endif %}">
                                 <span class="main-color"></span>
                                 <span class="accent-color"></span>
                                 <span class="hover-color"></span>
@@ -1074,9 +1074,9 @@
                         </div>
                         <div class="theme">
                             <input type="radio" name="theme" id="theme-purple" value="purple"
-                                onClick="setTheme('purple')" {{if same .settings.color_theme "purple"}}checked{{end}}>
+                                onClick="setTheme('purple')" {% if same(root.settings.color_theme, "purple") %}checked{% endif %}>
                             <label for="theme-purple"
-                                class="theme-preview purple {{if same .settings.color_theme "purple"}}is-selected{{end}}">
+                                class="theme-preview purple {% if same(root.settings.color_theme, "purple") %}is-selected{% endif %}">
                                 <span class="main-color"></span>
                                 <span class="accent-color"></span>
                                 <span class="hover-color"></span>
@@ -1086,137 +1086,137 @@
                 </form>
             </div>
             <div>
-                <h3>{{tr $.lang "decorative_background"}}</h3>
+                <h3>{{ tr(root.lang, "decorative_background") }}</h3>
                 <div class="form-group-inline">
                     <input type="checkbox" id="decorativebackground" name="decorativebackground"
-                        onChange="setDecorativeBackground()" {{if truth .settings.decorative_background}}checked{{end}}>
-                    <label for="decorativebackground">{{tr $.lang "decorative_background"}}</label>
+                        onChange="setDecorativeBackground()" {% if truth(root.settings.decorative_background) %}checked{% endif %}>
+                    <label for="decorativebackground">{{ tr(root.lang, "decorative_background") }}</label>
                 </div>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-circle-info"></i>
-                        {{tr $.lang "decorative_background_info"}}
+                        {{ tr(root.lang, "decorative_background_info") }}
                     </p>
                 </div>
             </div>
             <div>
-                <h3>{{tr $.lang "dynamic_wallpaper_theme"}}</h3>
+                <h3>{{ tr(root.lang, "dynamic_wallpaper_theme") }}</h3>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-film"></i>
-                        {{tr $.lang "dynamic_wallpaper_current_scheme"}}
+                        {{ tr(root.lang, "dynamic_wallpaper_current_scheme") }}
                     </p>
                 </div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="dynamicwallpaper" name="dynamicwallpaper"
-                        onChange="setDynamicWallpaper()" {{if truth .settings.dynamic_wallpaper}}checked{{end}}>
-                    <label for="dynamicwallpaper">{{tr $.lang "dynamic_wallpaper_scheme_tietie1"}}</label>
+                        onChange="setDynamicWallpaper()" {% if truth(root.settings.dynamic_wallpaper) %}checked{% endif %}>
+                    <label for="dynamicwallpaper">{{ tr(root.lang, "dynamic_wallpaper_scheme_tietie1") }}</label>
                 </div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="dynamicwallpaperblur" name="dynamicwallpaperblur"
-                        onChange="setDynamicWallpaperBlur()" {{if truth .settings.dynamic_wallpaper_blur}}checked{{end}}>
-                    <label for="dynamicwallpaperblur">{{tr $.lang "dynamic_wallpaper_blur_overlay"}}</label>
+                        onChange="setDynamicWallpaperBlur()" {% if truth(root.settings.dynamic_wallpaper_blur) %}checked{% endif %}>
+                    <label for="dynamicwallpaperblur">{{ tr(root.lang, "dynamic_wallpaper_blur_overlay") }}</label>
                 </div>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-flask"></i>
-                        {{tr $.lang "dynamic_wallpaper_theme_info"}}
+                        {{ tr(root.lang, "dynamic_wallpaper_theme_info") }}
                     </p>
                     <p>
                         <i class="fa-solid fa-circle-info"></i>
-                        {{tr $.lang "dynamic_wallpaper_blur_overlay_info"}}
+                        {{ tr(root.lang, "dynamic_wallpaper_blur_overlay_info") }}
                     </p>
                 </div>
             </div>
             <div>
-                <h3>{{.transitions.section_title}}</h3>
+                <h3>{{ root.transitions.section_title }}</h3>
                 <div class="form-group-inline">
                     <input type="checkbox" id="pagetransitionenabled" name="pagetransitionenabled"
-                        onChange="setPageTransitionSettings()" {{if .transitionEnabled}}checked{{end}}>
-                    <label for="pagetransitionenabled">{{.transitions.enable_label}}</label>
+                        onChange="setPageTransitionSettings()" {% if root.transitionEnabled %}checked{% endif %}>
+                    <label for="pagetransitionenabled">{{ root.transitions.enable_label }}</label>
                 </div>
                 <div class="page-transition-style-grid" id="page-transition-style-grid">
-                    {{range $key,$style := .transitions.styles}}
-                        <label class="page-transition-style-option {{if eq $.transitionStyle $key}}is-selected{{end}}"
-                            data-page-transition-style-option="{{$key}}">
-                            <input type="radio" name="page-transition-style" value="{{$key}}"
-                                onChange="setPageTransitionSettings('{{$key}}')"
-                                {{if eq $.transitionStyle $key}}checked{{end}}
-                                {{if not $.transitionEnabled}}disabled{{end}}>
-                            <span class="page-transition-style-preview {{$key}}">
+                    {% for key, style in root.transitions.styles|items %}
+                        <label class="page-transition-style-option {% if (root.transitionStyle == key) %}is-selected{% endif %}"
+                            data-page-transition-style-option="{{ key }}">
+                            <input type="radio" name="page-transition-style" value="{{ key }}"
+                                onChange="setPageTransitionSettings('{{ key|jsstr }}')"
+                                {% if (root.transitionStyle == key) %}checked{% endif %}
+                                {% if (not root.transitionEnabled) %}disabled{% endif %}>
+                            <span class="page-transition-style-preview {{ key }}">
                                 <span class="page-transition-style-preview-core"></span>
                                 <span class="page-transition-style-preview-beam"></span>
                                 <span class="page-transition-style-preview-ring"></span>
                             </span>
                             <span class="page-transition-style-text">
-                                <strong>{{$style.name}}</strong>
-                                <small>{{$style.description}}</small>
+                                <strong>{{ style.name }}</strong>
+                                <small>{{ style.description }}</small>
                             </span>
                         </label>
-                    {{end}}
+                    {% endfor %}
                 </div>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-circle-info"></i>
-                        {{.transitions.enable_info}}
+                        {{ root.transitions.enable_info }}
                     </p>
                     <p>
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        {{.transitions.style_info}}
+                        {{ root.transitions.style_info }}
                     </p>
                 </div>
             </div>
             <div>
-                <h3>{{tr $.lang "custom_colors"}}</h3>
+                <h3>{{ tr(root.lang, "custom_colors") }}</h3>
                 <div class="custom-colors wrap">
                     <div class="form-group-inline mobile-grow color-picker-button">
                         <input type="color" id="mainColor" name="mainColor"
-                            value="{{.colors.main_color}}"
+                            value="{{ root.colors.main_color }}"
                             class="color-picker fa-solid fa-eye-dropper">
-                        <label for="mainColor">{{tr $.lang "main_color"}}</label>
+                        <label for="mainColor">{{ tr(root.lang, "main_color") }}</label>
                     </div>
                     <div class="form-group-inline mobile-grow color-picker-button">
                         <input type="color" id="accentColor" name="accentColor"
-                            value="{{.colors.accent_color}}"
+                            value="{{ root.colors.accent_color }}"
                             class="color-picker fa-solid fa-eye-dropper">
-                        <label for="accentColor">{{tr $.lang "accent_color"}}</label>
+                        <label for="accentColor">{{ tr(root.lang, "accent_color") }}</label>
                     </div>
                     <div class="form-group-inline mobile-grow color-picker-button">
                         <input type="color" id="hoverColor" name="hoverColor"
-                            value="{{.colors.hover_color}}"
+                            value="{{ root.colors.hover_color }}"
                             class="color-picker fa-solid fa-eye-dropper">
-                        <label for="hoverColor">{{tr $.lang "hover_color"}}</label>
+                        <label for="hoverColor">{{ tr(root.lang, "hover_color") }}</label>
                     </div>
                     <div class="form-group-inline mobile-grow color-picker-button">
                         <input type="color" id="textColor" name="textColor"
-                            value="{{.colors.text_color}}"
+                            value="{{ root.colors.text_color }}"
                             class="color-picker fa-solid fa-eye-dropper">
-                        <label for="textColor">{{tr $.lang "text_color"}}</label>
+                        <label for="textColor">{{ tr(root.lang, "text_color") }}</label>
                     </div>
                 </div>
                 <div class="custom-colors wrap">
-                    <input type="button" value="{{tr $.lang "reset_custom_colors"}}"
+                    <input type="button" value="{{ tr(root.lang, "reset_custom_colors") }}"
                         onClick="resetCustomColors()" class="secondary-button thin mobile-grow" id="reset-colors">
-                    <input type="button" value="{{tr $.lang "save_custom_colors"}}"
+                    <input type="button" value="{{ tr(root.lang, "save_custom_colors") }}"
                         onClick="saveCustomColors()" class="button thin mobile-grow" id="save-colors">
                 </div>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-circle-info"></i>
-                        {{tr $.lang "dynamic_wallpaper_text_color_hint"}}
+                        {{ tr(root.lang, "dynamic_wallpaper_text_color_hint") }}
                     </p>
                 </div>
             </div>
 
                 <div>
-                    <h3>{{tr $.lang "custom_css"}}</h3>
+                    <h3>{{ tr(root.lang, "custom_css") }}</h3>
                     <div class="form-group">
                         <div class="form-group-inline">
-                            <textarea name="customCss" id="customCss" placeholder="{{tr $.lang "custom_css"}}"
-                                class="thin">{{.css}}</textarea>
+                            <textarea name="customCss" id="customCss" placeholder="{{ tr(root.lang, "custom_css") }}"
+                                class="thin">{{ root.css }}</textarea>
                         </div>
                         <div class="form-group-inline">
-                            <input type="button" value="{{tr $.lang "save_custom_css"}}"
+                            <input type="button" value="{{ tr(root.lang, "save_custom_css") }}"
                                 onClick="saveCustomCss()" class="button thin mobile-grow" id="save-css">
                         </div>
                     </div>
@@ -1226,55 +1226,55 @@
 
     <section class="account-section" id="settings-display" data-page-section>
         <header>
-            <h2>{{tr $.lang "display_settings"}}</h2>
+            <h2>{{ tr(root.lang, "display_settings") }}</h2>
         </header>
         <div class="account-settings-list">
-            <h3>{{tr $.lang "price"}}</h3>
+            <h3>{{ tr(root.lang, "price") }}</h3>
             <div>
                 <div class="form-group-inline">
-                    <input type="checkbox" id="monthlyprice" name="monthlyprice" onChange="setShowMonthlyPrice()" {{if truth .settings.monthly_price}}checked{{end}}>
-                    <label for="monthlyprice">{{tr $.lang "calculate_monthly_price"}}</label>
+                    <input type="checkbox" id="monthlyprice" name="monthlyprice" onChange="setShowMonthlyPrice()" {% if truth(root.settings.monthly_price) %}checked{% endif %}>
+                    <label for="monthlyprice">{{ tr(root.lang, "calculate_monthly_price") }}</label>
                 </div>
             </div>
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="convertcurrency" name="convertcurrency" onChange="setConvertCurrency()"
-                        {{if truth .settings.convert_currency}}checked{{end}} {{if not .canConvert}}disabled{{end}}>
-                    <label for="convertcurrency">{{tr $.lang "convert_prices"}}</label>
+                        {% if truth(root.settings.convert_currency) %}checked{% endif %} {% if (not root.canConvert) %}disabled{% endif %}>
+                    <label for="convertcurrency">{{ tr(root.lang, "convert_prices") }}</label>
                 </div>
-                {{if not .canConvert}}
+                {% if (not root.canConvert) %}
                     <div class="settings-notes">
                         <p>
                             <i class="fa-solid fa-circle-info"></i>
-                            {{tr $.lang "convert_prices_requires_fixer_api"}}
+                            {{ tr(root.lang, "convert_prices_requires_fixer_api") }}
                         </p>
                     </div>
-                {{end}}
+                {% endif %}
             </div>
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="showoriginalprice" name="showoriginalprice"
-                        onChange="setShowOriginalPrice()" {{if truth .settings.show_original_price}}checked{{end}}>
-                    <label for="showoriginalprice">{{tr $.lang "show_original_price"}}</label>
+                        onChange="setShowOriginalPrice()" {% if truth(root.settings.show_original_price) %}checked{% endif %}>
+                    <label for="showoriginalprice">{{ tr(root.lang, "show_original_price") }}</label>
                 </div>
             </div>
             <div>
                 <div class="form-group">
-                    <label for="upcomingpaymentslimit">{{tr $.lang "upcoming_payments_to_show"}}</label>
+                    <label for="upcomingpaymentslimit">{{ tr(root.lang, "upcoming_payments_to_show") }}</label>
                     <select id="upcomingpaymentslimit" name="upcomingpaymentslimit" onChange="setUpcomingPaymentsLimit()">
-                        <option value="3" {{if same .settings.upcoming_payments_limit 3}}selected{{end}}>3</option>
-                        <option value="5" {{if same .settings.upcoming_payments_limit 5}}selected{{end}}>5</option>
-                        <option value="10" {{if same .settings.upcoming_payments_limit 10}}selected{{end}}>10</option>
-                        <option value="20" {{if same .settings.upcoming_payments_limit 20}}selected{{end}}>20</option>
+                        <option value="3" {% if same(root.settings.upcoming_payments_limit, 3) %}selected{% endif %}>3</option>
+                        <option value="5" {% if same(root.settings.upcoming_payments_limit, 5) %}selected{% endif %}>5</option>
+                        <option value="10" {% if same(root.settings.upcoming_payments_limit, 10) %}selected{% endif %}>10</option>
+                        <option value="20" {% if same(root.settings.upcoming_payments_limit, 20) %}selected{% endif %}>20</option>
                     </select>
                 </div>
             </div>
-            <h3>{{tr $.lang "experience"}}</h3>
+            <h3>{{ tr(root.lang, "experience") }}</h3>
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="mobilenavigation" name="mobilenavigation"
-                        onChange="setMobileNavigation()" {{if truth .settings.mobile_nav}}checked{{end}}>
-                    <label for="mobilenavigation">{{tr $.lang "use_mobile_navigation_bar"}}</label>
+                        onChange="setMobileNavigation()" {% if truth(root.settings.mobile_nav) %}checked{% endif %}>
+                    <label for="mobilenavigation">{{ tr(root.lang, "use_mobile_navigation_bar") }}</label>
                 </div>
                 <div class="mobile-nav-image">
                 </div>
@@ -1282,51 +1282,51 @@
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="showsubscriptionprogress" name="showsubscriptionprogress"
-                        onChange="setShowSubscriptionProgress()" {{if truth .settings.show_subscription_progress}}checked{{end}}>
-                    <label for="showsubscriptionprogress">{{tr $.lang "show_subscription_progress"}}</label>
+                        onChange="setShowSubscriptionProgress()" {% if truth(root.settings.show_subscription_progress) %}checked{% endif %}>
+                    <label for="showsubscriptionprogress">{{ tr(root.lang, "show_subscription_progress") }}</label>
                 </div>
             </div>
             <div class="screenshot-privacy-setting">
                 <div class="form-group-inline">
                     <input type="checkbox" id="screenshotprivacymode" name="screenshotprivacymode"
-                        onChange="setScreenshotPrivacyMode()" {{if .privacy}}checked{{end}}>
+                        onChange="setScreenshotPrivacyMode()" {% if root.privacy %}checked{% endif %}>
                     <label for="screenshotprivacymode">
                         <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
-                        {{tr $.lang "screenshot_privacy_mode"}}
+                        {{ tr(root.lang, "screenshot_privacy_mode") }}
                     </label>
                 </div>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                        {{tr $.lang "screenshot_privacy_mode_info"}}
+                        {{ tr(root.lang, "screenshot_privacy_mode_info") }}
                     </p>
                     <p>
                         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                        {{tr $.lang "screenshot_privacy_mode_warning"}}
+                        {{ tr(root.lang, "screenshot_privacy_mode_warning") }}
                     </p>
                 </div>
             </div>
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="weekstartssunday" name="weekstartssunday"
-                        onChange="setWeekStartsSunday()" {{if truth .settings.week_starts_sunday}}checked{{end}}>
-                    <label for="weekstartssunday">{{tr $.lang "week_starts_on_sunday"}}</label>
+                        onChange="setWeekStartsSunday()" {% if truth(root.settings.week_starts_sunday) %}checked{% endif %}>
+                    <label for="weekstartssunday">{{ tr(root.lang, "week_starts_on_sunday") }}</label>
                 </div>
             </div>
-            <h3>{{tr $.lang "disabled_subscriptions"}}</h3>
+            <h3>{{ tr(root.lang, "disabled_subscriptions") }}</h3>
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="disabledtobottom" name="disabledtobottom"
-                        onChange="setDisabledToBottom()" {{if truth .settings.disabled_to_bottom}}checked{{end}}>
+                        onChange="setDisabledToBottom()" {% if truth(root.settings.disabled_to_bottom) %}checked{% endif %}>
                     <label
-                        for="disabledtobottom">{{tr $.lang "show_disabled_subscriptions_at_the_bottom"}}</label>
+                        for="disabledtobottom">{{ tr(root.lang, "show_disabled_subscriptions_at_the_bottom") }}</label>
                 </div>
             </div>
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="hidedisabled" name="hidedisabled" onChange="setHideDisabled()"
-                        {{if truth .settings.hide_disabled}}checked{{end}}>
-                    <label for="hidedisabled">{{tr $.lang "hide_disabled_subscriptions"}}</label>
+                        {% if truth(root.settings.hide_disabled) %}checked{% endif %}>
+                    <label for="hidedisabled">{{ tr(root.lang, "hide_disabled_subscriptions") }}</label>
                 </div>
             </div>
         </div>
@@ -1334,21 +1334,21 @@
 
     <section class="account-section" id="settings-experimental" data-page-section>
         <header>
-            <h2>{{tr $.lang "experimental_settings"}}</h2>
+            <h2>{{ tr(root.lang, "experimental_settings") }}</h2>
         </header>
         <div class="account-settings-list">
             <div>
                 <div class="form-group-inline">
                     <input type="checkbox" id="removebackground" name="removebackground"
-                        onChange="setRemoveBackground()" {{if truth .settings.remove_background}}checked{{end}}>
-                    <label for="removebackground">{{tr $.lang "remove_background"}}</label>
+                        onChange="setRemoveBackground()" {% if truth(root.settings.remove_background) %}checked{% endif %}>
+                    <label for="removebackground">{{ tr(root.lang, "remove_background") }}</label>
                 </div>
             </div>
         </div>
         <div class="settings-notes">
             <p>
                 <i class="fa-solid fa-circle-info"></i>
-                {{tr $.lang "experimental_info"}}
+                {{ tr(root.lang, "experimental_info") }}
             </p>
         </div>
     </section>
@@ -1356,9 +1356,4 @@
         </div>
     </div>
 </section>
-<script defer src="scripts/settings.js?v={{$.v}}"></script>
-<script defer src="scripts/ai-category-translation.js?v={{$.v}}"></script>
-<script defer src="scripts/logo-catalog-search.js?v={{$.v}}"></script>
-<script defer src="scripts/theme.js?v={{$.v}}"></script>
-<script defer src="scripts/notifications.js?v={{$.v}}"></script>
-<script defer src="scripts/webpush.js?v={{$.v}}"></script>
+<script defer src="scripts/preferences.js?v={{ root.v|query_escape }}"></script>

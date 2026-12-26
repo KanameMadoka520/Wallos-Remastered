@@ -12,7 +12,7 @@ Only a logged-in browser session with a valid CSRF token can register/list/renam
 
 ## Operations and security
 
-The Go service reuses the existing tables for VAPID keys, preferences, browser subscriptions and delivery claims. It accepts both supported PEM encodings of the original P-256 private key, checks that the public key matches and uses the pinned `webpush-go` dependency for delivery. Database backups contain the private VAPID key, vendor endpoints and authentication secrets. Store them securely. Losing or rotating the VAPID key requires devices to enroll again.
+The Rust service reuses the existing tables for VAPID keys, preferences, browser subscriptions and delivery claims. It accepts both supported PEM encodings of the original P-256 private key, checks that the public key matches and uses the pinned `web-push-native` dependency for delivery. Database backups contain the private VAPID key, vendor endpoints and authentication secrets. Store them securely. Losing or rotating the VAPID key requires devices to enroll again.
 
 HTTPS on port 443 is required. The server recognizes `fcm.googleapis.com`, `push.services.mozilla.com`, `push.apple.com` and `notify.windows.com` and their subdomains. The sender checks each stored destination again, restricts resolved addresses, rejects redirects and uses the deployment's outbound proxy settings. Local webhook exceptions do not widen push permissions.
 
@@ -25,7 +25,7 @@ Keep `service-worker.js` on the same origin. It handles push and notification cl
 Run the following from the repository root in an isolated environment.
 
 ```bash
-( cd core && go test ./... )
+( cd core && cargo test --locked )
 python3 tests/run.py webpush_smoke
 ```
 

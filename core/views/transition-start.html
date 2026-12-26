@@ -2,12 +2,12 @@
     (function () {
       const html = document.documentElement;
       const contextKey = 'wallos-page-transition-context';
-      const transitionEnabled = {{.transitionEnabled}};
-      const transitionStyle = {{.transitionStyle}};
-      const transitionPageTitle = {{.transitionTitle}};
-      const transitionSceneRoutes = Object.freeze({{.transitionSceneRoutes}});
-      const transitionCurrentRoute = {{.transitionCurrentRoute}};
-      const transitionCurrentScene = {{.transitionCurrentScene}};
+      const transitionEnabled = {{ root.transitionEnabled|tojson }};
+      const transitionStyle = {{ root.transitionStyle|tojson }};
+      const transitionPageTitle = {{ root.transitionTitle|tojson }};
+      const transitionSceneRoutes = Object.freeze({{ root.transitionSceneRoutes|tojson }});
+      const transitionCurrentRoute = {{ root.transitionCurrentRoute|tojson }};
+      const transitionCurrentScene = {{ root.transitionCurrentScene|tojson }};
       const supportedScenes = new Set([...Object.values(transitionSceneRoutes), 'generic']);
       let transitionContext = null;
 
@@ -25,7 +25,7 @@
         try {
           window.sessionStorage.removeItem(contextKey);
         } catch (error) {
-          // Ignore sessionStorage cleanup failures.
+          // Storage may be disabled in a private browsing context.
         }
         return;
       }

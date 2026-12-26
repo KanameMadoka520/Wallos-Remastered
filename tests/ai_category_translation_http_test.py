@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Only run against a disposable two-account fixture; serve model_provider.py on its :18192."""
+"""Only run against a disposable two-account fixture; the standalone mock defaults to port 18192."""
 import concurrent.futures
 import html
 import json
@@ -19,7 +19,9 @@ db.row_factory = sqlite3.Row
 assert db.execute('SELECT username FROM user WHERE id=1').fetchone()[0] == 'agent-ui-test', 'Refuse non-fixture DB'
 assert db.execute('SELECT username FROM user WHERE id=2').fetchone()[0] == 'upstream-test-2', 'Require two disposable accounts'
 endpoint = '/endpoints/ai/translate_categories.php'
-provider = 'http://127.0.0.1:18192/v1'
+provider_port = int(os.environ.get('WALLOS_TEST_PROVIDER_PORT', 18192))
+provider_host = f'127.0.0.1:{provider_port}'
+provider = f'http://{provider_host}/v1'
 secret = 'fixture-category-key-do-not-reflect'
 checks = 0
 
@@ -75,7 +77,7 @@ created = []
 trigger = 'fixture_category_failure_' + uuid.uuid4().hex
 try:
     allowlist = [x.strip() for x in original_admin['local_webhook_notifications_allowlist'].split(',') if x.strip()]
-    allowlist.append('127.0.0.1:18192')
+    allowlist.append(provider_host)
     db.execute('UPDATE admin SET local_webhook_notifications_allowlist=?,allow_standard_users_local_webhooks=0', (','.join(allowlist),))
     db.execute('UPDATE settings SET screenshot_privacy_mode=0 WHERE user_id=1')
     db.execute("UPDATE user SET language='zh_cn' WHERE id=1")
@@ -160,10 +162,10 @@ try:
         status, body = pending.result()
         check(status == 409 and body.get('code') == 'data_changed', 'stale in-flight completion cannot become an applicable preview')
     for topic, expected in (('ntfy-success',True),('ntfy-error',False),('ntfy-redirect',False)):
-        status, body=request('/endpoints/notifications/testntfynotifications.php', {'host':'http://127.0.0.1:18192','topic':topic,'ignore_ssl':False,'headers':'Authorization: '+secret})
+        status, body=request('/endpoints/notifications/testntfynotifications.php', {'host':f'http://{provider_host}','topic':topic,'ignore_ssl':False,'headers':'Authorization: '+secret})
         check(status == 200 and body.get('success') is expected, topic+' reports actual 2xx acceptance and suppresses upstream body')
     start=time.monotonic()
-    status,body=request('/endpoints/notifications/testntfynotifications.php', {'host':'http://127.0.0.1:18192','topic':'ntfy-slow','ignore_ssl':False})
+    status,body=request('/endpoints/notifications/testntfynotifications.php', {'host':f'http://{provider_host}','topic':'ntfy-slow','ignore_ssl':False})
     elapsed=time.monotonic()-start
     check(status == 200 and body.get('success') is False and 13 < elapsed < 23, 'slow ntfy test fails within its 15-second total timeout')
     check(categories(2) == other_categories, 'all translation failure paths preserve the foreign account')

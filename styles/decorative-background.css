@@ -223,7 +223,11 @@ body.decorative-background-disabled .wallos-decorative-background {
     opacity: 0.68;
 }
 
+/* The shared scene inset pins both edges. Let the bottom anchor win so
+   the animated core stays clear of the dashboard heading. */
 .wallos-bg-scene-blackhole {
+    top: auto;
+    right: auto;
     bottom: 4%;
     left: 0;
     width: min(32vw, 380px);

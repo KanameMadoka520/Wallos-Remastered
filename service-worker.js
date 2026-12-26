@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'static-cache-v23';
-const LOGOS_CACHE = 'logos-cache-v23';
+const STATIC_CACHE = 'static-cache-v25';
+const LOGOS_CACHE = 'logos-cache-v25';
 
 // Keep the retired pages-cache prefix only so upgrades can delete legacy private-page caches.
 const WALLOS_CACHE_PREFIXES = ['static-cache-', 'pages-cache-', 'logos-cache-'];
@@ -44,14 +44,24 @@ function hasExactAssetFingerprint(url) {
     return /^v=[A-Za-z0-9._-]+$/.test(url.search.slice(1));
 }
 
-function cacheOkResponse(cacheName, cacheKey, response) {
-    if (!response || !response.ok) {
-        return;
+// Clone before returning the original stream to the browser. Once the page
+// consumes the body, even a successful fetch can no longer be cloned.
+async function fetchAsset(event, cacheName) {
+    const { request } = event;
+    const response = await fetch(request);
+    if (response.status === 200 && !response.redirected &&
+        !/\bno-store\b/i.test(response.headers.get('cache-control') || '')) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(cacheName)
+            .then(cache => cache.put(request, copy))
+            .catch(() => {}));
     }
+    return response;
+}
 
-    caches.open(cacheName).then(cache => {
-        cache.put(cacheKey, response.clone()).catch(() => {});
-    }).catch(() => {});
+async function cachedAsset(event, cacheName) {
+    const response = await caches.match(event.request, { cacheName }).catch(() => undefined);
+    return response || fetchAsset(event, cacheName);
 }
 
 function fetchWithoutStore(request) {
@@ -73,7 +83,7 @@ self.addEventListener('install', function (event) {
             );
         })
     );
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', function (event) {
@@ -88,13 +98,13 @@ self.addEventListener('activate', function (event) {
             )
         )
     );
-    self.clients.claim();
+    event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('message', function (event) {
     if (event.data && event.data.type === 'WALLOS_CLEAR_CACHES') {
         const replyPort = event.ports && event.ports[0] ? event.ports[0] : null;
-        caches.keys()
+        event.waitUntil(caches.keys()
             .then(keys => Promise.all(
                 keys
                     .filter(key => WALLOS_CACHE_PREFIXES.some(prefix => key.startsWith(prefix)))
@@ -109,7 +119,7 @@ self.addEventListener('message', function (event) {
                 if (replyPort) {
                     replyPort.postMessage({ success: false });
                 }
-            });
+            }));
     }
 
     if (event.data && event.data.type === 'WALLOS_CACHE_STATUS') {
@@ -118,7 +128,7 @@ self.addEventListener('message', function (event) {
             return;
         }
 
-        caches.keys()
+        event.waitUntil(caches.keys()
             .then(keys => {
                 const wallosCaches = keys.filter(key => WALLOS_CACHE_PREFIXES.some(prefix => key.startsWith(prefix)));
                 replyPort.postMessage({
@@ -133,7 +143,7 @@ self.addEventListener('message', function (event) {
             })
             .catch(() => {
                 replyPort.postMessage({ success: false });
-            });
+            }));
     }
 });
 
@@ -142,7 +152,7 @@ self.addEventListener('fetch', function (event) {
     const url = new URL(request.url);
     const isSameOrigin = url.origin === self.location.origin;
     const isEndpointRequest = isSameOrigin && (url.pathname.includes('/endpoints/') || url.pathname.includes('/api/'));
-    const isPhpRequest = isSameOrigin && /\.php(?:\/|$)/i.test(url.pathname);
+    const isCompatibilityPath = isSameOrigin && /\.php(?:\/|$)/i.test(url.pathname);
     const isSubscriptionMediaRequest = isSameOrigin && pathMatchesPrefix(url.pathname, 'images/uploads/logos/subscription-media/');
     const isLogoUploadRequest = isSameOrigin && pathMatchesPrefix(url.pathname, 'images/uploads/logos/');
     const isStaticAssetRequest = isSameOrigin && isStaticAssetPath(url.pathname);
@@ -152,52 +162,38 @@ self.addEventListener('fetch', function (event) {
         return;
     }
 
-    // Documents, PHP/API traffic and access-controlled media always go to the server.
+    // Documents, compatibility URLs, API traffic and access-controlled media always go to the server.
     // This prevents stale CSRF tokens and cross-account private content in CacheStorage
     // or in the browser's regular HTTP cache.
-    if (isDocumentRequest || isEndpointRequest || isPhpRequest || isSubscriptionMediaRequest) {
+    if (isDocumentRequest || isEndpointRequest || isCompatibilityPath || isSubscriptionMediaRequest) {
         event.respondWith(fetchWithoutStore(request));
         return;
     }
 
-    // Ordinary uploaded service logos are public presentation assets. Private
-    // subscription media was excluded above and is never cached here.
+    // Range requests, explicit bypasses and arbitrary query strings must go
+    // through the network. A full cached body cannot satisfy a byte range.
+    if (!isSameOrigin || request.headers.has('range') || request.headers.has('authorization')
+        || request.cache === 'no-store' || (url.search && !hasExactAssetFingerprint(url))) {
+        return;
+    }
+
+    // Ordinary uploaded service logos are public presentation assets.
+    // Authenticated attachments use the endpoint and no-store paths above.
     if (isLogoUploadRequest) {
-        event.respondWith(
-            caches.match(request).then(response => {
-                return response || fetch(request).then(networkResponse => {
-                    cacheOkResponse(LOGOS_CACHE, request, networkResponse);
-                    return networkResponse;
-                });
-            })
-        );
+        event.respondWith(cachedAsset(event, LOGOS_CACHE));
         return;
     }
 
-    // Fingerprinted packaged assets are immutable: use the exact request as the key.
-    // Never ignore or strip the query string, otherwise a new version could receive
-    // an older script or stylesheet.
+    // A fingerprint belongs to exactly one version of the script or stylesheet.
     if (isStaticAssetRequest && hasExactAssetFingerprint(url)) {
-        event.respondWith(
-            caches.match(request).then(response => {
-                return response || fetch(request).then(networkResponse => {
-                    cacheOkResponse(STATIC_CACHE, request, networkResponse);
-                    return networkResponse;
-                });
-            })
-        );
+        event.respondWith(cachedAsset(event, STATIC_CACHE));
         return;
     }
 
-    // Unversioned or unexpectedly queried assets revalidate online. Offline fallback
-    // remains exact-key only and therefore cannot blur two versions together.
+    // Unversioned packaged assets prefer the network while online.
     if (isStaticAssetRequest) {
-        event.respondWith(
-            fetch(request).then(networkResponse => {
-                cacheOkResponse(STATIC_CACHE, request, networkResponse);
-                return networkResponse;
-            }).catch(() => caches.match(request))
-        );
+        event.respondWith(fetchAsset(event, STATIC_CACHE)
+            .catch(() => caches.match(request, { cacheName: STATIC_CACHE })));
         return;
     }
 

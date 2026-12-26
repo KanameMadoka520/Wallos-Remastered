@@ -149,7 +149,7 @@ try {
   ];
   assert(runtimeProblems.length === 0, `browser diagnostics found problems:\n${runtimeProblems.slice(0, 10).join("\n")}`);
 
-  console.log(`PASS: ${languageOptions.length} login languages satisfy the Go/JS i18n browser contract.`);
+  console.log(`PASS: ${languageOptions.length} login languages satisfy the Rust/JS i18n browser contract.`);
 } catch (error) {
   await writeFailureArtifacts(error);
   console.error(`FAIL: ${error?.stack || error?.message || error}`);

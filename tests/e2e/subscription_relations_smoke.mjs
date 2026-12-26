@@ -54,6 +54,8 @@ try {
   const a=el.getBoundingClientRect(),b=document.querySelector('#payment_method').getBoundingClientRect();
   return Math.abs(a.top-b.top)<1 && Math.abs(a.bottom-b.bottom)<1;
  }),'payer and payment method remain aligned in the same form row');
+ check(await page.locator('#frequency option').count()===366 && await page.locator('#notify_days_before option').count()===368,
+       'first form open offers every supported interval and reminder');
  await page.locator('#currency').selectOption('100');await page.locator('#cycle').selectOption('3');await page.locator('#frequency').selectOption('1');
  await page.locator('#payment_method').selectOption('100');
  const submit=page.waitForResponse(r=>r.url().includes('/endpoints/subscription/add.php') && r.request().method()==='POST');
@@ -64,7 +66,17 @@ try {
  check(item.payer_ids.join(',')===payers.map(r=>r.id).join(',') && item.category_ids.join(',')===cats.map(r=>r.id).join(','),'checkbox choices preserve native relation ordering and primary IDs');
  await page.goto(base+'/subscriptions.php',{waitUntil:'networkidle'});
  const card=page.locator(`.subscription[data-id="${item.id}"]`);
- const labels=await card.textContent();
+ const sourceLabels=await card.textContent();
+ check(cats.every(r=>sourceLabels.includes(r.name)) && payers.every(r=>sourceLabels.includes(r.name)),
+       'closed card includes all members and categories for existing integrations');
+ await card.locator('.subscription-main > .name').click();
+ const secondary=card.locator('.subscription-secondary');
+ await secondary.waitFor({state:'visible'});
+ const labels=await secondary.innerText();
+ await card.locator('.subscription-main > .name').click();
+ await secondary.waitFor({state:'hidden'});
+ await card.locator('.subscription-main > .name').click();
+ check(await secondary.count()===1 && await secondary.isVisible(),'reopening keeps a single copy of the details');
  check(cats.every(r=>labels.includes(r.name)) && payers.every(r=>labels.includes(r.name)),'subscription card shows all assigned members and categories');
  await page.evaluate(id=>openEditSubscription({stopPropagation(){}},id),item.id);
  await page.waitForFunction(()=>Array.from(document.querySelector('#payer_user').selectedOptions).length===2);

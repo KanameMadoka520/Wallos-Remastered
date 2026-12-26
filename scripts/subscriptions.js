@@ -16,10 +16,26 @@ let currentPaymentModalSubscription = null;
 let currentPaymentModalMode = "create";
 let subscriptionsRequestController = null;
 let subscriptionsRequestSequence = 0;
+let editRequest = null;
+
+// Keep the closed-card details inert. Moving an existing fragment into the
+// live tree does not reparse HTML or fetch a second version of the record.
+function openSubscriptionCard(card) {
+  const details = card.querySelector(':scope > template[data-card-details]');
+  if (details) details.replaceWith(details.content);
+  const media = card.querySelector(':scope > template[data-card-media]');
+  if (media) {
+    window.WallosSubscriptionPreferences?.applyImageLayoutMode("detail", null, media.content);
+    media.replaceWith(media.content);
+  }
+  card.classList.add("is-open");
+}
 
 function toggleOpenSubscription(subId) {
-  const subscriptionElement = document.querySelector('.subscription[data-id="' + subId + '"]');
-  subscriptionElement.classList.toggle('is-open');
+  const card = document.querySelector('#subscriptions .subscription[data-id="' + subId + '"]');
+  if (!card) return;
+  if (card.classList.contains("is-open")) card.classList.remove("is-open");
+  else openSubscriptionCard(card);
   scheduleSubscriptionMasonryLayout();
 }
 
@@ -252,18 +268,6 @@ function setSubscriptionDisplayColumns(columns, button = null) {
   return window.WallosSubscriptionPreferences?.setDisplayColumns?.(columns, button);
 }
 
-function bindSubscriptionMasonryImageEvents() {
-  document.querySelectorAll("#subscriptions img").forEach((image) => {
-    if (image.dataset.subscriptionMasonryBound === "1") {
-      return;
-    }
-
-    image.dataset.subscriptionMasonryBound = "1";
-    image.addEventListener("load", scheduleSubscriptionMasonryLayout);
-    image.addEventListener("error", scheduleSubscriptionMasonryLayout);
-  });
-}
-
 function applySubscriptionMasonryLayout() {
   return window.WallosSubscriptionLayout?.applySubscriptionMasonryLayout?.();
 }
@@ -432,7 +436,7 @@ function reopenSubscriptionCards(subscriptionIds = []) {
   subscriptionIds.forEach((id) => {
     const subscriptionElement = document.querySelector(`.subscription[data-id="${id}"]`);
     if (subscriptionElement && !subscriptionElement.classList.contains("is-open")) {
-      subscriptionElement.classList.add("is-open");
+      openSubscriptionCard(subscriptionElement);
     }
   });
 
@@ -1180,6 +1184,23 @@ function handleSubscriptionImageViewerTouchEnd(event) {
   window.WallosSubscriptionImageViewer?.handleTouchEnd?.(event);
 }
 
+// Do not create hundreds of hidden options on every list visit. Both edit
+// and direct /subscriptions.php?add links populate them before assigning values.
+function populateSubscriptionRanges() {
+  const form = document.getElementById("subs-form");
+  for (const select of form.querySelectorAll("select[data-range-end]")) {
+    const end = Number(select.dataset.rangeEnd);
+    const unit = select.dataset.unit || "";
+    const fragment = document.createDocumentFragment();
+    for (let n = 2; n <= end; n++) {
+      const label = unit ? String(n) + " " + unit : String(n);
+      fragment.append(new Option(label, String(n)));
+    }
+    select.append(fragment);
+    delete select.dataset.rangeEnd;
+  }
+}
+
 function resetForm() {
   const id = document.querySelector("#id");
   id.value = "";
@@ -1231,6 +1252,7 @@ function resetForm() {
 }
 
 function fillEditFormFields(subscription) {
+  populateSubscriptionRanges();
   document.getElementById("record-initial-payment-option").hidden = true;
   document.getElementById("record-initial-payment").checked = false;
   const formTitle = document.querySelector("#form-title");
@@ -1317,15 +1339,9 @@ function fillEditFormFields(subscription) {
     notifyDaysBefore.disabled = false;
   }
 
-  const replacementSubscriptionIdSelect = document.querySelector("#replacement_subscription_id");
-  replacementSubscriptionIdSelect.value = subscription.replacement_subscription_id ?? 0;
-
-  const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
-  if (subscription.inactive) {
-    replacementSubscription.classList.remove("hide");
-  } else {
-    replacementSubscription.classList.add("hide");
-  }
+  if (subscription.replacement_subscription_id) populateReplacementChoices();
+  toggleReplacementSub();
+  document.querySelector("#replacement_subscription_id").value = subscription.replacement_subscription_id ?? 0;
 
   const deleteButton = document.querySelector("#deletesub");
   deleteButton.style = 'display: block';
@@ -1336,32 +1352,37 @@ function fillEditFormFields(subscription) {
   modal.classList.add("is-open");
 }
 
-function openEditSubscription(event, id) {
+async function openEditSubscription(event, id) {
   event.stopPropagation();
   scrollTopBeforeOpening = window.scrollY;
-  const body = document.querySelector('body');
-  body.classList.add('no-scroll');
-  window.WallosApi.getJson(`endpoints/subscription/get.php?id=${id}`, {
-    includeCsrf: false,
-    requireOk: true,
-    fallbackErrorMessage: translate('failed_to_load_subscription'),
-  })
-    .then((subscription) => {
-      if (subscription?.error || subscription === "Error") {
-        showErrorMessage(translate('failed_to_load_subscription'));
-        return;
-      }
-
-      fillEditFormFields(subscription);
-    })
-    .catch((error) => {
-      console.log(error);
-      body.classList.remove('no-scroll');
-      showErrorMessage(normalizeSubscriptionRequestError(error, translate('failed_to_load_subscription')));
+  editRequest?.abort();
+  const controller = new AbortController();
+  editRequest = controller;
+  try {
+    const subscription = await window.WallosApi.getJson(`endpoints/subscription/get.php?id=${id}`, {
+      signal: controller.signal,
+      includeCsrf: false,
+      requireOk: true,
+      fallbackErrorMessage: translate('failed_to_load_subscription'),
     });
+    if (controller.signal.aborted) return;
+    if (!subscription || subscription.error || Number(subscription.id) !== Number(id)) {
+      throw new Error(translate('failed_to_load_subscription'));
+    }
+    fillEditFormFields(subscription);
+    document.body.classList.add('no-scroll');
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      showErrorMessage(normalizeSubscriptionRequestError(error, translate('failed_to_load_subscription')));
+    }
+  } finally {
+    if (editRequest === controller) editRequest = null;
+  }
 }
 
 function addSubscription() {
+  editRequest?.abort();
+  populateSubscriptionRanges();
   resetForm();
   const modal = document.getElementById('subscription-form');
   
@@ -1372,6 +1393,7 @@ function addSubscription() {
 }
 
 function closeAddSubscription() {
+  editRequest?.abort();
   const modal = document.getElementById('subscription-form');
   modal.classList.remove("is-open");
   const body = document.querySelector('body');
@@ -1854,39 +1876,6 @@ function isSubscriptionsRequestAbort(error, controller, requestId) {
     || error?.name === "AbortError";
 }
 
-function scheduleSubscriptionLayoutAfterImagesSettle(container, requestId) {
-  const images = Array.from(container.querySelectorAll("img"));
-  if (images.length === 0) {
-    scheduleSubscriptionMasonryLayout();
-    return;
-  }
-
-  const imageSettlements = images.map((image) => {
-    if (typeof image.decode === "function") {
-      return image.decode().catch(() => null);
-    }
-
-    if (image.complete) {
-      return Promise.resolve();
-    }
-
-    return new Promise((resolve) => {
-      image.addEventListener("load", resolve, { once: true });
-      image.addEventListener("error", resolve, { once: true });
-    });
-  });
-
-  Promise.allSettled(imageSettlements).then(() => {
-    if (
-      requestId === subscriptionsRequestSequence
-      && container.isConnected
-      && container === document.querySelector("#subscriptions")
-    ) {
-      scheduleSubscriptionMasonryLayout();
-    }
-  });
-}
-
 function scheduleSubscriptionLayoutAfterFontsSettle(container, requestId) {
   if (!document.fonts?.ready) {
     return;
@@ -1904,8 +1893,6 @@ function scheduleSubscriptionLayoutAfterFontsSettle(container, requestId) {
 }
 
 function rehydrateSubscriptionCards(container, requestId, id, event, initiator) {
-  initializeSubscriptionInteractions();
-  setSwipeElements();
   initializeSubscriptionMediaSortables();
   initializeSubscriptionCardSortable();
   applySubscriptionDisplayColumns();
@@ -1918,7 +1905,6 @@ function rehydrateSubscriptionCards(container, requestId, id, event, initiator) 
   }
 
   scheduleSubscriptionMasonryLayout();
-  scheduleSubscriptionLayoutAfterImagesSettle(container, requestId);
   scheduleSubscriptionLayoutAfterFontsSettle(container, requestId);
 
   if (initiator === "clone" && id && event) {
@@ -1944,6 +1930,7 @@ function fetchSubscriptions(id, event, initiator, options = {}) {
   const query = new URLSearchParams({
     format: "json",
     subscription_page: requestedPageFilter,
+    defer_details: "1",
     card_page: String(window.WallosCardPages?.page(initiator, options) || 1),
   });
 
@@ -1998,6 +1985,7 @@ function fetchSubscriptions(id, event, initiator, options = {}) {
       destroySubscriptionMediaSortables();
       destroySubscriptionCardSortable({ cancelPendingLayout: true });
       subscriptionsContainer.innerHTML = data.html;
+      subscriptionsContainer.dispatchEvent(new Event("wallos:cards-replaced"));
       window.WallosCardPages?.update(data.pager);
 
       applySubscriptionPagesPayload(data, {
@@ -2205,7 +2193,6 @@ document.addEventListener('DOMContentLoaded', function () {
   window.WallosSubscriptionPriceRules?.initialize?.();
   window.WallosSubscriptionPreferences?.initialize?.({
     preferences: window.subscriptionPagePreferences || {},
-    bindMasonryImageEvents: bindSubscriptionMasonryImageEvents,
     scheduleMasonryLayout: scheduleSubscriptionMasonryLayout,
   });
   window.WallosSubscriptionImageViewer?.initialize?.({
@@ -2229,6 +2216,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const endpoint = "endpoints/subscription/add.php";
   const subscriptionPageCreateInput = document.querySelector("#subscription-page-create-name");
 
+  initializeActiveFiltersFromPage();
   initializeStaticSubscriptionInteractions();
   initializeSubscriptionInteractions();
   mountSubscriptionOverlayToBody("#subscription-form");
@@ -2319,14 +2307,14 @@ document.addEventListener('DOMContentLoaded', function () {
   setSearchButtonStatus();
   toggleNotificationDays();
   toggleReplacementSub();
-  renderSubscriptionPageTabs();
   closeSubscriptionImageViewer();
   const initialSubscriptionsContainer = document.querySelector("#subscriptions");
   if (initialSubscriptionsContainer) {
     scheduleSubscriptionMasonryLayout();
-    scheduleSubscriptionLayoutAfterImagesSettle(initialSubscriptionsContainer, subscriptionsRequestSequence);
     scheduleSubscriptionLayoutAfterFontsSettle(initialSubscriptionsContainer, subscriptionsRequestSequence);
   }
+  window.WallosSubscriptionsReady = true;
+  window.dispatchEvent(new CustomEvent("wallos:subscriptions-ready"));
 });
 
 function searchSubscriptions() {
@@ -2425,20 +2413,19 @@ function initializeActiveFiltersFromPage() {
   ).trim();
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-  initializeActiveFiltersFromPage();
-  window.WallosSubscriptionInteractions?.initialize?.(
-    activeFilters,
-    fetchSubscriptions,
-    updateSubscriptionReorderState,
-    scheduleSubscriptionMasonryLayout
-  );
-  window.WallosSubscriptionsReady = true;
-  window.dispatchEvent(new CustomEvent("wallos:subscriptions-ready"));
-});
-
 function toggleSubMenu(subMenu) {
   return window.WallosSubscriptionInteractions?.toggleSubMenu?.(subMenu);
+}
+
+function populateReplacementChoices() {
+  const data = document.getElementById("subscription-replacements");
+  if (!data) return;
+  const options = document.createDocumentFragment();
+  for (const [id, label] of JSON.parse(data.textContent)) {
+    options.append(new Option(label, id));
+  }
+  document.getElementById("replacement_subscription_id").append(options);
+  data.remove();
 }
 
 function toggleReplacementSub() {
@@ -2446,6 +2433,7 @@ function toggleReplacementSub() {
   const replacementSubscription = document.querySelector(`#replacement_subscritpion`);
 
   if (checkbox.checked) {
+    populateReplacementChoices();
     replacementSubscription.classList.remove("hide");
   } else {
     replacementSubscription.classList.add("hide");
@@ -2528,7 +2516,6 @@ window.addEventListener("pageshow", (event) => {
   }
 
   scheduleSubscriptionMasonryLayout();
-  scheduleSubscriptionLayoutAfterImagesSettle(subscriptionsContainer, subscriptionsRequestSequence);
   scheduleSubscriptionLayoutAfterFontsSettle(subscriptionsContainer, subscriptionsRequestSequence);
 });
 

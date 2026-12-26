@@ -1,10 +1,10 @@
-{{if .sections}}
+{% if root.sections %}
  <aside class="page-nav-shell">
-  <nav class="page-nav" aria-label="{{.pageTitle}}">
-    <div class="page-nav-title">{{.pageTitle}}</div>
-    {{range .sections}}
-    <a class="page-nav-link" href="#{{.id}}" data-page-nav-link="{{.id}}"><span class="page-nav-link-title">{{.label}}</span></a>
-    {{end}}
+  <nav class="page-nav" aria-label="{{ root.pageTitle }}">
+    <div class="page-nav-title">{{ root.pageTitle }}</div>
+    {% for entry1 in root.sections %}
+    <a class="page-nav-link" href="#{{ entry1.id|query_escape }}" data-page-nav-link="{{ entry1.id }}"><span class="page-nav-link-title">{{ entry1.label }}</span></a>
+    {% endfor %}
   </nav>
  </aside>
-{{end}}
+{% endif %}

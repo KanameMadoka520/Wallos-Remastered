@@ -1,68 +1,68 @@
 <div class="filtermenu-content">
-{{if gt (len .members) 1}}
+{% if ((root.members|length) > 1) %}
    <div class="filtermenu-submenu">
-    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="member">{{tr .lang "member"}}</div>
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="member">{{ tr(root.lang, "member") }}</div>
     <div class="filtermenu-submenu-content" id="filter-member">
-    {{range .members}}{{if .count}}
-     <div class="filter-item {{if selected $.filters.Members .id}}selected{{end}}" data-memberid="{{.id}}">{{.name}}</div>
-    {{end}}{{end}}
+    {% for member in root.members %}{% if member.count %}
+     <div class="filter-item {% if (member.id in root.filters.members) %}selected{% endif %}" data-memberid="{{ member.id }}">{{ member.name }}</div>
+    {% endif %}{% endfor %}
     </div>
    </div>
-   {{end}}
-{{if gt (len .categories) 1}}
+   {% endif %}
+{% if ((root.categories|length) > 1) %}
    <div class="filtermenu-submenu">
-    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="category">{{tr .lang "category"}}</div>
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="category">{{ tr(root.lang, "category") }}</div>
     <div class="filtermenu-submenu-content" id="filter-category">
-    {{range .categories}}{{if .count}}
-     <div class="filter-item {{if selected $.filters.Categories .id}}selected{{end}}" data-categoryid="{{.id}}">{{.name}}</div>
-    {{end}}{{end}}
+    {% for category in root.categories %}{% if category.count %}
+     <div class="filter-item {% if (category.id in root.filters.categories) %}selected{% endif %}" data-categoryid="{{ category.id }}">{{ category.name }}</div>
+    {% endif %}{% endfor %}
     </div>
    </div>
-   {{end}}
-{{if gt (len .paymentMethods) 1}}
+   {% endif %}
+{% if ((root.paymentMethods|length) > 1) %}
    <div class="filtermenu-submenu">
-    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="payment">{{tr .lang "payment_method"}}</div>
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="payment">{{ tr(root.lang, "payment_method") }}</div>
     <div class="filtermenu-submenu-content" id="filter-payment">
-    {{range .paymentMethods}}{{if .count}}
-     <div class="filter-item {{if selected $.filters.Methods .id}}selected{{end}}" data-paymentid="{{.id}}">{{.name}}</div>
-    {{end}}{{end}}
+    {% for method in root.paymentMethods %}{% if method.count %}
+     <div class="filter-item {% if (method.id in root.filters.payments) %}selected{% endif %}" data-paymentid="{{ method.id }}">{{ method.name }}</div>
+    {% endif %}{% endfor %}
     </div>
    </div>
-   {{end}}
-{{if not (truth .settings.hide_disabled)}}
+   {% endif %}
+{% if (not truth(root.settings.hide_disabled)) %}
     <div class="filtermenu-submenu">
-      <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="state">{{tr $.lang "state"}}</div>
+      <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="state">{{ tr(root.lang, "state") }}</div>
       <div class="filtermenu-submenu-content" id="filter-state">
-        <div class="filter-item capitalize{{if eq .filters.State "0"}} selected{{end}}" data-state="0">{{tr $.lang "enabled"}}</div>
-        <div class="filter-item capitalize{{if eq .filters.State "1"}} selected{{end}}" data-state="1">{{tr $.lang "disabled"}}</div>
+        <div class="filter-item capitalize{% if (root.filters.state == "0") %} selected{% endif %}" data-state="0">{{ tr(root.lang, "enabled") }}</div>
+        <div class="filter-item capitalize{% if (root.filters.state == "1") %} selected{% endif %}" data-state="1">{{ tr(root.lang, "disabled") }}</div>
       </div>
     </div>
-    {{end}}
+    {% endif %}
 
   <div class="filtermenu-submenu">
-    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="renewal_type">{{tr $.lang "renewal_type"}}</div>
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="renewal_type">{{ tr(root.lang, "renewal_type") }}</div>
     <div class="filtermenu-submenu-content" id="filter-renewal_type">
-      <div class="filter-item capitalize{{if eq .filters.Renewal "1"}} selected{{end}}" data-renewaltype="1">{{tr $.lang "auto_renewal"}}</div>
-      <div class="filter-item capitalize{{if eq .filters.Renewal "0"}} selected{{end}}" data-renewaltype="0">{{tr $.lang "manual_renewal"}}</div>
-      <div class="filter-item capitalize{{if eq .filters.Renewal "onetime"}} selected{{end}}" data-renewaltype="onetime">{{tr .lang "One-time"}}</div>
+      <div class="filter-item capitalize{% if (root.filters.renewal == "1") %} selected{% endif %}" data-renewaltype="1">{{ tr(root.lang, "auto_renewal") }}</div>
+      <div class="filter-item capitalize{% if (root.filters.renewal == "0") %} selected{% endif %}" data-renewaltype="0">{{ tr(root.lang, "manual_renewal") }}</div>
+      <div class="filter-item capitalize{% if (root.filters.renewal == "onetime") %} selected{% endif %}" data-renewaltype="onetime">{{ tr(root.lang, "One-time") }}</div>
     </div>
   </div>
 
-  {{if not .privacy}}
+  {% if (not root.privacy) %}
   <div class="filtermenu-submenu">
-    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="paid_status">{{tr .lang "payment_status"}}</div>
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="paid_status">{{ tr(root.lang, "payment_status") }}</div>
     <div class="filtermenu-submenu-content" id="filter-paid_status">
-      <small class="filter-due-caption">{{tr .lang "subscription_payment_due_date"}}</small>
-      {{range $value := opts "paid" "unpaid"}}
-      <div class="filter-item capitalize{{if eq $.filters.Paid $value}} selected{{end}}" data-paidstatus="{{$value}}">{{tr $.lang $value}}</div>
-      {{end}}
+      <small class="filter-due-caption">{{ tr(root.lang, "subscription_payment_due_date") }}</small>
+      {% for value in ["paid", "unpaid"] %}
+      <div class="filter-item capitalize{% if (root.filters.paid == value) %} selected{% endif %}" data-paidstatus="{{ value }}">{{ tr(root.lang, value) }}</div>
+      {% endfor %}
     </div>
   </div>
-  {{end}}
+  {% endif %}
 
   <div class="filtermenu-submenu hide" id="clear-filters">
     <div class="filter-title filter-clear" data-subscription-action="clear-filters">
-      <i class="fa-solid fa-times-circle"></i> {{tr $.lang "clear"}}
+      <i class="fa-solid fa-times-circle"></i> {{ tr(root.lang, "clear") }}
     </div>
   </div>
 </div>

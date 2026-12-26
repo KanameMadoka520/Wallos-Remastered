@@ -29,7 +29,7 @@
             <span data-public-entry-token><i class="fa-brands fa-paypal"></i></span>
         </div>
         <div class="wallos-public-entry-stream wallos-public-entry-stream-right" aria-hidden="true">
-            <span data-public-entry-token>{{.overlay.page_code}}</span>
+            <span data-public-entry-token>{{ root.overlay.page_code }}</span>
             <span data-public-entry-token>SYNC</span>
             <span data-public-entry-token>UI</span>
             <span data-public-entry-token><i class="fa-solid fa-bolt"></i></span>
@@ -37,15 +37,15 @@
             <span data-public-entry-token><i class="fa-solid fa-sparkles"></i></span>
         </div>
         <div class="wallos-public-entry-center">
-            <span class="wallos-public-entry-kicker">{{.overlay.kicker}}</span>
-            <strong class="wallos-public-entry-title">{{.overlay.title}}</strong>
-            <span class="wallos-public-entry-subtitle">{{.overlay.subtitle}}</span>
+            <span class="wallos-public-entry-kicker">{{ root.overlay.kicker }}</span>
+            <strong class="wallos-public-entry-title">{{ root.overlay.title }}</strong>
+            <span class="wallos-public-entry-subtitle">{{ root.overlay.subtitle }}</span>
             <div class="wallos-public-entry-progress" aria-hidden="true">
                 <span></span>
             </div>
             <div class="wallos-public-entry-meta">
-                <span>{{.overlay.status}}</span>
-                <span>{{.overlay.accent}}</span>
+                <span>{{ root.overlay.status }}</span>
+                <span>{{ root.overlay.accent }}</span>
             </div>
         </div>
     </div>

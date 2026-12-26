@@ -1,6 +1,6 @@
 # Wallos v5.10.4 选择性兼容记录（2026-11-03）
 
-> 历史记录，适用于旧版 PHP 分支。当前 Go 版请参阅[版本对照、部署配置与迁移步骤](upgrade-go.md)。
+> 历史记录，适用于旧版 PHP 分支。当前 Rust 版请参阅[版本对照、部署配置与迁移步骤](upgrade-rust.md)。
 
 > 本文保留 remastered.4 安全适配的历史范围。随后 `v5.10.4-remastered.1` 已继续补齐多付款人、多分类、批量操作和 Web Push；`v5.10.4-remastered.2` 另补 AI、分类翻译与 Logo 目录；当前功能状态与迁移见 [功能整合说明](upstream-feature-integration.md)。下文“本次不引入”只指此前安全发布。
 

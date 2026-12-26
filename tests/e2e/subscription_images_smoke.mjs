@@ -287,6 +287,7 @@ try {
     createdSubscriptionName = `E2E Image ${Date.now()}`;
     await page.locator("#name").fill(createdSubscriptionName);
     await page.locator("#price").fill("2.34");
+    await page.locator("#notes").fill("**Image note**");
     await page.locator("#start_date").fill(new Date().toISOString().slice(0, 10));
     const nextDate = new Date(Date.now() + 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     await page.locator("#next_payment").fill(nextDate);
@@ -323,6 +324,30 @@ try {
     if (!createdSubscriptionId) {
       throw new Error("created image subscription card did not expose data-id");
     }
+  });
+
+  await step("old and current tabs both receive usable notes and media after saving", async () => {
+    // An already open tab keeps the script that loaded before the upgrade.
+    // It knows how to expand cards but cannot activate deferred templates.
+    await page.evaluate(async (id) => {
+      for (const deferred of [false, true]) {
+        const query = new URLSearchParams({format: "json", subscription_page: "all"});
+        if (deferred) query.set("defer_details", "1");
+        const response = await fetch("endpoints/subscriptions/get.php?" + query);
+        const fragment = document.createElement("template");
+        fragment.innerHTML = (await response.json()).html;
+        const card = fragment.content.querySelector(`.subscription[data-id="${id}"]`);
+        if (!card) throw new Error("Missing card after saving");
+        const details = card.querySelector("template[data-card-details]");
+        const media = card.querySelector("template[data-card-media]");
+        if (Boolean(details) !== deferred || Boolean(media) !== deferred) {
+          throw new Error("Fragment format does not match the requesting client");
+        }
+        const note = (details?.content || card).querySelector(".subscription-notes-content strong");
+        const image = (media?.content || card).querySelector(".subscription-media-item[data-uploaded-image-id]");
+        if (note?.textContent !== "Image note" || !image) throw new Error("Missing note or media in card");
+      }
+    }, createdSubscriptionId);
   });
 
   await step("uploaded image appears in card and opens viewer with size metadata", async () => {

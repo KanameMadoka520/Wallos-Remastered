@@ -1041,28 +1041,42 @@ try {
     const card = page.locator(".subscription-container", { hasText: createdSubscriptionName }).first();
     await card.waitFor({ state: "visible", timeout: 15000 });
     const actionButton = card.locator('[data-subscription-action="expand-subscription-actions"]').first();
-    if (await actionButton.getAttribute("data-expand-action-bound") !== "1") {
-      throw new Error("replacement card did not receive its direct action binding");
+    if (await actionButton.getAttribute("aria-expanded") !== "false") {
+      throw new Error("replacement action menu should start collapsed");
     }
     await actionButton.click();
     await card.locator(".actions.is-open").waitFor({ state: "visible", timeout: 10000 });
+    if (await actionButton.getAttribute("aria-expanded") !== "true") throw new Error("replacement menu did not expand");
     await actionButton.click();
     await card.locator(".actions.is-open").waitFor({ state: "hidden", timeout: 10000 });
+    if (await actionButton.getAttribute("aria-expanded") !== "false") throw new Error("replacement menu did not collapse");
+
+    // Exercise the delegated handler and an actual late size change. The
+    // implementation can use a resize observer or capture media events.
+    await card.evaluate(element => {
+      const probe = document.createElement('img');
+      probe.id = 'late-media-probe';
+      probe.alt = '';
+      probe.style.cssText = 'height:185px;display:block;width:40px';
+      element.append(probe);
+      probe.dispatchEvent(new Event('load'));
+    });
+    try {
+      await assertSubscriptionCardsDoNotOverlap('late media in replaced list');
+    } finally {
+      await page.locator('#late-media-probe').evaluate(element => element.remove());
+    }
 
     const lifecycleState = await page.evaluate(() => ({
       sortableReady: typeof Sortable !== "undefined" && Boolean(Sortable.get(document.querySelector("#subscriptions"))),
       columnClass: Array.from(document.querySelector("#subscriptions")?.classList || [])
         .find((className) => /^subscription-columns-[123]$/.test(className)) || "",
-      imageCount: document.querySelectorAll("#subscriptions img").length,
-      masonryImagesBound: Array.from(document.querySelectorAll("#subscriptions img"))
-        .every((image) => image.dataset.subscriptionMasonryBound === "1"),
       detailLayoutsReady: Array.from(document.querySelectorAll("#subscriptions .subscription-media-gallery"))
         .every((gallery) => gallery.classList.contains("layout-focus") || gallery.classList.contains("layout-grid")),
     }));
     if (
       !lifecycleState.sortableReady
       || !lifecycleState.columnClass
-      || (lifecycleState.imageCount > 0 && !lifecycleState.masonryImagesBound)
       || !lifecycleState.detailLayoutsReady
     ) {
       throw new Error(`replacement lifecycle incomplete: ${JSON.stringify(lifecycleState)}`);
@@ -1139,11 +1153,61 @@ try {
     await verify();
   });
 
+  await step("wallpaper keeps its frame and resumes without another download", async () => {
+    // Exercise the real visibility handler without contacting the user's
+    // wallpaper server or depending on media codecs in a headless browser.
+    await page.evaluate(() => {
+      const wallpaper = window.WallosDynamicWallpaper;
+      const video = document.querySelector(".wallos-dynamic-wallpaper-video");
+      const hidden = Object.getOwnPropertyDescriptor(document, "hidden");
+      const config = window.WallosDynamicWallpaperConfig;
+      const enabled = document.body.classList.contains("dynamic-wallpaper-enabled");
+      let loads = 0, plays = 0, paused = true;
+      const visibility = (value) => {
+        Object.defineProperty(document, "hidden", { configurable: true, value });
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      Object.defineProperties(video, {
+        src: { configurable: true, writable: true, value: "" },
+        paused: { configurable: true, get: () => paused },
+        pause: { configurable: true, value: () => { paused = true; } },
+        play: { configurable: true, value: () => { paused = false; plays++; } },
+        load: { configurable: true, value: () => { loads++; } },
+      });
+      try {
+        window.WallosDynamicWallpaperConfig = { sources: [{ src: "fixture-video" }] };
+        wallpaper.start();
+        visibility(true);
+        wallpaper.refresh();
+        if (!paused || plays !== 1 || loads !== 1) throw new Error("hidden wallpaper restarted");
+        visibility(false);
+        wallpaper.refresh();
+        if (paused || plays !== 2 || loads !== 1) throw new Error("visible wallpaper reloaded");
+        wallpaper.stop();
+        visibility(true);
+        visibility(false);
+        if (!paused || plays !== 2) throw new Error("disabled wallpaper resumed");
+      } finally {
+        if (hidden) Object.defineProperty(document, "hidden", hidden);
+        else delete document.hidden;
+        for (const key of ["src", "paused", "pause", "play", "load"]) delete video[key];
+        window.WallosDynamicWallpaperConfig = config;
+        wallpaper.setEnabled(enabled);
+      }
+    });
+  });
+
   await step("dynamic wallpaper mode keeps immersive toggle clickable", async () => {
-    await page.evaluate(() => document.body.classList.add("dynamic-wallpaper-enabled"));
-    const immersiveButton = page.locator("[data-page-immersive-toggle]").first();
-    if (await immersiveButton.count()) {
-      await immersiveButton.click({ trial: true });
+    const enabled = await page.evaluate(() => {
+      const wasEnabled = document.body.classList.contains("dynamic-wallpaper-enabled");
+      document.body.classList.replace("dynamic-wallpaper-disabled", "dynamic-wallpaper-enabled");
+      return wasEnabled;
+    });
+    try {
+      const immersiveButton = page.locator("[data-page-immersive-toggle]").first();
+      if (await immersiveButton.count()) await immersiveButton.click({ trial: true });
+    } finally {
+      await page.evaluate(value => window.WallosDynamicWallpaper.setEnabled(value), enabled);
     }
   });
 

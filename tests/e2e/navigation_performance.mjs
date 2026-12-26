@@ -43,6 +43,9 @@ function summarize(samples) {
     "ttfb_ms",
     "dom_content_loaded_ms",
     "load_ms",
+    "first_contentful_paint_ms",
+    "largest_contentful_paint_ms",
+    "initial_layout_shift",
     "request_count",
     "transfer_bytes",
     "decoded_bytes",
@@ -51,17 +54,35 @@ function summarize(samples) {
   ];
   const result = { samples: samples.length };
   for (const metric of metrics) {
-    const values = samples.map((sample) => Number(sample[metric] || 0));
-    result[metric] = {
-      median: Math.round(percentile(values, 0.5) * 100) / 100,
-      p95: Math.round(percentile(values, 0.95) * 100) / 100,
-    };
+    const values = samples.map((sample) => sample[metric]).filter(Number.isFinite);
+    const scale = metric === "initial_layout_shift" ? 10000 : 100;
+    const quantile = (fraction) => values.length
+      ? Math.round(percentile(values, fraction) * scale) / scale
+      : null;
+    result[metric] = { samples: values.length, median: quantile(0.5), p95: quantile(0.95) };
   }
   return result;
 }
 
 async function installMetricsObserver(context) {
   await context.addInitScript(() => {
+    // Report the initial rendering window. A full-lifetime field metric would
+    // also include activity after the benchmark moves on to the next page.
+    const timings = window.__wallosBenchmarkPaint = { largest: null, shift: null };
+    const types = PerformanceObserver.supportedEntryTypes || [];
+    if (types.includes("largest-contentful-paint")) {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) timings.largest = entry.startTime;
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+    }
+    if (types.includes("layout-shift")) {
+      timings.shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if (!entry.hadRecentInput) timings.shift += entry.value;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    }
     window.__wallosBenchmarkLongTasks = [];
     try {
       const observer = new PerformanceObserver((list) => {
@@ -138,7 +159,11 @@ async function measureNavigation(page, cdp, mode, target, round) {
   const navigationPromise = page.waitForNavigation({ waitUntil: "load", timeout: 30000 });
   await page.locator("#wallos-performance-target").click({ noWaitAfter: true });
   await navigationPromise;
-  await page.waitForTimeout(80);
+  await page.waitForFunction(
+    () => performance.getEntriesByName("first-contentful-paint").length > 0,
+    null, { timeout: 5000 },
+  );
+  await page.waitForTimeout(200);
 
   const metrics = await page.evaluate(() => {
     const navigation = performance.getEntriesByType("navigation")[0];
@@ -156,6 +181,9 @@ async function measureNavigation(page, cdp, mode, target, round) {
       ttfb_ms: Math.max(0, navigation.responseStart - requestStart),
       dom_content_loaded_ms: Math.max(0, epoch + navigation.domContentLoadedEventEnd - clickEpoch),
       load_ms: Math.max(0, epoch + navigation.loadEventEnd - clickEpoch),
+      first_contentful_paint_ms: performance.getEntriesByName("first-contentful-paint")[0].startTime,
+      largest_contentful_paint_ms: window.__wallosBenchmarkPaint.largest,
+      initial_layout_shift: window.__wallosBenchmarkPaint.shift,
       request_count: resources.length + 1,
       transfer_bytes: (navigation.transferSize || 0)
         + resources.reduce((sum, entry) => sum + (entry.transferSize || 0), 0),
@@ -176,7 +204,7 @@ async function measureNavigation(page, cdp, mode, target, round) {
     round,
     ...Object.fromEntries(Object.entries(metrics).map(([key, value]) => [
       key,
-      typeof value === "number" ? Math.round(value * 100) / 100 : value,
+      typeof value === "number" && key !== "initial_layout_shift" ? Math.round(value * 100) / 100 : value,
     ])),
   };
 }
@@ -274,6 +302,9 @@ for (const mode of modes) {
       + ` click→navigation median=${overall.click_to_navigation_ms.median}ms p95=${overall.click_to_navigation_ms.p95}ms`
       + ` click→request median=${overall.click_to_request_ms.median}ms p95=${overall.click_to_request_ms.p95}ms`
       + ` load median=${overall.load_ms.median}ms p95=${overall.load_ms.p95}ms`
+      + " FCP median=" + overall.first_contentful_paint_ms.median + "ms"
+      + " initial LCP median (ms)=" + (overall.largest_contentful_paint_ms.median ?? "n/a")
+      + " initial shifts p95=" + (overall.initial_layout_shift.p95 ?? "n/a")
       + ` transfer median=${overall.transfer_bytes.median}B`,
   );
 }

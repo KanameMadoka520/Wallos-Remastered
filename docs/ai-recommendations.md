@@ -52,7 +52,7 @@
 
 每个账户可保存多套服务商和模型设置。切换活动配置后，建议与分类预览读取新配置。更换服务商或地址时请重新输入密钥。不要将密钥写入模型地址，也不要提交包含密钥的截图、导出文件或请求日志。
 
-`core/ai.go` 处理配置与请求，`core/ai_generation.go` 负责建议和翻译校验。`POST /endpoints/ai/translate_categories.php` 需要登录会话及有效的 CSRF 令牌。分类翻译要先预览再确认，服务商无法借此获得 MCP 写入权限。
+`core/src/ai.rs` 处理配置与请求，`core/src/ai_generation.rs` 负责建议和翻译校验。`POST /endpoints/ai/translate_categories.php` 需要登录会话及有效的 CSRF 令牌。分类翻译要先预览再确认，服务商无法借此获得 MCP 写入权限。
 
 在仓库根目录运行以下命令。测试框架会创建单独的临时数据库和本地模型服务，覆盖输入集合、跨账户访问、并发冲突、事务回滚、转义、预览与截图隐私。
 

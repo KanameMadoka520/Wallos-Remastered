@@ -36,22 +36,30 @@ try {
     assert(count >= 9 && visibleWidth && !overlap && toolbar && first < 465, JSON.stringify({label, count, visibleWidth, overlap, toolbar, first}));
   };
   const sheetsByPage = {
-    subscriptions: ['subscription-management', 'logo-catalog-search'],
+    subscriptions: ['subscription-layout', 'subscription-management', 'logo-catalog-search'],
     settings: ['ai-category-translation', 'webpush-settings', 'logo-catalog-search'],
     agent: ['agent'],
   };
+  // Check both the deployed bundle and its exact cascade order. A missing
+  // source or a duplicate unbundled stylesheet must fail independently.
+  const verified = new Set();
   const measureStyles = async path => {
+    const names = [...Object.keys(sheetsByPage), ...Object.values(sheetsByPage).flat()];
     const actual = await page.evaluate(names => {
-      const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
-      const result = [];
-      for (const link of links) {
+      return [...document.querySelectorAll('link[rel="stylesheet"]')].flatMap(link => {
         const name = new URL(link.href).pathname.split('/').pop().replace(/\.css$/, '');
-        if (names.includes(name)) result.push([name, document.head.contains(link)]);
-      }
-      return result;
-    }, Object.values(sheetsByPage).flat());
-    assert.deepEqual(actual, (sheetsByPage[path] || []).map(name => [name, true]),
-      path + ' loads its page styles once, in cascade order, before rendering the body');
+        return names.includes(name) ? [[name, document.head.contains(link), !!link.sheet, link.href]] : [];
+      });
+    }, names);
+    assert.deepEqual(actual.map(row => row.slice(0, 3)), sheetsByPage[path] ? [[path, true, true]] : [],
+      path + ' loads its page styles once, in the head, before rendering the body');
+    if (!actual.length || verified.has(path)) return;
+    const response = await page.request.get(actual[0][3]);
+    assert(response.ok(), path + ' stylesheet served');
+    const files = await Promise.all(sheetsByPage[path].map(name =>
+      fs.readFile(new URL('../../styles/' + name + '.css', import.meta.url), 'utf8')));
+    assert((await response.text()) === files.join('\n'), path + ' page styles retain exact source and cascade order');
+    verified.add(path);
   };
   let checks = 0;
   for (const language of ['zh_cn','en']) {

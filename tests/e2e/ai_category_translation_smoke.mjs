@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 
 const base = (process.env.WALLOS_UPSTREAM_TEST_URL || 'http://127.0.0.1:18284').replace(/\/$/, '');
 const fixture = JSON.parse(await fs.readFile(process.env.WALLOS_UPSTREAM_FIXTURE_FILE, 'utf8'));
+const providerHost = '127.0.0.1:' + Number(process.env.WALLOS_TEST_PROVIDER_PORT || 18192);
 const dbFile = process.env.WALLOS_FEATURE_TEST_DB;
 assert.equal(fixture.username, 'agent-ui-test', 'Refuse non-fixture credentials');
 assert(dbFile, 'WALLOS_FEATURE_TEST_DB must point at the disposable fixture DB');
@@ -38,7 +39,7 @@ try {
     sql('SELECT language FROM user WHERE id=1'),
   ]);
   const privateName='CATEGORY-PRIVATE-'+crypto.randomUUID();
-  const allowlist=[saved[2][0].local_webhook_notifications_allowlist,'127.0.0.1:18192'].filter(Boolean).join(',');
+  const allowlist=[saved[2][0].local_webhook_notifications_allowlist,providerHost].filter(Boolean).join(',');
   const inserted=database([
     sql('UPDATE admin SET local_webhook_notifications_allowlist=?,allow_standard_users_local_webhooks=0',[allowlist]),
     sql('UPDATE settings SET screenshot_privacy_mode=0 WHERE user_id=1'),
@@ -58,7 +59,7 @@ try {
   };
   const configured=await api('/endpoints/ai/save_settings.php',{
     ai_enabled:true,ai_type:'openai-compatible',api_key:'fixture-browser-category-key',
-    ollama_host:'http://127.0.0.1:18192/v1',model:'literal',ai_run_schedule:'manual',
+    ollama_host:'http://' + providerHost + '/v1',model:'literal',ai_run_schedule:'manual',
   });
   assert(configured.body.success,JSON.stringify(configured.body));
   const before=readNames();

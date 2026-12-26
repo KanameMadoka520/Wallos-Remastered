@@ -1,8 +1,8 @@
 <div class="details-backdrop" id="details-backdrop" aria-hidden="true"></div>
 <section class="subscription-details" id="subscription-details" role="dialog" aria-modal="true"
     aria-labelledby="details-name" aria-hidden="true">
-    <button type="button" class="details-close" id="details-close" title="{{tr $.lang "cancel"}}"
-        aria-label="{{tr $.lang "cancel"}}">
+    <button type="button" class="details-close" id="details-close" title="{{ tr(root.lang, "cancel") }}"
+        aria-label="{{ tr(root.lang, "cancel") }}">
         <i class="fa-solid fa-xmark"></i>
     </button>
     <header class="details-hero">
@@ -16,13 +16,13 @@
         <span class="details-price" id="details-price"></span>
         <span class="details-cycle" id="details-billing-cycle"></span>
         <button type="button" class="button secondary-button details-action-button details-export-button"
-            id="details-export-button" title="{{tr $.lang "export_icalendar"}}"
-            aria-label="{{tr $.lang "export_icalendar"}}">
+            id="details-export-button" title="{{ tr(root.lang, "export_icalendar") }}"
+            aria-label="{{ tr(root.lang, "export_icalendar") }}">
             <i class="fa-solid fa-calendar-plus"></i>
         </button>
         <a class="button secondary-button details-action-button hide" id="details-url-button" href="#" target="_blank"
-            rel="noreferrer" title="{{tr $.lang "external_url"}}"
-            aria-label="{{tr $.lang "external_url"}}">
+            rel="noreferrer" title="{{ tr(root.lang, "external_url") }}"
+            aria-label="{{ tr(root.lang, "external_url") }}">
             <i class="fa-solid fa-globe"></i>
         </a>
     </div>
@@ -31,22 +31,22 @@
         <span class="details-progress" id="details-progress"></span>
     </div>
     <dl class="details-grid">
-        <div class="details-item"><dt>{{tr $.lang "next_payment"}}</dt><dd id="details-next-payment"></dd></div>
-        <div class="details-item"><dt>{{tr $.lang "start_date"}}</dt><dd id="details-start-date"></dd></div>
-        <div class="details-item"><dt>{{tr $.lang "category"}}</dt><dd id="details-category"></dd></div>
-        <div class="details-item"><dt>{{tr $.lang "paid_by"}}</dt><dd id="details-payer"></dd></div>
+        <div class="details-item"><dt>{{ tr(root.lang, "next_payment") }}</dt><dd id="details-next-payment"></dd></div>
+        <div class="details-item"><dt>{{ tr(root.lang, "start_date") }}</dt><dd id="details-start-date"></dd></div>
+        <div class="details-item"><dt>{{ tr(root.lang, "category") }}</dt><dd id="details-category"></dd></div>
+        <div class="details-item"><dt>{{ tr(root.lang, "paid_by") }}</dt><dd id="details-payer"></dd></div>
         <div class="details-item">
-            <dt>{{tr $.lang "payment_method"}}</dt>
+            <dt>{{ tr(root.lang, "payment_method") }}</dt>
             <dd id="details-payment-method"><img id="details-payment-icon" src="" alt=""><span id="details-payment-name"></span></dd>
         </div>
-        <div class="details-item"><dt>{{tr $.lang "notifications"}}</dt><dd id="details-notifications"></dd></div>
-        <div class="details-item hide" id="details-cancellation-item"><dt>{{tr $.lang "cancellation_notification"}}</dt><dd id="details-cancellation"></dd></div>
-        <div class="details-item hide" id="details-replacement-item"><dt>{{tr $.lang "replaced_with"}}</dt><dd id="details-replacement"></dd></div>
+        <div class="details-item"><dt>{{ tr(root.lang, "notifications") }}</dt><dd id="details-notifications"></dd></div>
+        <div class="details-item hide" id="details-cancellation-item"><dt>{{ tr(root.lang, "cancellation_notification") }}</dt><dd id="details-cancellation"></dd></div>
+        <div class="details-item hide" id="details-replacement-item"><dt>{{ tr(root.lang, "replaced_with") }}</dt><dd id="details-replacement"></dd></div>
     </dl>
     <div class="details-notes hide" id="details-notes-item"><i class="fa-solid fa-note-sticky"></i><div id="details-notes" class="subscription-markdown"></div></div>
 </section>
 
 <script>
-    window.subscriptionLookups = {{.lookups}};
+    window.subscriptionLookups = {{ root.lookups|tojson }};
 </script>
-<script defer src="scripts/subscription-details.js?v={{$.v}}"></script>
+<script defer src="scripts/subscription-details.js?v={{ root.v|query_escape }}"></script>

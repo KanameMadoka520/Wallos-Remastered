@@ -26,13 +26,13 @@ Dashboard Icons 的 `-light`、`-dark` 变体不重复展示，优先提供基�
 - 浏览器目录搜索使用 `POST /endpoints/logos/icon_search.php`，要求有效登录和 CSRF 令牌。支持 `selfhst`、`dashboardicons` 和合并目录。每页默认 24 项，最多 48 项。优先列出完全匹配的图标。
 - 每个公共目录在内存缓存一小时。更新失败时最多复用上次成功取得的 24 小时内索引，并延迟一分钟重试。没有可用目录时返回 HTTP 503。重启会清除缓存。
 - 目录仅接受认可的文件格式和名称。预览触发浏览器到图片来源的请求。常规网页搜索会向搜索服务商传递关键词。敏感内容建议使用本地上传。
-- 点击结果只会填充表单。保存时由 Go 下载并校验目标，限制响应和像素尺寸，经解码后写入 PNG，并按设置生成主题变体。付款方式和订阅仍走各自的保存路径。MCP 的订阅图片链接功能独立处理链接。
+- 点击结果只会填充表单。保存时由 Rust 服务下载并校验目标，限制响应和像素尺寸，经解码后写入 PNG，并按设置生成主题变体。付款方式和订阅仍走各自的保存路径。MCP 的订阅图片链接功能独立处理链接。
 
 ## 验证
 
-`core/icons.go`、`core/image_search.go` 和 `core/logos.go` 分别实现目录、可选的 Google 搜索和图片处理。在仓库根目录运行以下命令。第二项访问公共目录，需要联网。测试均使用临时数据。
+`core/src/icons.rs` 提供目录与可选的 Google 搜索。`core/src/images.rs` 和 `core/src/media.rs` 处理图像与文件。在仓库根目录运行以下命令。第二项访问公共目录，需要联网。测试均使用临时数据。
 
 ```bash
-( cd core && go test ./... )
+( cd core && cargo test --locked )
 python3 tests/run.py --group logos
 ```

@@ -38,7 +38,7 @@ class Provider(BaseHTTPRequestHandler):
             if path == '/ntfy-error':
                 return self.send('Untrusted upstream body ' + self.headers.get('Authorization', ''), 503)
             if path == '/ntfy-redirect':
-                return self.send('', 302, 'http://127.0.0.1:18192/ntfy-success')
+                return self.send('', 302, f'http://127.0.0.1:{self.server.server_port}/ntfy-success')
             return self.send('', 204)
         data = json.loads(self.rfile.read(int(self.headers['content-length'])))
         model = data['model']
@@ -48,7 +48,7 @@ class Provider(BaseHTTPRequestHandler):
         if model == 'large':
             return self.send('x' * 2097153)
         if model == 'redirect':
-            return self.send('', 302, 'http://127.0.0.1:18191/redirect-target')
+            return self.send('', 302, f'http://127.0.0.1:{self.server.server_port}/redirect-target')
         if model == 'slow':
             time.sleep(3)
         if 'Category data:' in prompt:

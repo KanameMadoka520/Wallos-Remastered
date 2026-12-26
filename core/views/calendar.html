@@ -1,114 +1,114 @@
 <section class="contain">
-  {{if .missing}}
+  {% if root.missing %}
     <div class="error-box">
       <div class="error-message">
         <i class="fa-solid fa-exclamation-circle"></i>
-        {{tr $.lang "cant_convert_currency"}}
+        {{ tr(root.lang, "cant_convert_currency") }}
       </div>
     </div>
-    {{end}}
+    {% endif %}
   <div class="split-header">
     <h2>
-    {{tr $.lang "calendar"}}
-      {{if not .privacy}}
-      <button type="button" class="button export-ical" onClick="showExportPopup()" title="{{tr $.lang "export_icalendar"}}">
-        {{icon "export_ical"}}
+    {{ tr(root.lang, "calendar") }}
+      {% if (not root.privacy) %}
+      <button type="button" class="button export-ical" onClick="showExportPopup()" title="{{ tr(root.lang, "export_icalendar") }}">
+        {{ icon("export_ical") }}
       </button>
-      {{end}}
+      {% endif %}
     </h2>
-    {{if not .privacy}}
+    {% if (not root.privacy) %}
     <div id="subscriptions_calendar" class="subscription-modal" role="dialog" aria-labelledby="icalTitle"
-         data-confirm="{{tr $.lang "calendar_link_confirm"}}">
+         data-confirm="{{ tr(root.lang, "calendar_link_confirm") }}">
         <div class="modal-header">
-            <h3 id="icalTitle">{{tr $.lang "export_icalendar"}}</h3>
-            <button type="button" class="fa-solid fa-xmark close-modal" aria-label="{{tr $.lang "close"}}" onclick="closePopup()"></button>
+            <h3 id="icalTitle">{{ tr(root.lang, "export_icalendar") }}</h3>
+            <button type="button" class="fa-solid fa-xmark close-modal" aria-label="{{ tr(root.lang, "close") }}" onclick="closePopup()"></button>
         </div>
-        <p>{{tr $.lang "calendar_link_note"}}</p>
+        <p>{{ tr(root.lang, "calendar_link_note") }}</p>
         <div class="form-group-inline calendar-link-output" hidden>
             <input id="iCalendarUrl" type="text" autocomplete="off" readonly aria-label="iCalendar URL">
-            <button type="button" onclick="copyToClipboard()" class="button tiny">{{tr $.lang "copy_to_clipboard"}}</button>
+            <button type="button" onclick="copyToClipboard()" class="button tiny">{{ tr(root.lang, "copy_to_clipboard") }}</button>
         </div>
         <div class="calendar-link-actions">
             <button type="button" data-action="rotate" class="button tiny">
-              <span data-create {{if .hasLink}}hidden{{end}}>{{tr $.lang "calendar_link_create"}}</span>
-              <span data-replace {{if not .hasLink}}hidden{{end}}>{{tr $.lang "calendar_link_rotate"}}</span>
+              <span data-create {% if root.hasLink %}hidden{% endif %}>{{ tr(root.lang, "calendar_link_create") }}</span>
+              <span data-replace {% if (not root.hasLink) %}hidden{% endif %}>{{ tr(root.lang, "calendar_link_rotate") }}</span>
             </button>
-            <button type="button" data-action="revoke" class="button secondary-button tiny" {{if not .hasLink}}hidden{{end}}>
-              {{tr $.lang "calendar_link_revoke"}}
+            <button type="button" data-action="revoke" class="button secondary-button tiny" {% if (not root.hasLink) %}hidden{% endif %}>
+              {{ tr(root.lang, "calendar_link_revoke") }}
             </button>
         </div>
     </div>
-    {{end}}
+    {% endif %}
 
 
     <div class="calendar-nav">
-      {{if not .current}}<button class="button secondary-button tiny" onclick="currentMoth()" title="{{tr .lang "reset"}}"><i class="fa-solid fa-calendar-day"></i></button>{{end}}
-      <button class="button tiny" id="prev" onclick="prevMonth({{.month}}, {{.year}})" aria-label="{{.prev}}"><i class="fa-solid fa-chevron-left"></i></button>
-      <div class="calendar-nav-current" id="calendar-nav-jump" data-current-year="{{.thisYear}}" data-current-month="{{.thisMonth}}">
-        <select id="calendarMonthSelect" aria-label="{{tr .lang "month"}}" class="calendar-nav-inline-select" onchange="goToCalendarDate()">
-          {{range .months}}<option value="{{.number}}" {{if eq $.month .number}}selected{{end}}>{{.label}}</option>{{end}}
+      {% if (not root.current) %}<button class="button secondary-button tiny" onclick="currentMoth()" title="{{ tr(root.lang, "reset") }}"><i class="fa-solid fa-calendar-day"></i></button>{% endif %}
+      <button class="button tiny" id="prev" onclick="prevMonth({{ root.month|jsattr }}, {{ root.year|jsattr }})" aria-label="{{ root.prev }}"><i class="fa-solid fa-chevron-left"></i></button>
+      <div class="calendar-nav-current" id="calendar-nav-jump" data-current-year="{{ root.thisYear }}" data-current-month="{{ root.thisMonth }}">
+        <select id="calendarMonthSelect" aria-label="{{ tr(root.lang, "month") }}" class="calendar-nav-inline-select" onchange="goToCalendarDate()">
+          {% for entry1 in root.months %}<option value="{{ entry1.number }}" {% if (root.month == entry1.number) %}selected{% endif %}>{{ entry1.label }}</option>{% endfor %}
         </select>
-        <select id="calendarYearSelect" aria-label="{{tr .lang "year"}}" class="calendar-nav-inline-select" onchange="syncCalendarJumpControls(true)">
-          {{range .years}}<option value="{{.}}" {{if eq $.year .}}selected{{end}}>{{.}}</option>{{end}}
+        <select id="calendarYearSelect" aria-label="{{ tr(root.lang, "year") }}" class="calendar-nav-inline-select" onchange="syncCalendarJumpControls(true)">
+          {% for year in root.years %}<option value="{{ year }}" {% if (root.year == year) %}selected{% endif %}>{{ year }}</option>{% endfor %}
         </select>
       </div>
-      <button class="button tiny" id="next" onclick="nextMonth({{.month}}, {{.year}})" aria-label="{{.next}}"><i class="fa-solid fa-chevron-right"></i></button>
+      <button class="button tiny" id="next" onclick="nextMonth({{ root.month|jsattr }}, {{ root.year|jsattr }})" aria-label="{{ root.next }}"><i class="fa-solid fa-chevron-right"></i></button>
     </div>
   </div>
   <div>
    <div class="calendar">
     <div class="calendar-header">
-      {{range .weekdays}}<div class="calendar-cell">{{tr $.lang .}}</div>{{end}}
+      {% for weekday in root.weekdays %}<div class="calendar-cell">{{ tr(root.lang, weekday) }}</div>{% endfor %}
     </div>
     <div class="calendar-body">
-     {{range .weeks}}
+     {% for week in root.weeks %}
       <div class="week calendar-row">
-       {{range .}}
-        <div class="calendar-cell {{if .inPeriod}}in-pay-period {{end}}{{if not .day}}empty{{end}}{{if .today}}today{{end}}{{if .due}} calendar-cell--has-current-due{{end}}">
-         <div class="calendar-cell-header"><span class="day">{{if .day}}{{.day}}{{else}}&nbsp;{{end}}</span></div>
+       {% for cell in week %}
+        <div class="calendar-cell {% if cell.inPeriod %}in-pay-period {% endif %}{% if (not cell.day) %}empty{% endif %}{% if cell.today %}today{% endif %}{% if cell.due %} calendar-cell--has-current-due{% endif %}">
+         <div class="calendar-cell-header"><span class="day">{% if cell.day %}{{ cell.day }}{% else %}&nbsp;{% endif %}</span></div>
          <div class="calendar-cell-content">
-          {{range .items}}
-           <div class="calendar-subscription-title calendar-subscription-title--{{.state}}{{if .due}} calendar-subscription-title--current-due{{end}}" data-subscription-id="{{.id}}" data-occurrence="{{.date}}" role="button" tabindex="0"
-           title="{{.title}}" aria-label="{{.title}}" onclick="openSubscriptionModal({{.id}}, this.dataset.occurrence)">
-            <span class="calendar-subscription-name">{{.name}}</span>
-            <span class="calendar-subscription-meta"><span class="calendar-subscription-price">{{.label}}</span>
-            {{if .renewal}}<span class="calendar-subscription-renewal-type">{{.renewal}}</span>{{end}}</span>
-            <span class="calendar-subscription-countdown">{{.countdown}}</span>
-            {{if .due}}<span class="calendar-subscription-renewal-flag">{{tr $.lang "calendar_renewal_due_this_month"}}</span>{{end}}
+          {% for item in cell.items %}
+           <div class="calendar-subscription-title calendar-subscription-title--{{ item.state }}{% if item.due %} calendar-subscription-title--current-due{% endif %}" data-subscription-id="{{ item.id }}" data-occurrence="{{ item.date }}" role="button" tabindex="0"
+           title="{{ item.title }}" aria-label="{{ item.title }}" onclick="openSubscriptionModal({{ item.id|jsattr }}, this.dataset.occurrence)">
+            <span class="calendar-subscription-name">{{ item.name }}</span>
+            <span class="calendar-subscription-meta"><span class="calendar-subscription-price">{{ item.label }}</span>
+            {% if item.renewal %}<span class="calendar-subscription-renewal-type">{{ item.renewal }}</span>{% endif %}</span>
+            <span class="calendar-subscription-countdown">{{ item.countdown }}</span>
+            {% if item.due %}<span class="calendar-subscription-renewal-flag">{{ tr(root.lang, "calendar_renewal_due_this_month") }}</span>{% endif %}
            </div>
-          {{end}}
+          {% endfor %}
          </div>
         </div>
-       {{end}}
+       {% endfor %}
       </div>
-     {{end}}
+     {% endfor %}
     </div>
    </div>
   </div>
-  {{if .over}}<div class="over-budget"><i class="fa-solid fa-exclamation-triangle"></i> {{tr .lang "over_budget_warning"}} ({{.over}})</div>{{end}}
-{{if .payPeriod}}
+  {% if root.over %}<div class="over-budget"><i class="fa-solid fa-exclamation-triangle"></i> {{ tr(root.lang, "over_budget_warning") }} ({{ root.over }})</div>{% endif %}
+{% if root.payPeriod %}
     <style>.calendar-cell.in-pay-period {box-shadow:inset 0 3px var(--main-color)}.current-pay-period{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:.95em;padding:12px}</style>
-    <div class="current-pay-period"><strong>{{tr .lang "current_period"}} · {{.payPeriod.from}} – {{.payPeriod.to}}</strong>
-    <span>{{tr .lang "metric_explanation_actual_paid_total"}} {{.payPeriod.actual}}</span>
-    <span>{{tr .lang "amount_due_this_period"}} {{.payPeriod.due}}</span></div>
-  {{end}}
+    <div class="current-pay-period"><strong>{{ tr(root.lang, "current_period") }} · {{ root.payPeriod.from }} – {{ root.payPeriod.to }}</strong>
+    <span>{{ tr(root.lang, "metric_explanation_actual_paid_total") }} {{ root.payPeriod.actual }}</span>
+    <span>{{ tr(root.lang, "amount_due_this_period") }} {{ root.payPeriod.due }}</span></div>
+  {% endif %}
 <div class="calendar-monthly-stats">
       <div class="calendar-monthly-stats-header">
-        <h3>{{tr $.lang "stats"}}</h3>
+        <h3>{{ tr(root.lang, "stats") }}</h3>
       </div>
       <div class="statistics">
         <div class="statistic">
           <span>
-            {{.count}}</span>
-          <div class="title">{{tr $.lang "calendar_scheduled_payments"}}</div>
+            {{ root.count }}</span>
+          <div class="title">{{ tr(root.lang, "calendar_scheduled_payments") }}</div>
         </div>
         <div class="statistic">
-          <span>{{.total}}</span>
-          <div class="title">{{tr $.lang "calendar_scheduled_total"}}</div>
+          <span>{{ root.total }}</span>
+          <div class="title">{{ tr(root.lang, "calendar_scheduled_total") }}</div>
         </div>
         <div class="statistic">
-          <span>{{.due}}</span>
-          <div class="title">{{tr $.lang "amount_due"}}</div>
+          <span>{{ root.due }}</span>
+          <div class="title">{{ tr(root.lang, "amount_due") }}</div>
         </div>
       </div>
     </div>
@@ -121,4 +121,4 @@
   </div>
 </div>
 
-<script defer src="scripts/calendar.js?v={{$.v}}"></script>
+<script defer src="scripts/calendar.js?v={{ root.v|query_escape }}"></script>

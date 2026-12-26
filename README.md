@@ -1,22 +1,24 @@
 # Wallos-Remastered
 
-[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.4) · [升级与回退](docs/upgrade-go.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
+[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.5) · [升级与回退](docs/upgrade-rust.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
 
 用一套自托管的订阅账本，回答三个问题。今年实际花了多少？下个月有哪些续费？哪些订阅值得调整？可以在浏览器里操作，也可以把指定范围的账本权限交给自己的 Agent。
 
-**v6.2.1-remastered.4** 使用 Go、SQLite 和浏览器原生前端。一个 Go 进程处理页面、API、MCP、备份和计划任务。容器内无需 PHP、Nginx、独立 cron 或额外数据库。旧链接里的 `.php` 只是保留的 HTTP 路径。
+**v6.2.1-remastered.5** 将整个应用后端迁移到 Rust。一个静态编译的程序提供网页、API、MCP、备份和计划任务。数据保存在 SQLite 中。容器无需 PHP、Go、独立 Web 服务器或 cron。旧链接里的 `.php` 由 Rust 路由直接处理。
 
-![浅色仪表盘，展示近期扣款、年度预算和实际支出，全部为演示数据](screenshots/go-dashboard.png)
+**从 Go 版更新**可以[沿用原数据库、媒体卷和配置](docs/upgrade-rust.md#从-go-版切换到-rust-版)。先做备份和预检。MCP 客户端的地址、已签发密钥和权限范围都保持不变。
+
+![浅色仪表盘，展示近期扣款、年度预算和实际支出，全部为演示数据](screenshots/rust-dashboard.png)
 
 ## 从哪里开始
 
 | 你的情况 | 建议操作 |
 | --- | --- |
 | 第一次使用 | [加载发布镜像](#全新安装)，只在本机开放端口，创建第一个管理员 |
-| 已有 Remastered 数据 | 先读[迁移手册](docs/upgrade-go.md)。迁移 86 和 87 支持原库原位升级。请沿用现有卷 |
+| 已有 Remastered 数据 | 先读[迁移手册](docs/upgrade-rust.md)。迁移 86 和 87 支持原库原位升级。请沿用现有卷 |
 | 使用官方 Wallos | 在独立的新实例中导入 JSON v1，核对关联与金额。官方数据库有独立的迁移序列 |
 | 已接入 Vikunja 或其他 MCP 客户端 | 复用原地址与有效密钥，重新发现工具。需要写入时在 [MCP 权限页](#把订阅交给-agent-管理) 创建对应密钥 |
-| 维护代码 | 阅读[开发与验证](CONTRIBUTING.md)、[安全策略](SECURITY.md)和[上游适配范围](docs/upgrade-go.md#与上游的关系) |
+| 维护代码 | 阅读[开发与验证](CONTRIBUTING.md)、[安全策略](SECURITY.md)和[上游适配范围](docs/upgrade-rust.md#与上游的关系) |
 
 ## 全新安装
 
@@ -24,7 +26,7 @@
 
 ```bash
 mkdir wallos-remastered && cd wallos-remastered
-version=v6.2.1-remastered.4
+version=v6.2.1-remastered.5
 base=https://github.com/KanameMadoka520/Wallos-Remastered/releases/download/$version
 image=wallos-remastered-$version-linux-amd64.tar.gz
 for file in "$image" compose.new.yaml SHA256SUMS
@@ -32,15 +34,24 @@ do
   curl -fL --retry 3 "$base/$file" -o "$file" || exit 1
 done
 sha256sum -c SHA256SUMS && docker load -i "$image" &&
-  docker compose -f compose.new.yaml up -d
-curl -fsS http://127.0.0.1:18282/health
+  docker compose -f compose.new.yaml up -d --wait &&
+  curl -fsS http://127.0.0.1:18282/health
 ```
 
 1. 在宿主机打开 [http://127.0.0.1:18282](http://127.0.0.1:18282)。远程主机可以用 SSH 端口转发。先创建管理员并检查注册策略，再对外开放。
 2. 确认账户和订阅可以保存。在该目录的 `.env` 中设置 `WALLOS_REQUIRE_EXISTING_DB=1`，再运行一次 `docker compose -f compose.new.yaml up -d`。以后数据卷丢失会阻止启动。
-3. 上公网前，在反向代理启用 HTTPS，保留原始 Host、Authorization 和 MCP 请求头，并在 `.env` 中指定 `WALLOS_BASE_URL=https://wallos.example.org`。修改后重新执行上面的 Compose 命令。详情见[代理和环境变量](docs/upgrade-go.md#网络与配置)。
+3. 上公网前，在反向代理启用 HTTPS，保留原始 Host、Authorization 和 MCP 请求头，并在 `.env` 中指定 `WALLOS_BASE_URL=https://wallos.example.org`。修改后重新执行上面的 Compose 命令。详情见[代理和环境变量](docs/upgrade-rust.md#网络与配置)。
 
-新安装使用三个命名卷保存数据库、媒体和备份。请保留 Compose 项目名和卷映射，避免执行 `docker compose down -v`。现有部署请使用[已有实例流程](docs/upgrade-go.md#已有-remastered-实例)。
+新安装使用三个命名卷保存数据库、媒体和备份。请保留 Compose 项目名和卷映射，避免执行 `docker compose down -v`。现有部署请使用[已有实例流程](docs/upgrade-rust.md#旧版-remastered-实例与迁移细节)。
+
+## 这一版快在哪里
+
+- **打开页面时**，Rust 在服务端输出完整首屏。按页面组织的 CSS 和延迟执行的脚本共用静态缓存，支持 Brotli 与 gzip。私有页面和订阅附件单独鉴权。
+- **滚动长列表时**，浏览器可以略过屏幕外卡片内部的绘制。相邻卡片提前测量，展开备注和图片时才创建对应内容。拖动排序、批量选择、窄屏布局和键盘导航继续可用。
+- **查看大账本时**，同一请求按批次读取付款和关联资料，统计与日历复用账本计算。多个读连接可以并行，写入保持事务顺序。管理页优先查询近期活动。
+- **切换到后台时**，暂停动态壁纸视频。返回页面后恢复播放。主题、背景、转场、截图隐私和自定义样式仍由你控制。
+
+技术细节见[运行架构和验证方法](docs/architecture.md)。前端使用 HTML、CSS 和浏览器原生 JavaScript，无需在部署服务器上运行 Node.js。
 
 ## 用账本管理订阅
 
@@ -51,14 +62,16 @@ curl -fsS http://127.0.0.1:18282/health
 - **随设备使用。** 可分别切换栏目、指标、主题、动态背景和自定义 CSS。支持 30 种语言，缺失文案回退到英文。切换显示项目可直接看到变化。有效会话不再每 30 分钟要求刷新。
 - **按需启用外部服务。** 可以配置 [AI 建议和分类翻译预览](docs/ai-recommendations.md)、邮件、Telegram、ntfy、Gotify、Pushover、Webhook 与[浏览器推送](docs/web-push.md)。配置前请了解数据会发给谁。
 
-![订阅列表，展示多栏布局、实际付款、分类和页面](screenshots/go-subscriptions.png)
+![订阅列表，展示多栏布局、实际付款、分类和页面](screenshots/rust-subscriptions.png)
 
 <details>
-<summary>手机上的仪表盘与英文深色主题</summary>
+<summary>手机订阅、月历与英文深色主题</summary>
 
-<img src="screenshots/go-mobile.png" alt="手机仪表盘" width="300">
+<img src="screenshots/rust-mobile.png" alt="手机订阅列表" width="300">
 
-![深色仪表盘](screenshots/go-dashboard-en.png)
+![月历，区分已记录的付款与待付项目](screenshots/rust-calendar.png)
+
+![深色仪表盘](screenshots/rust-dashboard-en.png)
 
 所有示例均来自独立测试账户。
 
@@ -96,13 +109,13 @@ curl -fsS http://127.0.0.1:18282/health
 ## 从源码构建
 
 ```bash
-git clone --branch v6.2.1-remastered.4 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
+git clone --branch v6.2.1-remastered.5 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
 cd Wallos-Remastered
-docker build --build-arg RELEASE_ID=v6.2.1-remastered.4 -t wallos-remastered:v6.2.1-remastered.4 .
+docker build --build-arg RELEASE_ID=v6.2.1-remastered.5 -t wallos-remastered:v6.2.1-remastered.5 .
 docker compose -f docker/compose.new.yaml up -d
 ```
 
-源码构建需要联网下载已锁定的 Go 依赖。测试与编译阶段禁用网络。根目录的 `docker-compose.yaml` 为已有数据目录设计，缺库时拒绝启动。详见[本地测试、镜像检查与提交规范](CONTRIBUTING.md)。
+从源码构建需要联网获取基础镜像和 [Cargo.lock](core/Cargo.lock) 锁定的依赖。测试与编译阶段禁用网络。根目录的 `docker-compose.yaml` 为已有数据目录设计，缺库时拒绝启动。详见[本地测试、镜像检查与提交规范](CONTRIBUTING.md)。
 
 ## 许可与鸣谢
 

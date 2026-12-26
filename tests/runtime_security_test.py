@@ -55,7 +55,7 @@ def image_files(image):
 def check_image(image):
     config = json.loads(docker('image', 'inspect', '--format', '{{json .Config}}', image))
     require(config.get('Entrypoint') == [BIN] and config.get('User') == '82:82',
-            'single non-root Go entrypoint')
+            'single non-root Rust entrypoint')
     require(config.get('Healthcheck', {}).get('Test') == ['CMD', BIN, 'health'], 'native readiness check')
     runtime, dirs = image_files(image)
     require(all(dirs.get(APP + folder) == (82, 82, 0o700) for folder in ('db', 'backups', 'images/uploads/logos')),
@@ -70,7 +70,7 @@ def check_image(image):
             if file.is_file() and (file.suffix in {'.png', '.ico', '.svg', '.webp', '.css', '.js', '.ttf', '.woff', '.woff2'} or file.name == 'OFL.txt'):
                 assets.add(name)
     expected = {APP + name for name in assets} | {BIN[1:], 'etc/ssl/certs/ca-certificates.crt'}
-    require(set(runtime) == expected, 'only Go executable, CA bundle, license and site assets (difference '
+    require(set(runtime) == expected, 'only Rust executable, CA bundle, license and site assets (difference '
             + str(sorted(set(runtime) ^ expected)[:5]) + ')')
     require(all(runtime[APP + name] == hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in assets),
             str(len(assets)) + ' packaged site resources match the source byte for byte')

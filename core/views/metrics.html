@@ -1,22 +1,22 @@
-<script type="application/json" id="wallos-metric-sets">{{.metricSets}}</script>
+<script type="application/json" id="wallos-metric-sets">{{ root.metricSets|tojson }}</script>
 <section class="subscription-modal metric-explanation-modal" id="metric-explanation-modal">
       <header>
-        <h3 id="metric-explanation-title">{{tr $.lang "metric_explanation_title"}}</h3>
-        <button type="button" class="close-form" onClick="closeMetricExplanationModal()" aria-label="{{tr $.lang "close"}}">
+        <h3 id="metric-explanation-title">{{ tr(root.lang, "metric_explanation_title") }}</h3>
+        <button type="button" class="close-form" onClick="closeMetricExplanationModal()" aria-label="{{ tr(root.lang, "close") }}">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </header>
       <div class="metric-explanation-content">
         <div class="metric-explanation-section">
-          <div class="metric-explanation-label">{{tr $.lang "metric_explanation_formula_label"}}</div>
+          <div class="metric-explanation-label">{{ tr(root.lang, "metric_explanation_formula_label") }}</div>
           <div class="metric-explanation-formula" id="metric-explanation-formula">-</div>
         </div>
         <div class="metric-explanation-summary" id="metric-explanation-summary"></div>
         <div class="metric-explanation-section">
-          <div class="metric-explanation-label">{{tr $.lang "metric_explanation_items_label"}}</div>
+          <div class="metric-explanation-label">{{ tr(root.lang, "metric_explanation_items_label") }}</div>
           <div class="metric-explanation-items" id="metric-explanation-items"></div>
         </div>
       </div>
     </section>
 
-<script defer src="scripts/metric-explanations.js?v={{.v}}"></script>
+<script defer src="scripts/metric-explanations.js?v={{ root.v|query_escape }}"></script>

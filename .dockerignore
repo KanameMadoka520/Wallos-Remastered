@@ -1,12 +1,14 @@
 **
-!core/*.go
+!core/src/**/*.rs
+!core/build.rs
+!core/Cargo.toml
+!core/Cargo.lock
+!core/assets.json
 !core/catalog.json
 !core/ui.json
 !core/defaults.json
 !core/bulk.json
 !core/zones.txt
-!core/go.mod
-!core/go.sum
 !core/views/*.html
 !core/schema/*.sql
 !core/i18n/*.json
@@ -30,7 +32,6 @@
 !webfonts/**/*.woff*
 !webfonts/barlow/OFL.txt
 !webfonts/*.ttf
-!tests/fixtures/agent_schema.sql
 !tests/fixtures/upstream-v1.json
 **/Thumbs.db
 **/.*

@@ -117,20 +117,6 @@
     currentActions = shouldOpen ? actions : null;
   }
 
-  function bindExpandActionButtons() {
-    document.querySelectorAll('.actions-expand[data-subscription-action="expand-subscription-actions"]').forEach((button) => {
-      if (button.dataset.expandActionBound === "1") {
-        return;
-      }
-
-      button.dataset.expandActionBound = "1";
-      button.setAttribute('aria-expanded', 'false');
-      button.addEventListener('click', function (event) {
-        expandActions(event, Number(this.dataset.subscriptionId || 0));
-      });
-    });
-  }
-
   function bindFilterItems(activeFilters, fetchSubscriptions) {
     document.querySelectorAll('.filter-item').forEach(function (item) {
       if (item.dataset.filterBound === "1") {
@@ -211,60 +197,53 @@
     });
   }
 
+  const swipeLists = new WeakSet();
   function setSwipeElements() {
-    if (!window.mobileNavigation) {
-      return;
-    }
+    const list = document.getElementById('subscriptions');
+    if (!list || swipeLists.has(list)) return;
+    swipeLists.add(list);
 
-    const swipeElements = document.querySelectorAll('.subscription');
-
-    swipeElements.forEach((element) => {
-      if (element.dataset.swipeBound === "1") {
-        return;
-      }
-      element.dataset.swipeBound = "1";
-
-      let startX = 0;
-      let startY = 0;
-      let currentX = 0;
-      let currentY = 0;
-      let translateX = 0;
-      const maxTranslateX = element.classList.contains('manual') ? -240 : -180;
-
-      element.addEventListener('touchstart', (e) => {
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        element.style.transition = '';
-      });
-
-      element.addEventListener('touchmove', (e) => {
-        currentX = e.touches[0].clientX;
-        currentY = e.touches[0].clientY;
-
-        const diffX = currentX - startX;
-        const diffY = currentY - startY;
-
-        if (Math.abs(diffX) > Math.abs(diffY)) {
-          e.preventDefault();
-
-          if (!(translateX === maxTranslateX && diffX < 0)) {
-            translateX = Math.min(0, Math.max(maxTranslateX, diffX));
-            element.style.transform = `translateX(${translateX}px)`;
-          }
-        }
-      });
-
-      element.addEventListener('touchend', () => {
-        if (translateX < maxTranslateX / 2) {
-          translateX = maxTranslateX;
-        } else {
-          translateX = 0;
-        }
-        element.style.transition = 'transform 0.2s ease';
-        element.style.transform = `translateX(${translateX}px)`;
-        element.style.zIndex = '1';
-      });
+    let drag = null;
+    list.addEventListener('wallos:cards-replaced', () => {
+      drag = null;
+      currentActions = null;
     });
+    if (!window.mobileNavigation) return;
+
+    const shifted = new WeakSet();
+    function finish(cancel) {
+      if (!drag) return;
+      if (drag.x === drag.start) { drag = null; return; }
+      const { card, limit, x } = drag;
+      const open = cancel ? shifted.has(card) : x < limit / 2;
+      if (open) shifted.add(card); else shifted.delete(card);
+      card.style.transition = 'transform 0.2s ease';
+      card.style.transform = 'translateX(' + (open ? limit : 0) + 'px)';
+      card.style.zIndex = '1';
+      drag = null;
+    }
+    list.addEventListener('touchstart', event => {
+      finish(true);
+      const card = event.target.closest('.subscription[data-subscription-id]');
+      if (!card || event.touches.length !== 1 || event.target.closest('.subscription-drag-handle')) return;
+      const { clientX, clientY } = event.touches[0];
+      const limit = card.parentElement.querySelector('.mobile-action-renew') ? -240 : -180;
+      const start = shifted.has(card) ? limit : 0;
+      drag = { card, clientX, clientY, limit, start, x: start };
+    }, { passive: true });
+
+    list.addEventListener('touchmove', event => {
+      if (!drag || event.touches.length !== 1) return;
+      const dx = event.touches[0].clientX - drag.clientX;
+      const dy = event.touches[0].clientY - drag.clientY;
+      if (Math.abs(dx) <= Math.abs(dy)) return;
+      if (event.cancelable) event.preventDefault();
+      drag.x = Math.min(0, Math.max(drag.limit, drag.start + dx));
+      drag.card.style.transition = '';
+      drag.card.style.transform = 'translateX(' + drag.x + 'px)';
+    }, { passive: false });
+    list.addEventListener('touchend', () => finish(false), { passive: true });
+    list.addEventListener('touchcancel', () => finish(true), { passive: true });
   }
 
   function swipeHintAnimation() {
@@ -303,7 +282,7 @@
 
     bindFilterItems(activeFilters, fetchSubscriptions);
     document.querySelector("#clear-filters")?.classList.toggle("hide", !hasActiveFilters(activeFilters));
-    bindExpandActionButtons();
+
 
     if (!interactionsInitialized) {
       document.addEventListener('click', function (e) {

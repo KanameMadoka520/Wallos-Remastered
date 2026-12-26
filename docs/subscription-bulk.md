@@ -44,10 +44,10 @@
 
 ## 回归
 
-`core/agent_test.go` 覆盖 MCP 和事务。除了上面的统一修改与回收站操作，Agent 还可分别使用 `wallos_subscriptions_bulk_create` 和 `wallos_subscriptions_bulk_patch` 创建或逐项修改。参数、权限与上限以[工具清单](tool-catalog.md)和 [catalog.json](../core/catalog.json) 为准。
+`core/src/agent_tests.rs` 覆盖 MCP 和事务。除了上面的统一修改与回收站操作，Agent 还可分别使用 `wallos_subscriptions_bulk_create` 和 `wallos_subscriptions_bulk_patch` 创建或逐项修改。参数、权限与上限以[工具清单](tool-catalog.md)和 [catalog.json](../core/catalog.json) 为准。
 
 ```bash
-( cd core && go test -run TestAllAgentTools ./... )
+( cd core && cargo test --locked agent_tests )
 python3 tests/run.py subscription_bulk_smoke subscription_bulk_privacy_smoke card_pages_smoke
 ```
 

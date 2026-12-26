@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Requires the disposable Go server fixture and its temporary session.
+// Requires the disposable Rust server fixture and its temporary session.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const {chromium} = await import(process.env.WALLOS_PLAYWRIGHT_MODULE || 'playwright');

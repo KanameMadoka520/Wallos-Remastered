@@ -29,6 +29,6 @@
 在仓库根目录运行账本与浏览器回归，检查主引用、次级筛选、批量提交、分摊、隐私与跨账户限制。测试自动创建独立数据库和临时服务。
 
 ```bash
-( cd core && go test ./... )
+( cd core && cargo test --locked )
 python3 tests/run.py subscription_relation_atomicity_http_test subscription_relations_smoke feature_relations_privacy_smoke statistics_smoke
 ```

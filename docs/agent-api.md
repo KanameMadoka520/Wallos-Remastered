@@ -136,7 +136,7 @@ unset -f wallos_call
 
 ## 本机管理与验证
 
-拥有数据库操作权限的运维人员可用 Go CLI。优先从用户自己的页面创建。CLI 创建时只向标准输出展示一次明文，须避免被终端录制或持续集成日志收集。以下数字为示意。
+拥有数据库操作权限的运维人员可用 Rust CLI。优先从用户自己的页面创建。CLI 创建时只向标准输出展示一次明文，须避免被终端录制或持续集成日志收集。以下数字为示意。
 
 ```bash
 docker compose exec wallos /usr/local/bin/wallos agent-key --user 1 --list

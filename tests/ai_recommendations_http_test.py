@@ -26,7 +26,9 @@ assert db.execute('SELECT username FROM user WHERE id=1').fetchone()[0] == 'agen
 assert db.execute('SELECT username FROM user WHERE id=2').fetchone()[0] == 'upstream-test-2', 'Require the disposable two-account fixture'
 checks = 0
 secret = 'fixture-ai-secret-never-return'
-provider = 'http://127.0.0.1:18191/v1'
+provider_port = int(os.environ.get('WALLOS_TEST_PROVIDER_PORT', 18191))
+provider_host = f'127.0.0.1:{provider_port}'
+provider = f'http://{provider_host}/v1'
 
 
 def check(ok, message):
@@ -85,7 +87,7 @@ trigger_name = 'fixture_ai_fail_' + uuid.uuid4().hex
 try:
     # Explicit fixture-only permission. Standard accounts remain forbidden from local services.
     allowlist = [value.strip() for value in original_admin['local_webhook_notifications_allowlist'].split(',') if value.strip()]
-    allowlist.append('127.0.0.1:18191')
+    allowlist.append(provider_host)
     db.execute('UPDATE admin SET local_webhook_notifications_allowlist=?,allow_standard_users_local_webhooks=0', (','.join(allowlist),))
     # Create isolated input without changing a previously existing subscription.
     db.execute("INSERT INTO subscriptions(name,price,currency_id,cycle,frequency,payer_user_id,category_id,user_id,next_payment,start_date) VALUES('AI HTTP fixture',12,100,3,1,100,100,1,'2026-12-01','2026-01-01')")

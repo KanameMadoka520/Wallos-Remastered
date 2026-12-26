@@ -1,79 +1,79 @@
 <section class="contain has-page-nav">
  <div class="page-layout">
-  {{template "sections.html" .}}
+  {% include "sections.html" %}
   <div class="page-content">
    <section class="account-section" id="stats-overview" data-page-section>
     <div class="split-header">
-     <h2>{{tr .lang "general_statistics"}} <span class="header-subtitle">{{.subtitle}}</span></h2>
+     <h2>{{ tr(root.lang, "general_statistics") }} <span class="header-subtitle">{{ root.subtitle }}</span></h2>
      <div class="filtermenu">
-      <button class="button secondary-button" id="filtermenu-button"><i class="fa-solid fa-filter"></i> {{tr .lang "filter"}}</button>
+      <button class="button secondary-button" id="filtermenu-button"><i class="fa-solid fa-filter"></i> {{ tr(root.lang, "filter") }}</button>
       <div class="filtermenu-content">
        <div class="filtermenu-submenu">
-        <div class="filter-title" onclick="toggleSubMenu('member')">{{tr .lang "member"}}</div>
+        <div class="filter-title" onclick="toggleSubMenu('member')">{{ tr(root.lang, "member") }}</div>
         <div class="filtermenu-submenu-content" id="filter-member">
-          {{range .members}}<div class="filter-item {{if selected $.filters.Members .id}}selected{{end}}" data-memberid="{{.id}}">{{.name}}</div>{{end}}
+          {% for member in root.members %}<div class="filter-item {% if (member.id in root.filters.members) %}selected{% endif %}" data-memberid="{{ member.id }}">{{ member.name }}</div>{% endfor %}
         </div>
        </div>
        <div class="filtermenu-submenu">
-        <div class="filter-title" onclick="toggleSubMenu('category')">{{tr .lang "category"}}</div>
+        <div class="filter-title" onclick="toggleSubMenu('category')">{{ tr(root.lang, "category") }}</div>
         <div class="filtermenu-submenu-content" id="filter-category">
-          {{range .categories}}<div class="filter-item {{if selected $.filters.Categories .id}}selected{{end}}" data-categoryid="{{.id}}">{{.name}}</div>{{end}}
+          {% for category in root.categories %}<div class="filter-item {% if (category.id in root.filters.categories) %}selected{% endif %}" data-categoryid="{{ category.id }}">{{ category.name }}</div>{% endfor %}
         </div>
        </div>
        <div class="filtermenu-submenu">
-        <div class="filter-title" onclick="toggleSubMenu('payment')">{{tr .lang "payment_method"}}</div>
+        <div class="filter-title" onclick="toggleSubMenu('payment')">{{ tr(root.lang, "payment_method") }}</div>
         <div class="filtermenu-submenu-content" id="filter-payment">
-          {{range .paymentMethods}}<div class="filter-item {{if selected $.filters.Methods .id}}selected{{end}}" data-paymentid="{{.id}}">{{.name}}</div>{{end}}
+          {% for method in root.paymentMethods %}<div class="filter-item {% if (method.id in root.filters.payments) %}selected{% endif %}" data-paymentid="{{ method.id }}">{{ method.name }}</div>{% endfor %}
         </div>
        </div>
-       {{if .subtitle}}<div class="filtermenu-submenu" id="clear-filters"><div class="filter-title filter-clear" onclick="clearFilters()"><i class="fa-solid fa-times-circle"></i> {{tr .lang "clear"}}</div></div>{{end}}
+       {% if root.subtitle %}<div class="filtermenu-submenu" id="clear-filters"><div class="filter-title filter-clear" onclick="clearFilters()"><i class="fa-solid fa-times-circle"></i> {{ tr(root.lang, "clear") }}</div></div>{% endif %}
       </div>
      </div>
     </div>
-    {{if .ratesWarning}}<p role="status">{{.ratesWarning}}</p>{{end}}
+    {% if root.ratesWarning %}<p role="status">{{ root.ratesWarning }}</p>{% endif %}
     <div class="statistics">
-     {{range .metrics}}<div class="statistic" data-stat="{{.key}}">
-      <span>{{.display}}</span>
+     {% for entry1 in root.metrics %}<div class="statistic" data-stat="{{ entry1.key }}">
+      <span>{{ entry1.display }}</span>
       <div class="statistic-caption">
-       <div class="title">{{.title}}</div>
-       {{if .details}}<button type="button" class="metric-explanation-trigger" data-metric-explanation="{{.payload}}" aria-label="{{.title}}"><i class="fa-solid fa-circle-info"></i></button>{{end}}
+       <div class="title">{{ entry1.title }}</div>
+       {% if entry1.details %}<button type="button" class="metric-explanation-trigger" data-metric-explanation="{{ entry1.payload }}" aria-label="{{ entry1.title }}"><i class="fa-solid fa-circle-info"></i></button>{% endif %}
       </div>
-      {{if .subtitle}}<div class="subtitle">{{.subtitle}}</div>{{end}}
-     </div>{{end}}
+      {% if entry1.subtitle %}<div class="subtitle">{{ entry1.subtitle }}</div>{% endif %}
+     </div>{% endfor %}
     </div>
    </section>
-   {{range .statGroups}}
-   <section class="account-section stats-section" id="{{.id}}" data-page-section>
-    <h2>{{.label}}</h2>
-    {{if .tiles}}<div class="statistics">
-     {{range .tiles}}<div class="statistic" data-stat="{{.key}}">
-      <span>{{.display}}</span>
-      <div class="statistic-caption"><div class="title">{{.title}}</div></div>
-      {{if .subtitle}}<div class="subtitle">{{.subtitle}}</div>{{end}}
-     </div>{{end}}
-    </div>{{end}}
-    {{if .charts}}<div class="graphs">
-     {{range .charts}}<section class="graph{{if .wide}} x2{{end}}">
-       <header>{{.title}}<div class="sub-header">{{.info}}</div></header>
-       <div class="chart-frame"><canvas id="{{.id}}" role="img" aria-label="{{.title}}"></canvas></div>
-       <details class="chart-values"><summary>{{$.tableLabel}}</summary>
-        <table aria-label="{{.title}}"><tbody>
-        {{range .points}}<tr><th scope="row">{{.label}}</th><td>{{.display}}</td></tr>{{end}}
+   {% for entry1 in root.statGroups %}
+   <section class="account-section stats-section" id="{{ entry1.id }}" data-page-section>
+    <h2>{{ entry1.label }}</h2>
+    {% if entry1.tiles %}<div class="statistics">
+     {% for entry2 in entry1.tiles %}<div class="statistic" data-stat="{{ entry2.key }}">
+      <span>{{ entry2.display }}</span>
+      <div class="statistic-caption"><div class="title">{{ entry2.title }}</div></div>
+      {% if entry2.subtitle %}<div class="subtitle">{{ entry2.subtitle }}</div>{% endif %}
+     </div>{% endfor %}
+    </div>{% endif %}
+    {% if entry1.charts %}<div class="graphs">
+     {% for entry2 in entry1.charts %}<section class="graph{% if entry2.wide %} x2{% endif %}">
+       <header>{{ entry2.title }}<div class="sub-header">{{ entry2.info }}</div></header>
+       <div class="chart-frame"><canvas id="{{ entry2.id }}" role="img" aria-label="{{ entry2.title }}"></canvas></div>
+       <details class="chart-values"><summary>{{ root.tableLabel }}</summary>
+        <table aria-label="{{ entry2.title }}"><tbody>
+        {% for entry3 in entry2.points %}<tr><th scope="row">{{ entry3.label }}</th><td>{{ entry3.display }}</td></tr>{% endfor %}
         </tbody></table>
        </details>
-     </section>{{end}}
-    </div>{{end}}
+     </section>{% endfor %}
+    </div>{% endif %}
    </section>
-   {{end}}
+   {% endfor %}
   </div>
  </div>
 </section>
-{{template "metrics.html" .}}
-{{if .graphs}}<script defer src="scripts/libs/chart.js?v={{.v}}"></script>
+{% include "metrics.html" %}
+{% if root.graphs %}<script defer src="scripts/libs/chart.js?v={{ root.v|query_escape }}"></script>
 <script>
  window.addEventListener("load", function () {
-  const graphs = {{.graphs}};
-  mountStatsCharts(graphs, {{.code}});
+  const graphs = {{ root.graphs|tojson }};
+  mountStatsCharts(graphs, {{ root.code|tojson }});
  }, {once: true});
-</script>{{end}}
-<script defer src="scripts/stats.js?v={{.v}}"></script>
+</script>{% endif %}
+<script defer src="scripts/stats.js?v={{ root.v|query_escape }}"></script>

@@ -1319,7 +1319,7 @@
   "system_overview_refresh_failed": "Failed to refresh system overview.",
   "system_overview_refreshed": "System overview refreshed.",
   "system_overview_service_health": "Service Health",
-  "system_overview_service_health_detail": "Admin page, Go service, and SQLite connection are responding.",
+  "system_overview_service_health_detail": "Страница администрирования, служба Rust и подключение к SQLite отвечают.",
   "system_overview_sqlite_indexes": "SQLite Indexes",
   "system_overview_subscription_images": "Subscription Images",
   "table": "Table",

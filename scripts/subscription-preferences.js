@@ -14,7 +14,6 @@
   let savedPreferences = null;
   let saveInProgress = false;
   let pendingPreferences = null;
-  let bindMasonryImageEventsHandler = null;
   let scheduleMasonryLayoutHandler = null;
 
   function normalizeDisplayColumns(value) {
@@ -98,33 +97,33 @@
     return normalizeImageLayout(imageLayoutPreferences[scope]);
   }
 
-  function getImageGalleryTargets(scope) {
+  function getImageGalleryTargets(scope, root) {
     if (scope === "form") {
       return Array.from(document.querySelectorAll("#detail-image-gallery"));
     }
 
     if (scope === "detail") {
-      return Array.from(document.querySelectorAll(".subscription-media-gallery"));
+      return root.querySelectorAll(".subscription-media-gallery");
     }
 
     return [];
   }
 
-  function updateImageLayoutButtons(scope, mode) {
-    document.querySelectorAll(`.media-layout-toggle[data-image-layout-scope="${scope}"] .media-layout-button`).forEach((button) => {
+  function updateImageLayoutButtons(scope, mode, root) {
+    root.querySelectorAll(`.media-layout-toggle[data-image-layout-scope="${scope}"] .media-layout-button`).forEach((button) => {
       const isActive = button.dataset.mode === mode;
       button.classList.toggle("is-active", isActive);
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
     });
   }
 
-  function applyImageLayoutMode(scope, mode = null) {
+  function applyImageLayoutMode(scope, mode = null, root = document) {
     const resolvedMode = mode || getImageLayoutMode(scope);
-    getImageGalleryTargets(scope).forEach((gallery) => {
+    getImageGalleryTargets(scope, root).forEach((gallery) => {
       gallery.classList.remove("layout-focus", "layout-grid");
       gallery.classList.add(`layout-${resolvedMode}`);
     });
-    updateImageLayoutButtons(scope, resolvedMode);
+    updateImageLayoutButtons(scope, resolvedMode, root);
   }
 
   function setImageLayoutMode(scope, mode, button = null) {
@@ -174,10 +173,6 @@
     container.classList.toggle("subscription-columns-multi", resolvedColumns > 1);
     updateDisplayColumnButtons(resolvedColumns);
 
-    if (typeof bindMasonryImageEventsHandler === "function") {
-      bindMasonryImageEventsHandler();
-    }
-
     if (typeof scheduleMasonryLayoutHandler === "function") {
       scheduleMasonryLayoutHandler();
     }
@@ -220,10 +215,6 @@
   }
 
   function initialize(options = {}) {
-    if (typeof options.bindMasonryImageEvents === "function") {
-      bindMasonryImageEventsHandler = options.bindMasonryImageEvents;
-    }
-
     if (typeof options.scheduleMasonryLayout === "function") {
       scheduleMasonryLayoutHandler = options.scheduleMasonryLayout;
     }

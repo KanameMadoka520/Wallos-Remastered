@@ -1,16 +1,16 @@
-            {{range .paymentMethods}}
-                <div class="payments-payment" data-enabled="{{int .enabled}}"
-                    data-in-use="{{if .used}}yes{{else}}no{{end}}" data-paymentid="{{.id}}"
-                    title="{{if .used}}{{tr $.lang "cant_delete_payment_method_in_use"}}{{else if truth .enabled}}{{tr $.lang "disable"}}{{else}}{{tr $.lang "enable"}}{{end}}">
+            {% for method in root.paymentMethods %}
+                <div class="payments-payment" data-enabled="{{ (method.enabled|int) }}"
+                    data-in-use="{% if method.used %}yes{% else %}no{% endif %}" data-paymentid="{{ method.id }}"
+                    title="{% if method.used %}{{ tr(root.lang, "cant_delete_payment_method_in_use") }}{% elif truth(method.enabled) %}{{ tr(root.lang, "disable") }}{% else %}{{ tr(root.lang, "enable") }}{% endif %}">
                     <div class="drag-icon" title="">
                         <i class="fa-solid fa-grip-vertical"></i>
                     </div>
-                    <img src="{{.icon}}" alt="Logo" />
+                    <img src="{{ method.icon|safe_url }}" alt="Logo" />
                     <span class="payment-name" contenteditable="true"
-                        title="{{tr $.lang "rename_payment_method"}}">{{.name}}</span>
-                    {{if not .used}}
-                        <div class="delete-payment-method" title="{{tr $.lang "delete"}}"
-                            data-paymentid="{{.id}}">x</div>
-                        {{end}}
+                        title="{{ tr(root.lang, "rename_payment_method") }}">{{ method.name }}</span>
+                    {% if (not method.used) %}
+                        <div class="delete-payment-method" title="{{ tr(root.lang, "delete") }}"
+                            data-paymentid="{{ method.id }}">x</div>
+                        {% endif %}
                 </div>
-                {{end}}
+                {% endfor %}

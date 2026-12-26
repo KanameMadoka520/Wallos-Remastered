@@ -50,9 +50,13 @@
     return window.innerWidth < config.breakpoint ? config.mobileIndex : config.desktopIndex;
   }
 
+  function playIfVisible(video) {
+    if (!document.hidden && video.paused) video.play()?.catch(() => {});
+  }
+
   function loadSelectedSource(forceReload) {
     const video = getVideo();
-    if (!video || !isEnabled()) {
+    if (!video || !isEnabled() || document.hidden) {
       return;
     }
 
@@ -64,6 +68,7 @@
     }
 
     if (!forceReload && video.dataset.currentSrc === source.src) {
+      playIfVisible(video);
       return;
     }
 
@@ -72,7 +77,7 @@
     video.poster = source.poster || "";
     video.src = source.src;
     video.load();
-    video.play().catch(function () {});
+    playIfVisible(video);
   }
 
   function stopVideo() {
@@ -128,13 +133,17 @@
   }
 
   function applySettings(options) {
-    if (options && typeof options.enabled === "boolean") {
-      setEnabled(options.enabled);
+    const classes = document.body?.classList;
+    if (!classes || !options) return;
+    if (typeof options.enabled === "boolean") {
+      classes.toggle("dynamic-wallpaper-enabled", options.enabled);
+      classes.toggle("dynamic-wallpaper-disabled", !options.enabled);
     }
-
-    if (options && typeof options.blurEnabled === "boolean") {
-      setBlur(options.blurEnabled);
+    if (typeof options.blurEnabled === "boolean") {
+      classes.toggle("dynamic-wallpaper-blur-enabled", options.blurEnabled);
+      classes.toggle("dynamic-wallpaper-blur-disabled", !options.blurEnabled);
     }
+    refresh();
   }
 
   window.WallosDynamicWallpaper = {
@@ -149,6 +158,16 @@
     setBlur: setBlur,
     applySettings: applySettings,
   };
+
+  // Retain the current frame and media buffer when the tab is backgrounded.
+  document.addEventListener("visibilitychange", () => {
+    if (!isEnabled()) return;
+    if (document.hidden) getVideo()?.pause();
+    else loadSelectedSource(false);
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && isEnabled()) loadSelectedSource(false);
+  });
 
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);

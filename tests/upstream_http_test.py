@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutates ONLY the disposable two-account Go integration fixture database."""
+"""Mutates ONLY the disposable two-account Rust integration fixture database."""
 import datetime, http.cookiejar, json, os, urllib.error, urllib.parse, urllib.request, uuid
 base = os.environ.get('WALLOS_UPSTREAM_TEST_URL', 'http://127.0.0.1:18284').rstrip('/')
 with open(os.environ['WALLOS_UPSTREAM_FIXTURE_FILE']) as f: fixture = json.load(f)

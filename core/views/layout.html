@@ -1,70 +1,78 @@
 <!doctype html>
-<html {{if .googleConfigured}}data-google-configured="true"{{end}} lang="{{.lang}}" dir="{{.dir}}" class="{{if .privacy}}wallos-screenshot-privacy-enabled{{end}}" data-page-transition-style="{{.transitionStyle}}" data-page-transition-scene="{{.transitionCurrentScene}}">
+<html {% if root.googleConfigured %}data-google-configured="true"{% endif %} lang="{{ root.lang }}" dir="{{ root.dir }}" class="{% if root.privacy %}wallos-screenshot-privacy-enabled{% endif %}" data-page-transition-style="{{ root.transitionStyle }}" data-page-transition-scene="{{ root.transitionCurrentScene }}">
 <head>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
- <title>{{.pageTitle}} · Wallos {{.title}}</title>
+ <title>{{ root.pageTitle }} · Wallos {{ root.title }}</title>
  <meta name="apple-mobile-web-app-title" content="Wallos">
- <meta name="theme-color" content="{{if .dark}}#222222{{else}}#8458C9{{end}}" id="theme-color">
+ <meta name="theme-color" content="{% if root.dark %}#222222{% else %}#8458C9{% endif %}" id="theme-color">
  <meta name="referrer" content="same-origin">
- {{template "transition-start.html" .}}
+ {% include "transition-start.html" %}
  <link rel="icon" href="images/icon/favicon.ico">
  <link rel="apple-touch-icon" href="images/icon/apple-touch-icon.png">
  <link rel="manifest" href="manifest.php" crossorigin="use-credentials">
- {{range opts "theme" "decorative-background" "dynamic-wallpaper" "page-transitions" "styles"}}<link rel="stylesheet" href="styles/{{.}}.css?v={{$.v}}">{{end}}
- <link rel="stylesheet" href="styles/dark-theme.css?v={{.v}}" id="dark-theme" {{if not .dark}}disabled{{end}}>
- {{range opts "red" "green" "yellow" "purple"}}<link rel="stylesheet" href="styles/themes/{{.}}.css?v={{$.v}}" id="{{.}}-theme" {{if ne $.color .}}disabled{{end}}>{{end}}
- <link rel="stylesheet" href="styles/barlow.css?v={{.v}}">
- <link rel="stylesheet" href="styles/font-awesome.min.css?v={{.v}}">
- <link rel="stylesheet" href="custom.css" id="custom_theme_colors">
- <link rel="stylesheet" href="styles/screenshot-privacy.css?v={{.v}}">
- {{/* These must precede the cards. A late stylesheet paints the desktop
-       layout first on mobile and can move a focused control mid-load. */}}
- {{if eq .path "subscriptions"}}{{template "subscription-styles" .}}
- {{else if eq .path "settings"}}
- <link rel="stylesheet" href="styles/ai-category-translation.css?v={{.v}}">
- <link rel="stylesheet" href="styles/webpush-settings.css?v={{.v}}">
- <link rel="stylesheet" href="styles/logo-catalog-search.css?v={{.v}}">
- {{else if eq .path "agent"}}
- <link rel="stylesheet" href="styles/agent.css?v={{.v}}">
- {{end}}
+ <link rel="stylesheet" href="styles/shell.css?v={{ root.v|query_escape }}">
+ <link rel="stylesheet" href="styles/dark-theme.css?v={{ root.v|query_escape }}" id="dark-theme" {% if (not root.dark) %}disabled{% endif %}>
+ {% for entry1 in ["red", "green", "yellow", "purple"] %}{% if root.path == "settings" or root.color == entry1 %}<link rel="stylesheet" href="styles/themes/{{ entry1|url_part }}.css?v={{ root.v|query_escape }}" id="{{ entry1 }}-theme" {% if (root.color != entry1) %}disabled{% endif %}>{% endif %}{% endfor %}
+ <link rel="stylesheet" href="styles/fonts.css?v={{ root.v|query_escape }}">
+ {% if root.customStyles %}<link rel="stylesheet" href="custom.css" id="custom_theme_colors">{% endif %}
+ <link rel="stylesheet" href="styles/screenshot-privacy.css?v={{ root.v|query_escape }}">
+
+ {% if (root.path == "subscriptions") %}
+<style>
+  .logo-preview:after {
+    content: '{{ tr(root.lang, "upload_logo")|css_string }}';
+  }
+</style>
+<link rel="stylesheet" href="styles/subscriptions.css?v={{ root.v|query_escape }}">
+ {% elif (root.path == "settings") %}
+ <link rel="stylesheet" href="styles/settings.css?v={{ root.v|query_escape }}">
+ {% elif (root.path == "agent") %}
+ <link rel="stylesheet" href="styles/agent.css?v={{ root.v|query_escape }}">
+ {% endif %}
+ <link rel="preload" as="font" href="webfonts/barlow/7cHpv4kjgoGqM7E_DMs5.woff2" type="font/woff2" crossorigin>
+ <link rel="preload" as="font" href="webfonts/fa-solid-900.woff2" type="font/woff2" crossorigin>
+ {% if root.path == "admin" %}<link rel="preload" as="script" href="scripts/manage.js?v={{ root.v|query_escape }}">
+ {% elif root.path == "settings" %}<link rel="preload" as="script" href="scripts/preferences.js?v={{ root.v|query_escape }}">{% endif %}
  <script>
-  window.WallosServiceWorkerUrl = {{print "service-worker.js?v=" .v}};
-  window.theme = {{if .dark}}"dark"{{else}}"light"{{end}};
-  window.update_theme_settings = {{.themeAuto}};
-  window.colorTheme = {{.color}};
-  window.lang = {{.lang}};
-  window.mobileNavigation = {{if .mobile}}"1"{{else}}""{{end}};
-  window.dynamicWallpaperEnabled = {{.wallpaper}};
-  window.dynamicWallpaperBlurEnabled = {{.blur}};
-  window.WallosScreenshotPrivacyConfig = {enabled:{{.privacy}},seed:{{.privacySeed}},blockedMessage:{{tr .lang "screenshot_privacy_mode_blocked"}}};
-  window.WallosDynamicWallpaperConfig = {breakpoint:768,desktopIndex:3,mobileIndex:1,sources:{{.wallpaperSources}}};
-  window.WallosCacheRefresh = {{.marker}};
-  window.csrfToken = {{.csrf}};
+  window.WallosServiceWorkerUrl = {{ ("service-worker.js?v=" ~ root.v)|tojson }};
+  window.theme = {% if root.dark %}"dark"{% else %}"light"{% endif %};
+  window.update_theme_settings = {{ root.themeAuto|tojson }};
+  window.colorTheme = {{ root.color|tojson }};
+  window.lang = {{ root.lang|tojson }};
+  window.mobileNavigation = {% if root.mobile %}"1"{% else %}""{% endif %};
+  window.dynamicWallpaperEnabled = {{ root.wallpaper|tojson }};
+  window.dynamicWallpaperBlurEnabled = {{ root.blur|tojson }};
+  window.WallosScreenshotPrivacyConfig = {enabled:{{ root.privacy|tojson }},seed:{{ root.privacySeed|tojson }},blockedMessage:{{ tr(root.lang, "screenshot_privacy_mode_blocked")|tojson }}};
+  window.WallosDynamicWallpaperConfig = {breakpoint:768,desktopIndex:3,mobileIndex:1,sources:{{ root.wallpaperSources|tojson }}};
+  window.WallosCacheRefresh = {{ root.marker|tojson }};
+  window.csrfToken = {{ root.csrf|tojson }};
  </script>
- <script defer src="scripts/i18n/en.js?v={{.v}}"></script>
- {{if ne .lang "en"}}<script defer src="scripts/i18n/{{.lang}}.js?v={{.v}}"></script>{{end}}
- <script defer src="scripts/i18n/getlang.js?v={{.v}}"></script>
- {{range opts "api" "all" "common" "decorative-background" "dynamic-wallpaper" "page-transitions" "screenshot-privacy"}}
- <script defer src="scripts/{{.}}.js?v={{$.v}}"></script>{{end}}
- {{if .paidTools}}<script defer src="scripts/paid-actions.js?v={{.v}}"></script>{{end}}
+ <script defer src="scripts/i18n/en.js?v={{ root.v|query_escape }}"></script>
+ {% if (root.lang != "en") %}<script defer src="scripts/i18n/{{ root.lang|url_part }}.js?v={{ root.v|query_escape }}"></script>{% endif %}
+ <script defer src="scripts/shell.js?v={{ root.v|query_escape }}"></script>
+ {% if root.paidTools %}<script defer src="scripts/paid-actions.js?v={{ root.v|query_escape }}"></script>{% endif %}
+ {% if root.path == "subscriptions" %}
+ <script defer src="scripts/libs/sortable.min.js?v={{ root.v|query_escape }}"></script>
+ <script defer src="scripts/ledger.js?v={{ root.v|query_escape }}"></script>
+ {% endif %}
 </head>
-<body class="{{if .dark}}dark{{else}}light{{end}} {{.dir}} {{if .mobile}}mobile-navigation{{end}} decorative-background-{{if .decor}}enabled{{else}}disabled{{end}} dynamic-wallpaper-{{if .wallpaper}}enabled{{else}}disabled{{end}} dynamic-wallpaper-blur-{{if .blur}}enabled{{else}}disabled{{end}}">
+<body class="{% if root.dark %}dark{% else %}light{% endif %} {{ root.dir }} {% if root.mobile %}mobile-navigation{% endif %} decorative-background-{% if root.decor %}enabled{% else %}disabled{% endif %} dynamic-wallpaper-{% if root.wallpaper %}enabled{% else %}disabled{% endif %} dynamic-wallpaper-blur-{% if root.blur %}enabled{% else %}disabled{% endif %}">
  <div class="wallos-dynamic-wallpaper" aria-hidden="true">
   <video class="wallos-dynamic-wallpaper-video" muted loop playsinline preload="none"></video>
   <div class="wallos-dynamic-wallpaper-overlay"></div>
  </div>
- {{template "background.html" .}}
- {{template "transition.html" .}}
- {{template "nav.html" .}}
- <main>{{if eq .path "index"}}{{template "index.html" .}}
-{{else if eq .path "admin"}}{{template "admin.html" .}}
-{{else if eq .path "settings"}}{{template "settings.html" .}}
-{{else if eq .path "profile"}}{{template "profile.html" .}}
-{{else if eq .path "calendar"}}{{template "calendar.html" .}}
-{{else if eq .path "stats"}}{{template "stats.html" .}}
-{{else if eq .path "agent"}}{{template "agent.html" .}}
-{{else if eq .path "subscriptions"}}{{template "subscriptions.html" .}}
-{{else if eq .path "about"}}{{template "about.html" .}}
-{{else if eq .path "logos"}}{{template "logos.html" .}}{{end}}
- {{template "footer.html" .}}
+ {% if root.path == "settings" or (root.decor and not root.wallpaper) %}{% include "background.html" %}{% endif %}
+ {% include "transition.html" %}
+ {% include "nav.html" %}
+ <main>{% if (root.path == "index") %}{% include "index.html" %}
+{% elif (root.path == "admin") %}{% include "admin.html" %}
+{% elif (root.path == "settings") %}{% include "settings.html" %}
+{% elif (root.path == "profile") %}{% include "profile.html" %}
+{% elif (root.path == "calendar") %}{% include "calendar.html" %}
+{% elif (root.path == "stats") %}{% include "stats.html" %}
+{% elif (root.path == "agent") %}{% include "agent.html" %}
+{% elif (root.path == "subscriptions") %}{% include "subscriptions.html" %}
+{% elif (root.path == "about") %}{% include "about.html" %}
+{% elif (root.path == "logos") %}{% include "logos.html" %}{% endif %}
+ {% include "footer.html" %}

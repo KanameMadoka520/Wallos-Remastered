@@ -33,56 +33,63 @@
   function updateCount() {
     controls.count.textContent = (strings.selected || '{count} selected').replace('{count}', String(selected.size));
   }
+  const list = document.getElementById('subscriptions');
+  if (!list) return;
+  const allCards = () => [...list.querySelectorAll('.subscription[data-subscription-id]')];
+
   function updateCards() {
-    // Only subscription cards inside the live list, never recycle-bin entries.
-    document.querySelectorAll('.subscription[data-subscription-id]').forEach((card) => {
-      if (card.closest('#subscription-recycle-bin-modal')) return;
-      let label = card.querySelector(':scope > .subscription-bulk-selection');
-      if (!label) {
-        label = document.createElement('label');
+    // No controls or per-record listeners on the initial read-only view.
+    if (!toolbar.open) {
+      for (const card of list.querySelectorAll('.subscription-bulk-selected')) {
+        card.classList.remove('subscription-bulk-selected');
+        const input = card.querySelector('.subscription-bulk-selection input');
+        if (input) input.checked = false;
+      }
+    } else for (const card of allCards()) {
+      let checkbox = card.querySelector(':scope > .subscription-bulk-selection > input');
+      if (!checkbox) {
+        const label = document.createElement('label');
         label.className = 'subscription-bulk-selection';
-        const checkbox = document.createElement('input');
+        checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.setAttribute('aria-label', strings.select || 'Select this subscription');
         const text = document.createElement('span');
         text.textContent = strings.select || 'Select this subscription';
         label.append(checkbox, text);
-        label.addEventListener('click', (event) => event.stopPropagation());
-        checkbox.addEventListener('change', () => {
-          if (unconfirmed || busy) {
-            checkbox.checked = selected.has(Number(card.dataset.subscriptionId));
-            return;
-          }
-          const id = Number(card.dataset.subscriptionId);
-          if (checkbox.checked && selected.size >= 50) {
-            checkbox.checked = false;
-            showError(strings.limit);
-            return;
-          }
-          if (checkbox.checked) selected.add(id); else selected.delete(id);
-          card.classList.toggle('subscription-bulk-selected', checkbox.checked);
-          resetPreview();
-          updateCount();
-        });
         card.prepend(label);
       }
       const checked = selected.has(Number(card.dataset.subscriptionId));
-      label.querySelector('input').checked = checked;
+      if (checkbox.checked !== checked) checkbox.checked = checked;
       card.classList.toggle('subscription-bulk-selected', checked);
-    });
-    // The selection row changes card height. Re-measure the existing masonry
-    // grid after showing it and after AJAX replaces cards to prevent overlap.
+    }
     window.WallosSubscriptionLayout?.scheduleSubscriptionMasonryLayout();
   }
-  function allCards() {
-    return Array.from(document.querySelectorAll('.subscription[data-subscription-id]'))
-      .filter((card) => !card.closest('#subscription-recycle-bin-modal'));
-  }
+
+  list.addEventListener('change', event => {
+    const checkbox = event.target.closest('.subscription-bulk-selection > input');
+    const card = checkbox?.closest('.subscription[data-subscription-id]');
+    if (!card) return;
+    const id = Number(card.dataset.subscriptionId);
+    if (!toolbar.open || unconfirmed || busy) {
+      checkbox.checked = selected.has(id);
+      return;
+    }
+    if (checkbox.checked && selected.size >= 50) {
+      checkbox.checked = false;
+      showError(strings.limit);
+      return;
+    }
+    if (checkbox.checked) selected.add(id); else selected.delete(id);
+    card.classList.toggle('subscription-bulk-selected', checkbox.checked);
+    resetPreview();
+    updateCount();
+  });
+
   function visibleCards() {
     return allCards().filter((card) => card.getClientRects().length > 0 && getComputedStyle(card).visibility !== 'hidden');
   }
   function invalidateSelection() {
-    if (unconfirmed || applying) return;
+    if (unconfirmed || applying || (!toolbar.open && !selected.size && !pending)) return;
     selected.clear();
     resetPreview();
     updateCards();
@@ -134,8 +141,8 @@
   toolbar.addEventListener('toggle', () => {
     panel.hidden = !toolbar.open;
     document.body.classList.toggle('subscription-bulk-mode', toolbar.open);
-    updateCards();
-    if (!toolbar.open) clear();
+    if (!toolbar.open && !busy && !unconfirmed) clear();
+    else updateCards();
   });
   document.getElementById('subscription-bulk-select-page').addEventListener('click', () => {
     if (busy || unconfirmed) return;
@@ -223,18 +230,12 @@
       setBusy(false);
     }
   });
-  // AJAX pagination replaces cards. Observe only child-list changes, not our
-  // checkbox/class state, and discard stale selection/preview on list refresh.
-  let lastNodes = [];
-  const observer = new MutationObserver(() => {
-    const nodes = allCards();
-    if (nodes.length === lastNodes.length && nodes.every((node, index) => node === lastNodes[index])) return;
-    lastNodes = nodes;
-    invalidateSelection();
-    updateCards();
+  // Refresh only on actual result replacement. Opening a card or editing
+  // filters must not clear a selection unless the search scope changes.
+  list.addEventListener('wallos:cards-replaced', () => {
+    if (unconfirmed || applying) updateCards();
+    else invalidateSelection();
   });
-  observer.observe(document.querySelector('.subscriptions-page-layout') || document.body, { childList: true, subtree: true });
-  lastNodes = allCards();
-  updateCards();
+  if (toolbar.open) updateCards();
   updateCount();
 })();

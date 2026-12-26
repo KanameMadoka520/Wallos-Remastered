@@ -1,73 +1,70 @@
 <!doctype html>
-<html lang="{{.lang}}" dir="{{.dir}}">
+<html lang="{{ root.lang }}" dir="{{ root.dir }}">
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="theme-color" content="#8458c9" id="theme-color">
- <title>{{.overlay.title}} · Wallos {{.title}}</title>
+ <title>{{ root.overlay.title }} · Wallos {{ root.title }}</title>
  <link rel="icon" href="images/icon/favicon.ico"><link rel="apple-touch-icon" href="images/icon/apple-touch-icon.png">
  <link rel="manifest" href="manifest.php">
- {{range opts "theme" "decorative-background" "login" "public-entry-transition" "font-awesome.min" "barlow"}}<link rel="stylesheet" href="styles/{{.}}.css?v={{$.v}}">{{end}}
- {{range opts "red" "green" "yellow" "purple"}}<link rel="stylesheet" href="styles/themes/{{.}}.css?v={{$.v}}" id="{{.}}-theme" {{if ne $.color .}}disabled{{end}}>{{end}}
- <link rel="stylesheet" href="styles/login-dark-theme.css?v={{.v}}" id="dark-theme" {{if not .dark}}disabled{{end}}>
- <script>window.update_theme_settings={{.themeAuto}}; window.color_theme={{.color}};</script>
- <script defer src="scripts/decorative-background.js?v={{.v}}"></script>
- <script defer src="scripts/i18n/en.js?v={{.v}}"></script>{{if ne .lang "en"}}<script defer src="scripts/i18n/{{.lang}}.js?v={{.v}}"></script>{{end}}
- <script defer src="scripts/i18n/getlang.js?v={{.v}}"></script>
- {{if .register}}<script defer src="scripts/api.js?v={{.v}}"></script><script defer src="scripts/registration.js?v={{.v}}"></script>
- {{else}}<script defer src="scripts/login.js?v={{.v}}"></script>{{end}}
- <script defer src="scripts/public-entry-transition.js?v={{.v}}"></script>
+ <link rel="stylesheet" href="styles/public.css?v={{ root.v|query_escape }}">
+ {% for entry1 in ["red", "green", "yellow", "purple"] %}<link rel="stylesheet" href="styles/themes/{{ entry1|url_part }}.css?v={{ root.v|query_escape }}" id="{{ entry1 }}-theme" {% if (root.color != entry1) %}disabled{% endif %}>{% endfor %}
+ <link rel="stylesheet" href="styles/login-dark-theme.css?v={{ root.v|query_escape }}" id="dark-theme" {% if (not root.dark) %}disabled{% endif %}>
+ <script>window.update_theme_settings={{ root.themeAuto|tojson }}; window.color_theme={{ root.color|tojson }};</script>
+ <script defer src="scripts/decorative-background.js?v={{ root.v|query_escape }}"></script>
+ <script defer src="scripts/i18n/en.js?v={{ root.v|query_escape }}"></script>{% if (root.lang != "en") %}<script defer src="scripts/i18n/{{ root.lang|url_part }}.js?v={{ root.v|query_escape }}"></script>{% endif %}
+ <script defer src="scripts/{% if root.register %}signup{% else %}public{% endif %}.js?v={{ root.v|query_escape }}"></script>
 </head>
-<body class="{{.dir}} public-page {{if .register}}registration-page{{else}}login-page{{end}} public-entry-pending decorative-background-enabled {{if .dark}}dark{{else}}light{{end}}">
- {{template "public-entry.html" .}}{{template "background.html" .}}
+<body class="{{ root.dir }} public-page {% if root.register %}registration-page{% else %}login-page{% endif %} public-entry-pending decorative-background-enabled {% if root.dark %}dark{% else %}light{% endif %}">
+ {% include "public-entry.html" %}{% include "background.html" %}
  <main class="content">
-  <section class="container public-auth-shell public-auth-shell-{{if .register}}registration{{else}}login{{end}}">
+  <section class="container public-auth-shell public-auth-shell-{% if root.register %}registration{% else %}login{% endif %}">
    <div class="public-auth-layout">
     <aside class="public-auth-aside">
      <div class="public-auth-aside-inner">
       <span class="public-auth-kicker">WALLOS // REMASTERED</span>
-      <div class="logo-image public-auth-logo" title="Wallos">{{icon "logo"}}</div>
-      <span class="public-auth-page-code">{{.overlay.page_code}}</span><h1 class="public-auth-side-title">{{.overlay.title}}</h1>
+      <div class="logo-image public-auth-logo" title="Wallos">{{ icon("logo") }}</div>
+      <span class="public-auth-page-code">{{ root.overlay.page_code }}</span><h1 class="public-auth-side-title">{{ root.overlay.title }}</h1>
       <div class="public-page-edition-note"><div class="public-page-edition-content">
-       <span class="public-page-edition-badge">{{.title}}</span><span>{{.subtitle}}</span>
+       <span class="public-page-edition-badge">{{ root.title }}</span><span>{{ root.subtitle }}</span>
       </div></div>
-      <a class="button secondary-button public-page-feedback-button" href="https://github.com/KanameMadoka520/Wallos-Remastered/issues" target="_blank" rel="noreferrer"><i class="fa-solid fa-bug"></i>{{tr .lang "issues_and_requests"}}</a>
+      <a class="button secondary-button public-page-feedback-button" href="https://github.com/KanameMadoka520/Wallos-Remastered/issues" target="_blank" rel="noreferrer"><i class="fa-solid fa-bug"></i>{{ tr(root.lang, "issues_and_requests") }}</a>
      </div>
     </aside>
     <div class="public-auth-panel">
      <div class="public-auth-panel-frame">
-      {{if .error}}<ul class="error-box" role="alert"><li><i class="fa-solid fa-triangle-exclamation"></i>{{.error}}</li></ul>{{end}}
-      {{if .info}}<ul class="success-box"><li><i class="fa-solid fa-check"></i>{{.info}}</li></ul>{{end}}
-      <form method="post" class="{{if .register}}registration-form {{end}}public-auth-form">
-       {{if and (eq .path "passwordreset") .token}}<input type="hidden" name="token" value="{{.token}}"><input type="hidden" name="email" value="{{.email}}">{{end}}
-       {{range .fields}}<div class="form-group">
-        <label for="{{.key}}">{{.label}}</label>
+      {% if root.error %}<ul class="error-box" role="alert"><li><i class="fa-solid fa-triangle-exclamation"></i>{{ root.error }}</li></ul>{% endif %}
+      {% if root.info %}<ul class="success-box"><li><i class="fa-solid fa-check"></i>{{ root.info }}</li></ul>{% endif %}
+      <form method="post" class="{% if root.register %}registration-form {% endif %}public-auth-form">
+       {% if ((root.path == "passwordreset") and root.token) %}<input type="hidden" name="token" value="{{ root.token }}"><input type="hidden" name="email" value="{{ root.email }}">{% endif %}
+       {% for field in root.fields %}<div class="form-group">
+        <label for="{{ field.key }}">{{ field.label }}</label>
         <div class="public-auth-input-wrap">
-         <span class="public-auth-input-icon" aria-hidden="true"><i class="fa-solid fa-{{.icon}}"></i></span>
-         <input type="{{.type}}" id="{{.key}}" name="{{.key}}" autocomplete="{{.auto}}" {{if .required}}required{{end}} {{if eq .auto "new-password"}}minlength="8" maxlength="72"{{end}}>
+         <span class="public-auth-input-icon" aria-hidden="true"><i class="fa-solid fa-{{ field.icon }}"></i></span>
+         <input type="{{ field.type }}" id="{{ field.key }}" name="{{ field.key }}" autocomplete="{{ field.auto }}" {% if field.required %}required{% endif %} {% if (field.auto == "new-password") %}minlength="8" maxlength="72"{% endif %}>
         </div>
-       </div>{{end}}
-       {{if .register}}<input type="hidden" id="registration-language" name="language" value="{{.lang}}">
-       <div class="form-group"><label for="currency">{{tr .lang "currency"}}</label><select name="main_currency" id="currency">
-        {{range .currencies}}<option value="{{.code}}" {{if and $.zh (eq .code "CNY")}}selected{{end}}>{{.name}} ({{.code}})</option>{{end}}
-       </select></div>{{end}}
-       {{if and (eq .path "login") .hasPassword}}<div class="form-group-inline"><input type="checkbox" id="remember" name="remember"><label for="remember">{{tr .lang "stay_logged_in"}}</label></div>{{end}}
-       {{if .fields}}<div class="form-group"><input type="submit" value="{{.overlay.title}}"></div>{{end}}
+       </div>{% endfor %}
+       {% if root.register %}<input type="hidden" id="registration-language" name="language" value="{{ root.lang }}">
+       <div class="form-group"><label for="currency">{{ tr(root.lang, "currency") }}</label><select name="main_currency" id="currency">
+        {% for currency in root.currencies %}<option value="{{ currency.code }}" {% if (root.zh and (currency.code == "CNY")) %}selected{% endif %}>{{ currency.name }} ({{ currency.code }})</option>{% endfor %}
+       </select></div>{% endif %}
+       {% if ((root.path == "login") and root.hasPassword) %}<div class="form-group-inline"><input type="checkbox" id="remember" name="remember"><label for="remember">{{ tr(root.lang, "stay_logged_in") }}</label></div>{% endif %}
+       {% if root.fields %}<div class="form-group"><input type="submit" value="{{ root.overlay.title }}"></div>{% endif %}
        <div class="public-auth-form-footer">
         <div class="public-auth-inline-actions">
          <div class="public-page-language-switcher public-page-language-switcher-inline">
           <span class="public-page-language-icon" aria-hidden="true"><i class="fa-solid fa-earth-asia"></i></span>
-          <label for="public-page-language{{if not .register}}-login{{end}}">{{tr .lang "language"}}</label>
-          <select id="public-page-language{{if not .register}}-login{{end}}">{{range .langs}}<option value="{{.id}}" {{if eq .id $.lang}}selected{{end}}>{{.name}}</option>{{end}}</select>
+          <label for="public-page-language{% if (not root.register) %}-login{% endif %}">{{ tr(root.lang, "language") }}</label>
+          <select id="public-page-language{% if (not root.register) %}-login{% endif %}">{% for entry1 in root.langs %}<option value="{{ entry1.id }}" {% if (entry1.id == root.lang) %}selected{% endif %}>{{ entry1.name }}</option>{% endfor %}</select>
          </div>
-         {{if eq .path "login"}}{{if and .hasPassword .allowRegistration}}<a class="button secondary-button public-auth-inline-action-button" href="registration.php">{{tr .lang "register"}}</a>{{end}}
-         {{else if not .fresh}}<a class="button secondary-button public-auth-inline-action-button" href="login.php">{{tr .lang "login"}}</a>{{end}}
+         {% if (root.path == "login") %}{% if (root.hasPassword and root.allowRegistration) %}<a class="button secondary-button public-auth-inline-action-button" href="registration.php">{{ tr(root.lang, "register") }}</a>{% endif %}
+         {% elif (not root.fresh) %}<a class="button secondary-button public-auth-inline-action-button" href="login.php">{{ tr(root.lang, "login") }}</a>{% endif %}
         </div>
-        {{if eq .path "login"}}
-         {{if .oidc}}<div class="form-group"><a href="includes/oidc/oidc_login.php" data-provider="{{.providerURL}}" class="button secondary-button">{{tr .lang "login_with"}} {{.oidc}}</a></div>{{end}}
-         {{if .hasPassword}}<div class="login-form-link"><a href="passwordreset.php">{{tr .lang "forgot_password"}}</a></div>{{end}}
-        {{end}}
-        {{if and .register .fresh .setupToken}}<input type="hidden" id="setupToken" value="{{.setupToken}}"><button type="button" class="button secondary-button" id="restoreDB" onclick="openRestoreDBFileSelect()">{{tr .lang "restore_database"}}</button>
-        <input type="file" id="restoreDBFile" hidden accept=".zip" onchange="restoreDB()">{{end}}
+        {% if (root.path == "login") %}
+         {% if root.oidc %}<div class="form-group"><a href="includes/oidc/oidc_login.php" data-provider="{{ root.providerURL }}" class="button secondary-button">{{ tr(root.lang, "login_with") }} {{ root.oidc }}</a></div>{% endif %}
+         {% if root.hasPassword %}<div class="login-form-link"><a href="passwordreset.php">{{ tr(root.lang, "forgot_password") }}</a></div>{% endif %}
+        {% endif %}
+        {% if (root.register and root.fresh and root.setupToken) %}<input type="hidden" id="setupToken" value="{{ root.setupToken }}"><button type="button" class="button secondary-button" id="restoreDB" onclick="openRestoreDBFileSelect()">{{ tr(root.lang, "restore_database") }}</button>
+        <input type="file" id="restoreDBFile" hidden accept=".zip" onchange="restoreDB()">{% endif %}
        </div>
       </form>
      </div>
@@ -75,6 +72,6 @@
    </div>
   </section>
  </main>
- {{template "toasts.html" .}}
+ {% include "toasts.html" %}
 </body>
 </html>

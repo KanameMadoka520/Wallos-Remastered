@@ -1325,7 +1325,7 @@
   "system_overview_refresh_failed": "刷新系统总览失败。",
   "system_overview_refreshed": "系统总览已刷新。",
   "system_overview_service_health": "服务健康",
-  "system_overview_service_health_detail": "管理员页面、Go 服务和 SQLite 连接均有响应。",
+  "system_overview_service_health_detail": "管理员页面、Rust 服务和 SQLite 连接均有响应。",
   "system_overview_sqlite_indexes": "SQLite 索引",
   "system_overview_subscription_images": "订阅图片",
   "table": "数据表",

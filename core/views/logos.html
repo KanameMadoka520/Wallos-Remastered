@@ -1,18 +1,18 @@
 <section class="contain settings">
-  <h2>{{tr .lang "logo"}}</h2>
-  {{if .privacy}}<p>{{tr .lang "screenshot_privacy_mode_blocked"}}</p>{{else}}
+  <h2>{{ tr(root.lang, "logo") }}</h2>
+  {% if root.privacy %}<p>{{ tr(root.lang, "screenshot_privacy_mode_blocked") }}</p>{% else %}
   <form id="search-form" class="form-group-inline">
-    <input type="search" name="search" id="search" maxlength="128" required autocomplete="off" placeholder="{{tr .lang "search"}}">
-    <select name="source" aria-label="{{tr .lang "source"}}">
+    <input type="search" name="search" id="search" maxlength="128" required autocomplete="off" placeholder="{{ tr(root.lang, "search") }}">
+    <select name="source" aria-label="{{ tr(root.lang, "source") }}">
       <option value="selfhst">selfh.st</option>
       <option value="dashboardicons">Dashboard Icons</option>
       <option value="icons">selfh.st + Dashboard Icons</option>
       <option value="duckduckgo">DuckDuckGo</option>
       <option value="brave">Brave</option>
-      {{if .googleConfigured}}<option value="google">Google · SerpAPI</option>{{end}}
-      <option value="web">{{if .zh}}网页搜索{{else}}Web{{end}}</option>
+      {% if root.googleConfigured %}<option value="google">Google · SerpAPI</option>{% endif %}
+      <option value="web">{% if root.zh %}网页搜索{% else %}Web{% endif %}</option>
     </select>
-    <input type="submit" value="{{tr .lang "search"}}">
+    <input type="submit" value="{{ tr(root.lang, "search") }}">
   </form>
   <div id="image-results" aria-live="polite"></div>
   <script>
@@ -41,5 +41,5 @@
       }
     });
   </script>
-  {{end}}
+  {% endif %}
 </section>

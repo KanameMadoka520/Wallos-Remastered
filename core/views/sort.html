@@ -1,40 +1,40 @@
 <div class="sort-options" id="sort-options">
     <ul>
-        <li {{if eq $.sort "manual_order"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="manual_order" id="sort-manual_order">
-            {{tr $.lang "manual_order"}}
+        <li {% if (root.sort == "manual_order") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="manual_order" id="sort-manual_order">
+            {{ tr(root.lang, "manual_order") }}
         </li>
-        <li {{if eq $.sort "name"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="name" id="sort-name">
-            {{tr $.lang "name"}}
+        <li {% if (root.sort == "name") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="name" id="sort-name">
+            {{ tr(root.lang, "name") }}
         </li>
-        <li {{if eq $.sort "id"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="id" id="sort-id">
-            {{tr $.lang "last_added"}}
+        <li {% if (root.sort == "id") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="id" id="sort-id">
+            {{ tr(root.lang, "last_added") }}
         </li>
-        <li {{if eq $.sort "price"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="price" id="sort-price">
-            {{tr $.lang "price"}}
+        <li {% if (root.sort == "price") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="price" id="sort-price">
+            {{ tr(root.lang, "price") }}
         </li>
-        <li {{if eq $.sort "payment_total_main"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="payment_total_main" id="sort-payment_total_main">
-            {{tr $.lang "subscription_invested_total"}}
+        <li {% if (root.sort == "payment_total_main") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="payment_total_main" id="sort-payment_total_main">
+            {{ tr(root.lang, "subscription_invested_total") }}
         </li>
-        <li {{if eq $.sort "remaining_value"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="remaining_value" id="sort-remaining_value">
-            {{tr $.lang "subscription_remaining_value"}}
+        <li {% if (root.sort == "remaining_value") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="remaining_value" id="sort-remaining_value">
+            {{ tr(root.lang, "subscription_remaining_value") }}
         </li>
-        <li {{if eq $.sort "next_payment"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="next_payment"
-            id="sort-next_payment">{{tr $.lang "next_payment"}}</li>
-        <li {{if eq $.sort "payer_user_id"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="payer_user_id"
-            id="sort-payer_user_id">{{tr $.lang "member"}}</li>
-        <li {{if eq $.sort "category_id"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="category_id"
-            id="sort-category_id">{{tr $.lang "category"}}</li>
-        <li {{if eq $.sort "payment_method_id"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="payment_method_id"
+        <li {% if (root.sort == "next_payment") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="next_payment"
+            id="sort-next_payment">{{ tr(root.lang, "next_payment") }}</li>
+        <li {% if (root.sort == "payer_user_id") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="payer_user_id"
+            id="sort-payer_user_id">{{ tr(root.lang, "member") }}</li>
+        <li {% if (root.sort == "category_id") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="category_id"
+            id="sort-category_id">{{ tr(root.lang, "category") }}</li>
+        <li {% if (root.sort == "payment_method_id") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="payment_method_id"
             id="sort-payment_method_id">
-            {{tr $.lang "payment_method"}}
+            {{ tr(root.lang, "payment_method") }}
         </li>
-        {{if not (truth .settings.hide_disabled)}}
-            <li {{if eq $.sort "inactive"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="inactive"
-                id="sort-inactive">{{tr $.lang "state"}}</li>
-            {{end}}
-        <li {{if eq $.sort "alphanumeric"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="alphanumeric"
-            id="sort-alphanumeric">{{tr $.lang "alphanumeric"}}</li>
-        <li {{if eq $.sort "renewal_type"}}class="selected"{{end}} data-subscription-action="set-sort-option" data-sort-option="renewal_type"
-            id="sort-renewal_type">{{tr $.lang "renewal_type"}}</li>
+        {% if (not truth(root.settings.hide_disabled)) %}
+            <li {% if (root.sort == "inactive") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="inactive"
+                id="sort-inactive">{{ tr(root.lang, "state") }}</li>
+            {% endif %}
+        <li {% if (root.sort == "alphanumeric") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="alphanumeric"
+            id="sort-alphanumeric">{{ tr(root.lang, "alphanumeric") }}</li>
+        <li {% if (root.sort == "renewal_type") %}class="selected"{% endif %} data-subscription-action="set-sort-option" data-sort-option="renewal_type"
+            id="sort-renewal_type">{{ tr(root.lang, "renewal_type") }}</li>
     </ul>
 </div>

@@ -125,6 +125,9 @@
       count.hidden = selected.length < 2;
       toggle.disabled = select.disabled;
       wrapper.hidden = select.hidden;
+      // A closed picker has nothing to position. Reading its geometry here
+      // would force layout of the entire subscription grid at startup.
+      if (panel.hidden) return;
       if (select.hidden || select.disabled || !wrapper.getClientRects().length) close();
       else position();
     }

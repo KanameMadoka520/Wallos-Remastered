@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the actual Go executable on new, private, loopback-only databases.
+"""Exercise the actual Rust executable on new, private, loopback-only databases.
 
 Run all local suites with python3 tests/run.py. Use --group http for the API
 tests or pass individual basenames without extensions. --group logos also
@@ -72,16 +72,18 @@ def seed(db, large=False):
 
 
 @contextlib.contextmanager
-def providers():
+def provider():
     from fixtures.model_provider import Provider, ThreadingHTTPServer
-    with contextlib.ExitStack() as stack:
-        # Bind both local fixtures before starting any client. Fail if in use.
-        servers = [stack.enter_context(ThreadingHTTPServer(('127.0.0.1', port), Provider))
-                   for port in (18191, 18192)]
-        for server in servers:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            stack.callback(server.shutdown)
-        yield
+    # Keep the listening socket for the entire run. Concurrent worktrees or
+    # test processes must never share a mock provider.
+    with ThreadingHTTPServer(('127.0.0.1', 0), Provider) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield str(server.server_port)
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 @contextlib.contextmanager
@@ -115,7 +117,7 @@ def serve(binary, root, env, *, fresh=False):
                 process.wait()
 
 
-def run_suite(suite, build, env):
+def run_suite(suite, build, env, performance_output=None):
     browser = suite not in GROUPS['http']
     target = TESTS / 'e2e' / (suite + '.mjs') if browser else TESTS / (suite + '.py')
     cmd = ['node' if browser else sys.executable, target]
@@ -130,7 +132,7 @@ def run_suite(suite, build, env):
         if fresh:
             root.mkdir()
         else:
-            subprocess.run([build / 'fixture.test', '-test.run=^TestCreateFixture$'],
+            subprocess.run([build / 'fixture.test', '--exact', 'fixture::create_fixture'],
                            check=True, env=dict(env, WALLOS_TEST_NEW_DIR=str(root)), cwd=CORE)
         for path in ('styles', 'scripts', 'webfonts', 'images'):
             shutil.copytree(ROOT / path, root / path, dirs_exist_ok=True,
@@ -141,6 +143,10 @@ def run_suite(suite, build, env):
         if suite in SAMPLE_DATA:
             seed(db / 'wallos.db', large=suite == 'card_pages_smoke')
         service = dict(env)
+        if suite == 'oidc_http_test':
+            # The issuer has to be listening before Wallos discovers it at startup.
+            return subprocess.run(cmd, check=True, timeout=90,
+                                  env=dict(env, WALLOS_TEST_NEW_DIR=str(root), WALLOS_TEST_BINARY=str(binary)))
         if suite == 'upstream_managed_http_test':
             service.update(MANAGED)
         with serve(binary, root, service, fresh=fresh) as url:
@@ -160,16 +166,23 @@ def run_suite(suite, build, env):
                           WALLOS_ADMIN_USERNAME=fixture['username'], WALLOS_ADMIN_PASSWORD=fixture['password'],
                           WALLOS_ADMIN_AUTH_EXPIRES_AT=str(int(time.time() + 600)),
                           WALLOS_E2E_ARTIFACT_DIR=str(root / 'browser-artifacts'))
+            if suite == 'navigation_performance' and performance_output:
+                client['WALLOS_PERF_OUTPUT'] = str(performance_output)
             subprocess.run(cmd, env=client, check=True, timeout=900)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--coverage-dir', type=Path, help='Instrument the Go server and save raw coverage profiles here')
+    parser.add_argument('--coverage-dir', type=Path, help='Instrument the Rust server and save raw coverage profiles here')
+    parser.add_argument('--release', action='store_true', help='Use optimized binaries for performance comparisons')
+    parser.add_argument('--performance-output', type=Path, help='Run navigation measurements and write the JSON report here')
     parser.add_argument('--group', choices=list(GROUPS), action='append')
     parser.add_argument('suites', nargs='*', help='Individual test basenames, without extension')
     args = parser.parse_args()
     check_catalog()
+    if args.performance_output:
+        args.performance_output = args.performance_output.resolve()
+        args.suites.append('navigation_performance')
     choice = args.group or ([] if args.suites else ['http', 'browser'])
     selected = list(dict.fromkeys([s for g in choice for s in GROUPS[g]] + args.suites))
     missing = set(selected) - set(sum(GROUPS.values(), []))
@@ -181,25 +194,36 @@ def main():
     # credentials and outbound proxies inherited from the shell.
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(
         ('WALLOS_', 'SMTP_', 'OIDC_', 'GOOGLE_', 'DEMO_MODE', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY'))}
-    env.update(NO_PROXY='localhost,127.0.0.1', CGO_ENABLED='0', PYTHONDONTWRITEBYTECODE='1')
+    env.update(NO_PROXY='localhost,127.0.0.1', PYTHONDONTWRITEBYTECODE='1')
     sys.dont_write_bytecode = True
-    extra = []
+    extra = ['--release'] if args.release or 'navigation_performance' in selected else []
     if args.coverage_dir:
         args.coverage_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-        env['GOCOVERDIR'] = str(args.coverage_dir.resolve())
-        extra = ['-cover', '-covermode=atomic']
+        env['LLVM_PROFILE_FILE'] = str(args.coverage_dir.resolve() / 'wallos-%p-%m.profraw')
+        env['RUSTFLAGS'] = env.get('RUSTFLAGS', '') + ' -C instrument-coverage'
     failed = []
     with tempfile.TemporaryDirectory(prefix='wallos-test-') as folder, contextlib.ExitStack() as stack:
         build = Path(folder)
-        for cmd in (['go', 'build', '-trimpath', *extra, '-o', build / 'wallos', '.'],
-                    ['go', 'test', '-trimpath', '-c', '-o', build / 'fixture.test', '.']):
-            subprocess.run(cmd, cwd=CORE, check=True, env=env)
+        for name, command in [('wallos', ['build']), ('fixture.test', ['test', '--no-run'])]:
+            # Use Cargo's paths so custom target dirs and cross-version layout
+            # changes do not accidentally select a stale server/test harness.
+            result = subprocess.run(
+                ['cargo', *command, '--locked', '--message-format=json-render-diagnostics',
+                 '--bin', 'wallos', *extra], cwd=CORE, check=True, env=env,
+                stdout=subprocess.PIPE, text=True)
+            paths = [entry['executable'] for entry in map(json.loads, result.stdout.splitlines())
+                     if entry.get('reason') == 'compiler-artifact' and entry.get('executable')
+                     and entry['target']['name'] == 'wallos'
+                     and entry['profile']['test'] == (name == 'fixture.test')]
+            if len(paths) != 1:
+                sys.exit('Expected one executable from Cargo for ' + name)
+            shutil.copy2(paths[0], build / name)
         if any(s.startswith('ai_') for s in selected):
-            stack.enter_context(providers())
+            env['WALLOS_TEST_PROVIDER_PORT'] = stack.enter_context(provider())
         for suite in selected:
             print('RUN', suite, flush=True)
             try:
-                run_suite(suite, build, env)
+                run_suite(suite, build, env, args.performance_output)
             except (subprocess.SubprocessError, RuntimeError, TimeoutError) as err:
                 failed.append(suite)
                 print('FAIL', suite, err, flush=True)

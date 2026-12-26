@@ -1,4 +1,4 @@
-<script defer src="scripts/libs/qrcode.min.js?v={{$.v}}"></script>
+<script defer src="scripts/libs/qrcode.min.js?v={{ root.v|query_escape }}"></script>
 <style>
     #profile-2fa .buttons > .mobile-grow {white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0;height:auto}
     #profile-api [hidden],#profile-devices [hidden] {display:none!important}
@@ -6,165 +6,165 @@
     #profile-devices .app-device div {flex:1 1 190px;overflow-wrap:anywhere;line-height:1.55}
     #profile-devices .app-device small {display:block}
     .logo-preview:after {
-        content: '{{tr $.lang "upload_logo"}}';
+        content: '{{ tr(root.lang, "upload_logo")|css_string }}';
     }
 </style>
 <section class="contain settings has-page-nav">
     <div class="page-layout">
-        {{template "sections.html" .}}
+        {% include "sections.html" %}
         <div class="page-content">
     <section class="account-section" id="profile-details" data-page-section>
         <header>
-            <h2>{{tr $.lang "user_details"}}</h2>
+            <h2>{{ tr(root.lang, "user_details") }}</h2>
         </header>
         <form action="endpoints/user/save_user.php" method="post" id="userForm" enctype="multipart/form-data">
             <div class="user-form">
                 <div class="fields">
                     <div>
                         <div class="user-avatar">
-                            <img src="{{.user.avatar}}" alt="avatar" class="avatar" id="avatarImg"
+                            <img src="{{ root.user.avatar|safe_url }}" alt="avatar" class="avatar" id="avatarImg"
                                 onClick="toggleAvatarSelect()" />
-                            <span class="edit-avatar" onClick="toggleAvatarSelect()" title="{{tr $.lang "change_avatar"}}">
+                            <span class="edit-avatar" onClick="toggleAvatarSelect()" title="{{ tr(root.lang, "change_avatar") }}">
                                 <i class="fa-solid fa-pencil"></i>
                             </span>
                         </div>
 
-                        <input type="hidden" name="avatar" value="{{.user.avatar}}" id="avatarUser" />
+                        <input type="hidden" name="avatar" value="{{ root.user.avatar }}" id="avatarUser" />
                         <div class="avatar-select" id="avatarSelect">
                             <div class="avatar-list">
-                                {{range .avatars}}
+                                {% for entry1 in root.avatars %}
 
-                                        <img src="images/avatars/{{.}}" alt="{{.}}" class="avatar-option"
-                                            data-src="images/avatars/{{.}}">
+                                        <img src="images/avatars/{{ entry1|url_part }}" alt="{{ entry1 }}" class="avatar-option"
+                                            data-src="images/avatars/{{ entry1|url_part }}">
 
-                                {{end}}
+                                {% endfor %}
 
-                                {{range .uploaded}}
+                                {% for entry1 in root.uploaded %}
 
-                                    <div class="avatar-container" data-src="{{.name}}">
-                                        <img src="{{.path}}" alt="{{.name}}"
-                                            class="avatar-option" data-src="{{.path}}">
+                                    <div class="avatar-container" data-src="{{ entry1.name|safe_url }}">
+                                        <img src="{{ entry1.path|safe_url }}" alt="{{ entry1.name }}"
+                                            class="avatar-option" data-src="{{ entry1.path|safe_url }}">
 
-                                        <div class="remove-avatar" onclick="deleteAvatar('{{.name}}')"
-                                            title="{{tr $.lang "delete_avatar"}}">
+                                        <div class="remove-avatar" onclick="deleteAvatar('{{ entry1.name|jsstr }}')"
+                                            title="{{ tr(root.lang, "delete_avatar") }}">
                                             <i class="fa-solid fa-xmark"></i>
                                         </div>
                                     </div>
-                                {{end}}
+                                {% endfor %}
 
                                 <label for="profile_pic" class="add-avatar"
-                                    title="{{tr $.lang "upload_avatar"}}">
+                                    title="{{ tr(root.lang, "upload_avatar") }}">
                                     <i class="fa-solid fa-arrow-up-from-bracket"></i>
                                 </label>
                             </div>
 
                             <input type="file" id="profile_pic" class="hidden-input" name="profile_pic"
                                 accept="image/jpeg, image/png, image/gif, image/webp"
-                                onChange="successfulUpload(this, '{{tr $.lang "file_type_error"}}')" />
+                                onChange="successfulUpload(this, '{{ tr(root.lang, "file_type_error")|jsstr }}')" />
                         </div>
                     </div>
                     <div class="grow">
                         <div class="form-group">
-                            <label for="username">{{tr $.lang "username"}}:</label>
-                            <input type="text" id="username" name="username" value="{{.user.username}}"
+                            <label for="username">{{ tr(root.lang, "username") }}:</label>
+                            <input type="text" id="username" name="username" value="{{ root.user.username }}"
                                 disabled>
                         </div>
                         <div class="form-group">
-                            <label for="firstname">{{tr $.lang "firstname"}}:</label>
+                            <label for="firstname">{{ tr(root.lang, "firstname") }}:</label>
                             <input type="text" id="firstname" name="firstname" autocomplete="given-name"
-                                value="{{.user.firstname}}">
+                                value="{{ root.user.firstname }}">
                         </div>
                         <div class="form-group">
-                            <label for="lastname">{{tr $.lang "lastname"}}:</label>
+                            <label for="lastname">{{ tr(root.lang, "lastname") }}:</label>
                             <input type="text" id="lastname" name="lastname" autocomplete="family-name"
-                                value="{{.user.lastname}}">
+                                value="{{ root.user.lastname }}">
                         </div>
                         <div class="form-group">
-                            <label for="email">{{tr $.lang "email"}}:</label>
+                            <label for="email">{{ tr(root.lang, "email") }}:</label>
                             <input type="email" id="email" name="email" autocomplete="email"
-                                value="{{.user.email}}" required>
+                                value="{{ root.user.email }}" required>
                         </div>
                         <div class="form-group">
-                            <label for="current-password">{{tr $.lang "account_current_password"}}</label>
+                            <label for="current-password">{{ tr(root.lang, "account_current_password") }}</label>
                             <input type="password" id="current-password" name="current_password" autocomplete="current-password"
-                                aria-describedby="current-password-help"><small id="current-password-help" style="display:block;line-height:1.55;white-space:normal">{{tr $.lang "account_confirm_hint"}}</small>
+                                aria-describedby="current-password-help"><small id="current-password-help" style="display:block;line-height:1.55;white-space:normal">{{ tr(root.lang, "account_confirm_hint") }}</small>
                         </div>
                         <div class="form-group">
-                            <label for="password">{{tr $.lang "password"}}:</label>
+                            <label for="password">{{ tr(root.lang, "password") }}:</label>
                             <input type="password" id="password" name="password" autocomplete="new-password"
                                 >
                         </div>
                         <div class="form-group">
-                            <label for="confirm_password">{{tr $.lang "confirm_password"}}:</label>
+                            <label for="confirm_password">{{ tr(root.lang, "confirm_password") }}:</label>
                             <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password"
                                 >
                         </div>
 
                         <div class="form-group">
-                            <label for="currency">{{tr $.lang "main_currency"}}:</label>
-                            <select id="currency" name="main_currency" placeholder="{{tr $.lang "currency"}}">
-                                {{range .currencies}}
-                                    <option value="{{.id}}" {{if same $.user.main_currency .id}}selected{{end}}>{{.name}}</option>
-                                    {{end}}
+                            <label for="currency">{{ tr(root.lang, "main_currency") }}:</label>
+                            <select id="currency" name="main_currency" placeholder="{{ tr(root.lang, "currency") }}">
+                                {% for currency in root.currencies %}
+                                    <option value="{{ currency.id }}" {% if same(root.user.main_currency, currency.id) %}selected{% endif %}>{{ currency.name }}</option>
+                                    {% endfor %}
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="language">{{tr $.lang "language"}}:</label>
-                            <select id="language" name="language" placeholder="{{tr $.lang "language"}}">
-                                {{range .langs}}
-                                    <option value="{{.id}}" {{if same .id $.lang}}selected{{end}}>{{.name}}</option>
-                                    {{end}}
+                            <label for="language">{{ tr(root.lang, "language") }}:</label>
+                            <select id="language" name="language" placeholder="{{ tr(root.lang, "language") }}">
+                                {% for entry1 in root.langs %}
+                                    <option value="{{ entry1.id }}" {% if same(entry1.id, root.lang) %}selected{% endif %}>{{ entry1.name }}</option>
+                                    {% endfor %}
                             </select>
                             <div class="settings-notes profile-language-note">
                                 <p>
                                     <i class="fa-solid fa-circle-info"></i>
-                                    {{tr $.lang "language_change_default_names_notice"}}
+                                    {{ tr(root.lang, "language_change_default_names_notice") }}
                                     <span>
-                                        <a href="settings.php#settings-categories">{{tr $.lang "settings"}}</a>
+                                        <a href="settings.php#settings-categories">{{ tr(root.lang, "settings") }}</a>
                                     </span>
                                 </p>
                             </div>
                         </div>
                         <div class="form-group">
-                            <label for="user_timezone">{{tr $.lang "user_timezone"}}:</label>
+                            <label for="user_timezone">{{ tr(root.lang, "user_timezone") }}:</label>
                             <select id="user_timezone" name="user_timezone">
-                                {{range .zones}}
-                                    <option value="{{.value}}" {{if same .value $.timezone}}selected{{end}}>
-                                        {{.label}}
+                                {% for entry1 in root.zones %}
+                                    <option value="{{ entry1.value }}" {% if same(entry1.value, root.timezone) %}selected{% endif %}>
+                                        {{ entry1.label }}
                                     </option>
-                                    {{end}}
+                                    {% endfor %}
                             </select>
                             <div class="settings-notes">
                                 <p>
                                     <i class="fa-solid fa-circle-info"></i>
-                                    {{tr $.lang "user_timezone_info"}}
+                                    {{ tr(root.lang, "user_timezone_info") }}
                                 </p>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="buttons">
-                    <input type="submit" value="{{tr $.lang "save"}}" id="userSubmit"
+                    <input type="submit" value="{{ tr(root.lang, "save") }}" id="userSubmit"
                         class="thin mobile-grow" />
                 </div>
             </div>
         </form>
     </section>
 
-    {{if .allowTOTP}}
+    {% if root.allowTOTP %}
         <section class="account-section" id="profile-2fa" data-page-section>
             <header>
-                <h2>{{tr $.lang "two_factor_authentication"}}</h2>
+                <h2>{{ tr(root.lang, "two_factor_authentication") }}</h2>
             </header>
             <div class="account-2fa">
                 <div class="buttons">
-                    {{if not (truth .user.totp_enabled)}}
-                        <input type="button" value="{{tr $.lang "enable_two_factor_authentication"}}" id="enableTotp"
+                    {% if (not truth(root.user.totp_enabled)) %}
+                        <input type="button" value="{{ tr(root.lang, "enable_two_factor_authentication") }}" id="enableTotp"
                             onClick="enableTotp()" class="button thin mobile-grow"/>
                         <div class="totp-popup" id="totp-popup">
                             <header>
-                                <h3>{{tr $.lang "enable_two_factor_authentication"}}</h3>
-                                <button type="button" class="close-form" onclick="closeTotpPopup()" aria-label="{{tr $.lang "close"}}">
+                                <h3>{{ tr(root.lang, "enable_two_factor_authentication") }}</h3>
+                                <button type="button" class="close-form" onclick="closeTotpPopup()" aria-label="{{ tr(root.lang, "close") }}">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
                             </header>
@@ -177,169 +177,169 @@
                                     <div class="form-group-inline">
                                         <input type="hidden" name="totp-secret" id="totp-secret" value="" />
                                         <input type="text" id="totp" name="totp" autocomplete="one-time-code"
-                                            placeholder="{{tr $.lang "totp_code"}}" />
-                                        <input type="button" value="{{tr $.lang "enable"}}" id="enableTotpButton"
+                                            placeholder="{{ tr(root.lang, "totp_code") }}" />
+                                        <input type="button" value="{{ tr(root.lang, "enable") }}" id="enableTotpButton"
                                             onClick="submitTotp()" />
                                     </div>
                                 </div>
                                 <div class="totp-setup hide" id="totp-backup-codes">
-                                    <h4>{{tr $.lang "backup_codes"}}</h4>
+                                    <h4>{{ tr(root.lang, "backup_codes") }}</h4>
                                     <ul class="totp-backup-codes" id="backup-codes"></ul>
                                     <div class="form-group-inline wrap">
                                         <input type="button" class="button secondary-button grow"
-                                            value="{{tr $.lang "copy_to_clipboard"}}" id="copyBackupCodes"
+                                            value="{{ tr(root.lang, "copy_to_clipboard") }}" id="copyBackupCodes"
                                             onClick="copyBackupCodes()" />
                                         <input type="button" class="grow"
-                                            value="{{tr $.lang "download_backup_codes"}}" id="downloadBackupCodes"
+                                            value="{{ tr(root.lang, "download_backup_codes") }}" id="downloadBackupCodes"
                                             onClick="downloadBackupCodes()" />
                                     </div>
                                     <div class="settings-notes">
                                         <p>
                                             <i class="fa-solid fa-circle-info"></i>
-                                            {{tr $.lang "totp_backup_codes_info"}}
+                                            {{ tr(root.lang, "totp_backup_codes_info") }}
                                         </p>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        {{else}}
+                        {% else %}
                         <input type="button" class="button secondary-button thin mobile-grow"
-                            value="{{tr $.lang "disable_two_factor_authentication"}}" id="disableTotp"
+                            value="{{ tr(root.lang, "disable_two_factor_authentication") }}" id="disableTotp"
                             onClick="disableTotp()" />
                         <div class="totp-popup" id="totp-disable-popup">
                             <header>
-                                <h3>{{tr $.lang "disable_two_factor_authentication"}}</h3>
-                                <button type="button" class="close-form" onclick="closeTotpDisablePopup()" aria-label="{{tr $.lang "close"}}">
+                                <h3>{{ tr(root.lang, "disable_two_factor_authentication") }}</h3>
+                                <button type="button" class="close-form" onclick="closeTotpDisablePopup()" aria-label="{{ tr(root.lang, "close") }}">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
                             </header>
                             <div class="totp-popup-content">
                                 <div class="form-group-inline">
                                     <input type="text" id="totp-disable" name="totp-disable" autocomplete="one-time-code"
-                                        placeholder="{{tr $.lang "totp_code"}}" />
-                                    <input type="button" value="{{tr $.lang "disable"}}" id="disableTotpButton"
+                                        placeholder="{{ tr(root.lang, "totp_code") }}" />
+                                    <input type="button" value="{{ tr(root.lang, "disable") }}" id="disableTotpButton"
                                         onClick="submitDisableTotp()" />
                                 </div>
                             </div>
                         </div>
-                        {{end}}
+                        {% endif %}
                 </div>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-circle-info"></i>
-                        {{if truth .user.totp_enabled}}{{tr .lang "two_factor_enabled_info"}}{{else}}{{tr .lang "two_factor_info"}}{{end}}
+                        {% if truth(root.user.totp_enabled) %}{{ tr(root.lang, "two_factor_enabled_info") }}{% else %}{{ tr(root.lang, "two_factor_info") }}{% endif %}
                     </p>
                 </div>
             </div>
         </section>
-        {{end}}
+        {% endif %}
 
     <dialog id="account-confirm" class="account-confirm">
         <form method="dialog" autocomplete="off">
-            <h2>{{tr $.lang "account_confirm_title"}}</h2>
-            {{if .oidc}}
-                <p>{{tr $.lang "account_confirm_oidc"}}</p>
-            {{else}}
+            <h2>{{ tr(root.lang, "account_confirm_title") }}</h2>
+            {% if root.oidc %}
+                <p>{{ tr(root.lang, "account_confirm_oidc") }}</p>
+            {% else %}
                 <div class="form-group">
-                    <label for="confirm-credential">{{tr $.lang "account_current_password"}}</label>
+                    <label for="confirm-credential">{{ tr(root.lang, "account_current_password") }}</label>
                     <input type="password" id="confirm-credential" autocomplete="current-password" required autofocus>
                 </div>
-            {{end}}
+            {% endif %}
             <div class="form-group-inline">
-                <input type="submit" value="{{tr $.lang "account_confirm_continue"}}">
-                <input type="button" class="secondary-button" value="{{tr $.lang "cancel"}}"
+                <input type="submit" value="{{ tr(root.lang, "account_confirm_continue") }}">
+                <input type="button" class="secondary-button" value="{{ tr(root.lang, "cancel") }}"
                        onclick="document.getElementById('account-confirm').close()">
             </div>
         </form>
     </dialog>
-    <section class="account-section"><h2><a href="agent.php">{{tr .lang "agent.title"}}</a></h2><p>{{tr .lang "agent.intro"}}</p></section>
+    <section class="account-section"><h2><a href="agent.php">{{ tr(root.lang, "agent.title") }}</a></h2><p>{{ tr(root.lang, "agent.intro") }}</p></section>
     <section class="account-section" id="profile-api" data-page-section>
         <header>
-            <h2>{{tr $.lang "api_key"}}</h2>
+            <h2>{{ tr(root.lang, "api_key") }}</h2>
         </header>
         <div class="account-api-key">
-        <p>{{.apiHint}}</p>
-            {{if .legacyKey}}<p id="legacy-key-info">{{if .zh}}已有密钥仅可读取。{{else}}The existing key is read-only.{{end}}</p>{{end}}
+        <p>{{ root.apiHint }}</p>
+            {% if root.legacyKey %}<p id="legacy-key-info">{% if root.zh %}已有密钥仅可读取。{% else %}The existing key is read-only.{% endif %}</p>{% endif %}
             <div class="form-group-inline">
-                <input type="text" id="apikey" name="apikey" value="" autocomplete="off" placeholder="{{tr $.lang "api_key"}}" readonly>
-                <input type="submit" value="{{tr $.lang "regenerate"}}" id="regenerateApiKey" onClick="regenerateApiKey()" />
-                <button type="button" class="secondary-button thin" id="disable-api-key" {{if not .personalKey}}hidden{{end}}>{{tr .lang "disable"}}</button>
+                <input type="text" id="apikey" name="apikey" value="" autocomplete="off" placeholder="{{ tr(root.lang, "api_key") }}" readonly>
+                <input type="submit" value="{{ tr(root.lang, "regenerate") }}" id="regenerateApiKey" onClick="regenerateApiKey()" />
+                <button type="button" class="secondary-button thin" id="disable-api-key" {% if (not root.personalKey) %}hidden{% endif %}>{{ tr(root.lang, "disable") }}</button>
             </div>
             <div class="settings-notes">
                 <p>
-                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "api_key_info"}}
+                    <i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "api_key_info") }}
                 </p>
             </div>
         </div>
     </section>
 
-    {{if not .privacy}}
+    {% if (not root.privacy) %}
     <section class="account-section" id="profile-devices">
-        <header><h2>{{if .zh}}已连接的应用{{else}}Connected apps{{end}}</h2></header>
+        <header><h2>{% if root.zh %}已连接的应用{% else %}Connected apps{% endif %}</h2></header>
         <div class="account-list">
-          {{range .appDevices}}
+          {% for entry1 in root.appDevices %}
             <div class="app-device">
-              <div><strong>{{fallback .device "Wallos App"}}</strong>
-                <small>{{if $.zh}}登录于 {{.created_at}} · 到期于 {{.expires_at}}{{else}}Signed in {{.created_at}} · Expires {{.expires_at}}{{end}}</small></div>
-              <button type="button" class="secondary-button thin" data-revoke-device="{{.id}}">{{tr $.lang "agent.revoke"}}</button>
+              <div><strong>{{ fallback(entry1.device, "Wallos App") }}</strong>
+                <small>{% if root.zh %}登录于 {{ entry1.created_at }} · 到期于 {{ entry1.expires_at }}{% else %}Signed in {{ entry1.created_at }} · Expires {{ entry1.expires_at }}{% endif %}</small></div>
+              <button type="button" class="secondary-button thin" data-revoke-device="{{ entry1.id }}">{{ tr(root.lang, "agent.revoke") }}</button>
             </div>
-          {{end}}
-          <p data-empty-devices {{if .appDevices}}hidden{{end}}>{{tr .lang "no_devices_registered"}}</p>
+          {% endfor %}
+          <p data-empty-devices {% if root.appDevices %}hidden{% endif %}>{{ tr(root.lang, "no_devices_registered") }}</p>
         </div>
     </section>
-    {{end}}
+    {% endif %}
 
     <section class="account-section" id="profile-account" data-page-section>
         <header>
-            <h2>{{tr $.lang "account"}}</h2>
+            <h2>{{ tr(root.lang, "account") }}</h2>
         </header>
         <div class="account-list">
             <div>
-                <h3>{{tr $.lang "export_subscriptions"}}</h3>
+                <h3>{{ tr(root.lang, "export_subscriptions") }}</h3>
                 <div class="form-group-inline wrap">
-                    <input type="button" value="{{tr $.lang "export_as_json"}}" onClick="exportAsJson()"
+                    <input type="button" value="{{ tr(root.lang, "export_as_json") }}" onClick="exportAsJson()"
                         class="secondary-button thin mobile-grow" id="export-json" >
-                    <input type="button" value="{{tr $.lang "export_as_csv"}}" onClick="exportAsCsv()"
+                    <input type="button" value="{{ tr(root.lang, "export_as_csv") }}" onClick="exportAsCsv()"
                         class="secondary-button thin mobile-grow" id="export-csv" >
                 </div>
             </div>
             <div>
-                <h3>{{tr .lang "data_transfer"}}</h3>
+                <h3>{{ tr(root.lang, "data_transfer") }}</h3>
                 <div class="form-group-inline wrap">
-                    <input type="button" class="secondary-button thin mobile-grow" value="{{tr .lang "export_data"}}" id="export-data" {{if or .demo .privacy}}disabled{{end}}>
-                    <input type="button" class="secondary-button thin mobile-grow" value="{{tr .lang "import_data"}}" id="import-data" {{if or .demo .privacy}}disabled{{end}}>
+                    <input type="button" class="secondary-button thin mobile-grow" value="{{ tr(root.lang, "export_data") }}" id="export-data" {% if (root.demo or root.privacy) %}disabled{% endif %}>
+                    <input type="button" class="secondary-button thin mobile-grow" value="{{ tr(root.lang, "import_data") }}" id="import-data" {% if (root.demo or root.privacy) %}disabled{% endif %}>
                     <input type="file" id="import-data-file" accept=".json,application/json" hidden
-                           data-confirm="{{tr .lang "import_data_confirm"}} {{if .zh}}当前付款记录、价格规则、回收站和私有附件也会被替换，请先导出备份。{{else}}This replaces the ledger, price rules, trash and private attachments as well. Export a copy first.{{end}}">
+                           data-confirm="{{ tr(root.lang, "import_data_confirm") }} {% if root.zh %}当前付款记录、价格规则、回收站和私有附件也会被替换，请先导出备份。{% else %}This replaces the ledger, price rules, trash and private attachments as well. Export a copy first.{% endif %}">
                 </div>
                 <div class="settings-notes">
-                    <p><i class="fa-solid fa-circle-info"></i> {{tr .lang "data_transfer_info"}}</p>
-                    <p>{{if .zh}}此文件还包含付款历史、分段价格和私有附件，请妥善保管。导入将替换当前账户数据。密钥、登录方式和通知凭据不会导出。单文件上限为 112 MiB。{{else}}This file also includes your payment history, pricing rules and private attachments. Keep it private. Import replaces account data. Keys, sign-in details and notification credentials are excluded. The file size limit is 112 MiB.{{end}}</p>
+                    <p><i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "data_transfer_info") }}</p>
+                    <p>{% if root.zh %}此文件还包含付款历史、分段价格和私有附件，请妥善保管。导入将替换当前账户数据。密钥、登录方式和通知凭据不会导出。单文件上限为 112 MiB。{% else %}This file also includes your payment history, pricing rules and private attachments. Keep it private. Import replaces account data. Keys, sign-in details and notification credentials are excluded. The file size limit is 112 MiB.{% endif %}</p>
                 </div>
             </div>
-            {{if .canExport}}
+            {% if root.canExport %}
                 <div>
-                    <h3>{{tr $.lang "export_uploaded_subscription_images"}}</h3>
+                    <h3>{{ tr(root.lang, "export_uploaded_subscription_images") }}</h3>
                     <div class="form-group-inline wrap">
-                        <input type="button" value="{{tr $.lang "download_image_archive"}}" onClick="exportUploadedImages()"
+                        <input type="button" value="{{ tr(root.lang, "download_image_archive") }}" onClick="exportUploadedImages()"
                             class="secondary-button thin mobile-grow" id="export-uploaded-images" >
                     </div>
                 </div>
-                {{end}}
+                {% endif %}
         </div>
         <div>
-            {{if not .admin}}
-                <h3>{{tr $.lang "danger_zone"}}</h3>
+            {% if (not root.admin) %}
+                <h3>{{ tr(root.lang, "danger_zone") }}</h3>
                 <div class="form-group-inline">
-                    <input type="button" value="{{tr $.lang "delete_account"}}"
-                        onClick="deleteAccount({{.uid}})" class="warning-button thin mobile-grow" id="delete-account">
+                    <input type="button" value="{{ tr(root.lang, "delete_account") }}"
+                        onClick="deleteAccount({{ root.uid|jsattr }})" class="warning-button thin mobile-grow" id="delete-account">
                 </div>
                 <div class="settings-notes">
                     <p>
                         <i class="fa-solid fa-circle-info"></i>
-                        {{tr $.lang "delete_account_info"}}
+                        {{ tr(root.lang, "delete_account_info") }}
                     </p>
                 </div>
-                {{end}}
+                {% endif %}
         </div>
     </section>
 
@@ -348,4 +348,4 @@
         </div>
     </div>
 </section>
-<script defer src="scripts/profile.js?v={{$.v}}"></script>
+<script defer src="scripts/profile.js?v={{ root.v|query_escape }}"></script>

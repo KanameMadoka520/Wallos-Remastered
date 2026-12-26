@@ -43,4 +43,4 @@
 5. `data/export_data` 与 `data/import_data` 使用 JSON v1 账户交换格式。本分支额外记录付款、规则、关联、媒体等扩展。导入替换账户内容，应先备份并确认。`admin/backup` 和 `admin/restore` 管理完整实例，权限与影响范围不同。
 6. 应用设置中的掩码代表现有秘密。未指定秘密时保留已存值，修改服务器目标会受相应的凭据保护。由部署配置管理的字段不可经客户端覆盖。
 
-实现见 [Go 路由](../core/mobile.go)、[认证](../core/mobile_auth.go)、[订阅与付款](../core/mobile_subscriptions.go)、[账户导入](../core/import.go)及[管理员操作](../core/mobile_admin.go)。兼容测试覆盖 HTTP 契约、测试浏览器回调和数据格式互通。具体移动 App 版本的凭据存储、系统深链和网络代理还取决于客户端实现。
+实现见 [Rust 路由](../core/src/mobile.rs)、[认证](../core/src/mobile_auth.rs)、[订阅与付款](../core/src/mobile_subscriptions.rs)、[账户导入](../core/src/import.rs)及[管理员操作](../core/src/mobile_admin.rs)。兼容测试覆盖 HTTP 契约、测试浏览器回调和数据格式互通。具体移动 App 版本的凭据存储、系统深链和网络代理还取决于客户端实现。

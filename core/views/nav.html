@@ -2,88 +2,88 @@
     <div class="contain">
       <div class="logo">
         <a href="." class="wallos-header-brand" aria-label="Wallos Remastered"
-          data-transition-label="{{tr $.lang "dashboard"}}">
+          data-transition-label="{{ tr(root.lang, "dashboard") }}">
           <div class="logo-image" title="Wallos - Subscription Tracker">
-            {{icon "logo"}}
+            {{ icon("logo") }}
           </div>
           <span class="wallos-header-edition" lang="en" dir="ltr" aria-hidden="true">[Remastered]</span>
         </a>
       </div>
       <nav class="wallos-quick-links" aria-label="Wallos">
-        <a href="." {{if eq .path "index"}}aria-current="page"{{end}} title="{{tr .lang "dashboard"}}" aria-label="{{tr .lang "dashboard"}}"><i class="fa-solid fa-house" aria-hidden="true"></i><span>{{tr .lang "dashboard"}}</span></a>
-        <a href="subscriptions.php" {{if eq .path "subscriptions"}}aria-current="page"{{end}} title="{{tr .lang "subscriptions"}}" aria-label="{{tr .lang "subscriptions"}}"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>{{tr .lang "subscriptions"}}</span></a>
-        <a href="calendar.php" {{if eq .path "calendar"}}aria-current="page"{{end}} title="{{tr .lang "calendar"}}" aria-label="{{tr .lang "calendar"}}"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>{{tr .lang "calendar"}}</span></a>
-        <a href="stats.php" {{if eq .path "stats"}}aria-current="page"{{end}} title="{{tr .lang "stats"}}" aria-label="{{tr .lang "stats"}}"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>{{tr .lang "stats"}}</span></a>
-        <a href="settings.php" {{if eq .path "settings"}}aria-current="page"{{end}} title="{{tr .lang "settings"}}" aria-label="{{tr .lang "settings"}}"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>{{tr .lang "settings"}}</span></a>
-        <a href="agent.php" {{if eq .path "agent"}}aria-current="page"{{end}} title="{{tr .lang "agent.title"}}" aria-label="{{tr .lang "agent.title"}}"><i class="fa-solid fa-plug" aria-hidden="true"></i><span>MCP</span></a>
+        <a href="." {% if (root.path == "index") %}aria-current="page"{% endif %} title="{{ tr(root.lang, "dashboard") }}" aria-label="{{ tr(root.lang, "dashboard") }}"><i class="fa-solid fa-house" aria-hidden="true"></i><span>{{ tr(root.lang, "dashboard") }}</span></a>
+        <a href="subscriptions.php" {% if (root.path == "subscriptions") %}aria-current="page"{% endif %} title="{{ tr(root.lang, "subscriptions") }}" aria-label="{{ tr(root.lang, "subscriptions") }}"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>{{ tr(root.lang, "subscriptions") }}</span></a>
+        <a href="calendar.php" {% if (root.path == "calendar") %}aria-current="page"{% endif %} title="{{ tr(root.lang, "calendar") }}" aria-label="{{ tr(root.lang, "calendar") }}"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>{{ tr(root.lang, "calendar") }}</span></a>
+        <a href="stats.php" {% if (root.path == "stats") %}aria-current="page"{% endif %} title="{{ tr(root.lang, "stats") }}" aria-label="{{ tr(root.lang, "stats") }}"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>{{ tr(root.lang, "stats") }}</span></a>
+        <a href="settings.php" {% if (root.path == "settings") %}aria-current="page"{% endif %} title="{{ tr(root.lang, "settings") }}" aria-label="{{ tr(root.lang, "settings") }}"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>{{ tr(root.lang, "settings") }}</span></a>
+        <a href="agent.php" {% if (root.path == "agent") %}aria-current="page"{% endif %} title="{{ tr(root.lang, "agent.title") }}" aria-label="{{ tr(root.lang, "agent.title") }}"><i class="fa-solid fa-plug" aria-hidden="true"></i><span>MCP</span></a>
       </nav>
-      <nav aria-label="{{tr .lang "profile"}}">
+      <nav aria-label="{{ tr(root.lang, "profile") }}">
         <div class="dropdown">
           <button class="dropbtn" onClick="toggleDropdown()">
-            <img src="{{.user.avatar}}" alt="me" id="avatar">
-            <span id="user" class="mobileNavigationHideOnMobile">{{.user.username}}</span>
+            <img src="{{ root.user.avatar|safe_url }}" alt="me" id="avatar">
+            <span id="user" class="mobileNavigationHideOnMobile">{{ root.user.username }}</span>
           </button>
           <div class="dropdown-content">
             <a href="." class="mobileNavigationHideOnMobile">
-              {{icon "mobile-menu/home"}}
-              {{tr $.lang "dashboard"}}</a>
+              {{ icon("mobile-menu/home") }}
+              {{ tr(root.lang, "dashboard") }}</a>
             <a href="subscriptions.php" class="mobileNavigationHideOnMobile">
-              {{icon "mobile-menu/subscriptions"}}
-              {{tr $.lang "subscriptions"}}</a>
+              {{ icon("mobile-menu/subscriptions") }}
+              {{ tr(root.lang, "subscriptions") }}</a>
             <a href="calendar.php" class="mobileNavigationHideOnMobile">
-                {{icon "mobile-menu/calendar"}}
-                {{tr $.lang "calendar"}}</a>
+                {{ icon("mobile-menu/calendar") }}
+                {{ tr(root.lang, "calendar") }}</a>
             <a href="stats.php" class="mobileNavigationHideOnMobile">
-              {{icon "mobile-menu/statistics"}}
-              {{tr $.lang "stats"}}</a>
+              {{ icon("mobile-menu/statistics") }}
+              {{ tr(root.lang, "stats") }}</a>
             <a href="settings.php" class="mobileNavigationHideOnMobile">
-              {{icon "mobile-menu/settings"}}
-              {{tr $.lang "settings"}}</a>
-            <a href="agent.php">{{icon "mobile-menu/settings"}}{{tr .lang "agent.title"}}</a>
+              {{ icon("mobile-menu/settings") }}
+              {{ tr(root.lang, "settings") }}</a>
+            <a href="agent.php">{{ icon("mobile-menu/settings") }}{{ tr(root.lang, "agent.title") }}</a>
             <a href="profile.php">
-              {{icon "mobile-menu/profile"}}
-              {{tr $.lang "profile"}}</a>
-            {{if .admin}}
+              {{ icon("mobile-menu/profile") }}
+              {{ tr(root.lang, "profile") }}</a>
+            {% if root.admin %}
               <a href="admin.php">
-                {{icon "mobile-menu/admin"}}
-                {{tr $.lang "admin"}}
+                {{ icon("mobile-menu/admin") }}
+                {{ tr(root.lang, "admin") }}
               </a>
-            {{end}}
+            {% endif %}
             <a href="about.php">
-              {{icon "mobile-menu/about"}}
-              {{tr $.lang "about"}}
+              {{ icon("mobile-menu/about") }}
+              {{ tr(root.lang, "about") }}
             </a>
 
               <a href="logout.php">
-                {{icon "mobile-menu/logout"}}
-                {{tr $.lang "logout"}}</a>
+                {{ icon("mobile-menu/logout") }}
+                {{ tr(root.lang, "logout") }}</a>
 
           </div>
         </div>
       </nav>
     </div>
   </header>
-{{if .mobile}}
+{% if root.mobile %}
 <nav class="mobile-nav">
-        <a href="." class="nav-link {{if eq $.path "index"}}active{{end}}" title="{{tr $.lang "dashboard"}}">
-          {{icon "mobile-menu/home"}}
-          {{tr $.lang "dashboard"}}
+        <a href="." class="nav-link {% if (root.path == "index") %}active{% endif %}" title="{{ tr(root.lang, "dashboard") }}">
+          {{ icon("mobile-menu/home") }}
+          {{ tr(root.lang, "dashboard") }}
         </a>
-        <a href="subscriptions.php" class="nav-link {{if eq $.path "subscriptions"}}active{{end}}" title="{{tr $.lang "subscriptions"}}">
-          {{icon "mobile-menu/subscriptions"}}
-          {{tr $.lang "subscriptions"}}
+        <a href="subscriptions.php" class="nav-link {% if (root.path == "subscriptions") %}active{% endif %}" title="{{ tr(root.lang, "subscriptions") }}">
+          {{ icon("mobile-menu/subscriptions") }}
+          {{ tr(root.lang, "subscriptions") }}
         </a>
-        <a href="calendar.php" class="nav-link {{if eq $.path "calendar"}}active{{end}}" title="{{tr $.lang "calendar"}}">
-          {{icon "mobile-menu/calendar"}}
-          {{tr $.lang "calendar"}}
+        <a href="calendar.php" class="nav-link {% if (root.path == "calendar") %}active{% endif %}" title="{{ tr(root.lang, "calendar") }}">
+          {{ icon("mobile-menu/calendar") }}
+          {{ tr(root.lang, "calendar") }}
         </a>
-        <a href="stats.php" class="nav-link {{if eq $.path "stats"}}active{{end}}" title="{{tr $.lang "stats"}}">
-          {{icon "mobile-menu/statistics"}}
-          {{tr $.lang "stats"}}
+        <a href="stats.php" class="nav-link {% if (root.path == "stats") %}active{% endif %}" title="{{ tr(root.lang, "stats") }}">
+          {{ icon("mobile-menu/statistics") }}
+          {{ tr(root.lang, "stats") }}
         </a>
-        <a href="settings.php" class="nav-link {{if eq $.path "settings"}}active{{end}}" title="{{tr $.lang "settings"}}">
-          {{icon "mobile-menu/settings"}}
-          {{tr $.lang "settings"}}
+        <a href="settings.php" class="nav-link {% if (root.path == "settings") %}active{% endif %}" title="{{ tr(root.lang, "settings") }}">
+          {{ icon("mobile-menu/settings") }}
+          {{ tr(root.lang, "settings") }}
         </a>
     </nav>
-{{end}}
+{% endif %}
