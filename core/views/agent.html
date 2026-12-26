@@ -1,0 +1,68 @@
+<link rel="stylesheet" href="styles/agent.css?v={{$.v}}">
+<section class="contain settings agent-settings" data-agent-settings>
+    <h1>{{$.labels.title}}</h1>
+    {{if .privacy}}<p>{{tr .lang "screenshot_privacy_mode_blocked"}}</p></section>
+    {{else}}
+    <p class="agent-intro">{{$.labels.intro}}</p>
+    <section class="account-section agent-connection">
+        <div class="agent-endpoint-grid">
+            <div class="agent-endpoint">
+                <strong>{{$.labels.endpoint}}</strong>
+                <code data-agent-mcp>/api/agent/mcp.php</code>
+                <button type="button" class="secondary-button" data-copy-url="mcp" aria-label="{{$.labels.copy_url}} · MCP"><i class="fa-regular fa-copy" aria-hidden="true"></i> {{$.labels.copy_url}}</button>
+            </div>
+            <div class="agent-endpoint">
+                <strong>{{$.labels.http}}</strong>
+                <code data-agent-http>/api/agent/v1/index.php</code>
+                <button type="button" class="secondary-button" data-copy-url="http" aria-label="{{$.labels.copy_url}} · HTTP"><i class="fa-regular fa-copy" aria-hidden="true"></i> {{$.labels.copy_url}}</button>
+            </div>
+        </div>
+        <p data-copy-status role="status" aria-live="polite"></p>
+        <details class="agent-connection-guide"><summary>{{$.labels.connection_guide}}</summary>
+          <p>{{$.labels.client}}</p><p>{{$.labels.hint}}</p>
+          <a href="https://github.com/KanameMadoka520/Wallos-Remastered/blob/main/docs/agent-api.md" target="_blank" rel="noopener noreferrer">{{$.labels.readme}}</a>
+        </details>
+    </section>
+    <section class="account-section">
+        <h2>{{$.labels.create}}</h2>
+        <form data-agent-create autocomplete="off">
+            <div class="agent-key-fields">
+            <label>{{$.labels.name}}<input type="text" name="name" required maxlength="100" autocomplete="off"></label>
+            <label>{{$.labels.days}}<input name="days" type="number" min="1" max="365" value="30" required></label>
+            </div>
+            <fieldset aria-describedby="agent-scope-help"><legend>{{$.labels.scope}}</legend>
+                <p id="agent-scope-help">{{$.labels.scope_help}}</p>
+                <div class="agent-presets" role="group" aria-label="{{$.labels.presets}}">
+                    {{range $preset := opts "read" "write" "all"}}
+                    <button type="button" class="button thin secondary-button" data-agent-preset="{{$preset}}" aria-pressed="false">{{index $.labels (print "preset_" $preset)}}</button>
+                    {{end}}
+                </div>
+                {{range $resource := opts "subscriptions" "payments" "references" "budgets"}}
+                <div class="agent-scope"><strong>{{index $.labels $resource}}</strong>
+                    {{range $verb := opts "read" "write" "delete"}}
+                    {{if not (and (eq $resource "budgets") (eq $verb "delete"))}}<label><input type="checkbox" name="scopes[]" value="{{$resource}}:{{$verb}}" {{if eq $verb "read"}}checked{{end}}>{{index $.labels $verb}}</label>{{end}}
+                    {{end}}
+                </div>
+                {{end}}
+                <label><input type="checkbox" name="scopes[]" value="audit:read">{{$.labels.audit_read}}</label>
+                <p data-agent-scope-summary role="status" aria-live="polite"></p>
+                <p data-agent-implied hidden></p>
+                <div data-agent-preview></div>
+            </fieldset>
+            <button type="submit" class="button">{{$.labels.create}}</button>
+        </form>
+        <div data-agent-secret-panel hidden>
+            <p>{{$.labels.once}}</p>
+            <input type="text" data-agent-secret readonly aria-label="Agent key" autocomplete="off" spellcheck="false">
+            <button type="button" class="button thin" data-agent-copy>{{$.labels.copy}}</button>
+            <button type="button" class="button thin" data-agent-hide>{{$.labels.hide}}</button>
+        </div>
+        <p data-agent-feedback role="status" aria-live="polite"></p>
+    </section>
+    <section class="account-section"><h2>{{$.labels.keys}}</h2><p>{{$.labels.replace_help}}</p><div data-agent-keys>{{$.labels.loading}}</div></section>
+    <section class="account-section"><h2>{{$.labels.audit}}</h2><div data-agent-audit>{{$.labels.loading}}</div></section>
+</section>
+<script type="application/json" id="agent-tool-info">{{.tools}}</script>
+<script type="application/json" id="agent-labels">{{.labels}}</script>
+<script defer src="scripts/agent.js?v={{$.v}}"></script>
+{{end}}

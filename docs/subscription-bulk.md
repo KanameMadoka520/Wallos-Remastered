@@ -42,4 +42,13 @@
 
 如果正式执行响应丢失，页面冻结原操作并显示“重试原请求”，保留原 ID 和参数。明确的版本、权限或参数拒绝会退出预览，要求重新检查。查看预览本身不锁定对象。
 
-验证入口：`tests/subscription_bulk_test.php` 使用内存数据库；`tests/e2e/subscription_bulk_smoke.mjs` 只针对一次性隔离 fixture，覆盖真实勾选、预演、冲突回滚、断网后原请求重试、分类替换、窄屏、搜索清空和回收站。
+## 回归
+
+`core/agent_test.go` 覆盖 MCP 和事务。除了上面的统一修改与回收站操作，Agent 还可分别使用 `wallos_subscriptions_bulk_create` 和 `wallos_subscriptions_bulk_patch` 创建或逐项修改。参数、权限与上限以[工具清单](tool-catalog.md)和 [catalog.json](../core/catalog.json) 为准。
+
+```bash
+( cd core && go test -run TestAllAgentTools ./... )
+python3 tests/run.py subscription_bulk_smoke subscription_bulk_privacy_smoke card_pages_smoke
+```
+
+浏览器回归验证勾选、预览、冲突回滚、原请求重试、替换分类、隐私模式、搜索、翻页与回收站。仅使用隔离实例。

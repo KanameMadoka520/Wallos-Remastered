@@ -1,0 +1,375 @@
+{
+    "format": "wallos-user-data",
+    "version": 1,
+    "main_currency": 9010,
+    "budget": {
+        "monthly": 0,
+        "period": 0,
+        "period_type": "monthly",
+        "period_anchor_date": "2026-12-26",
+        "period_second_day": 16,
+        "use_custom_period": false
+    },
+    "currencies": [
+        {
+            "id": 9010,
+            "name": "Euro",
+            "symbol": "\u20ac",
+            "code": "EUR",
+            "rate": 1
+        },
+        {
+            "id": 9011,
+            "name": "US Dollar",
+            "symbol": "$",
+            "code": "USD",
+            "rate": 1.1
+        }
+    ],
+    "categories": [
+        {
+            "id": 500,
+            "name": "Fun & Games"
+        },
+        {
+            "id": 1,
+            "name": "No category"
+        },
+        {
+            "id": 2,
+            "name": "Entertainment"
+        },
+        {
+            "id": 3,
+            "name": "Music"
+        },
+        {
+            "id": 4,
+            "name": "Utilities"
+        },
+        {
+            "id": 5,
+            "name": "Food & Beverages"
+        },
+        {
+            "id": 6,
+            "name": "Health & Wellbeing"
+        },
+        {
+            "id": 7,
+            "name": "Productivity"
+        },
+        {
+            "id": 8,
+            "name": "Banking"
+        },
+        {
+            "id": 9,
+            "name": "Transport"
+        },
+        {
+            "id": 10,
+            "name": "Education"
+        },
+        {
+            "id": 11,
+            "name": "Insurance"
+        },
+        {
+            "id": 12,
+            "name": "Gaming"
+        },
+        {
+            "id": 13,
+            "name": "News & Magazines"
+        },
+        {
+            "id": 14,
+            "name": "Software"
+        },
+        {
+            "id": 15,
+            "name": "Technology"
+        },
+        {
+            "id": 16,
+            "name": "Cloud Services"
+        },
+        {
+            "id": 17,
+            "name": "Charity & Donations"
+        }
+    ],
+    "payment_methods": [
+        {
+            "id": 500,
+            "name": "Card",
+            "enabled": true,
+            "icon": "images/uploads/icons/creditcard.png"
+        },
+        {
+            "id": 1,
+            "name": "PayPal",
+            "enabled": true,
+            "icon": "images/uploads/icons/paypal.png"
+        },
+        {
+            "id": 2,
+            "name": "Credit Card",
+            "enabled": true,
+            "icon": "images/uploads/icons/creditcard.png"
+        },
+        {
+            "id": 3,
+            "name": "Bank Transfer",
+            "enabled": true,
+            "icon": "images/uploads/icons/banktransfer.png"
+        },
+        {
+            "id": 4,
+            "name": "Direct Debit",
+            "enabled": true,
+            "icon": "images/uploads/icons/directdebit.png"
+        },
+        {
+            "id": 5,
+            "name": "Money",
+            "enabled": true,
+            "icon": "images/uploads/icons/money.png"
+        },
+        {
+            "id": 6,
+            "name": "Google Pay",
+            "enabled": true,
+            "icon": "images/uploads/icons/googlepay.png"
+        },
+        {
+            "id": 7,
+            "name": "Samsung Pay",
+            "enabled": true,
+            "icon": "images/uploads/icons/samsungpay.png"
+        },
+        {
+            "id": 8,
+            "name": "Apple Pay",
+            "enabled": true,
+            "icon": "images/uploads/icons/applepay.png"
+        },
+        {
+            "id": 9,
+            "name": "Crypto",
+            "enabled": true,
+            "icon": "images/uploads/icons/crypto.png"
+        },
+        {
+            "id": 10,
+            "name": "Klarna",
+            "enabled": true,
+            "icon": "images/uploads/icons/klarna.png"
+        },
+        {
+            "id": 11,
+            "name": "Amazon Pay",
+            "enabled": true,
+            "icon": "images/uploads/icons/amazonpay.png"
+        },
+        {
+            "id": 12,
+            "name": "SEPA",
+            "enabled": true,
+            "icon": "images/uploads/icons/sepa.png"
+        },
+        {
+            "id": 13,
+            "name": "Skrill",
+            "enabled": true,
+            "icon": "images/uploads/icons/skrill.png"
+        },
+        {
+            "id": 14,
+            "name": "Sofort",
+            "enabled": true,
+            "icon": "images/uploads/icons/sofort.png"
+        },
+        {
+            "id": 15,
+            "name": "Stripe",
+            "enabled": true,
+            "icon": "images/uploads/icons/stripe.png"
+        },
+        {
+            "id": 16,
+            "name": "Affirm",
+            "enabled": true,
+            "icon": "images/uploads/icons/affirm.png"
+        },
+        {
+            "id": 17,
+            "name": "AliPay",
+            "enabled": true,
+            "icon": "images/uploads/icons/alipay.png"
+        },
+        {
+            "id": 18,
+            "name": "Elo",
+            "enabled": true,
+            "icon": "images/uploads/icons/elo.png"
+        },
+        {
+            "id": 19,
+            "name": "Facebook Pay",
+            "enabled": true,
+            "icon": "images/uploads/icons/facebookpay.png"
+        },
+        {
+            "id": 20,
+            "name": "GiroPay",
+            "enabled": true,
+            "icon": "images/uploads/icons/giropay.png"
+        },
+        {
+            "id": 21,
+            "name": "iDeal",
+            "enabled": true,
+            "icon": "images/uploads/icons/ideal.png"
+        },
+        {
+            "id": 22,
+            "name": "Union Pay",
+            "enabled": true,
+            "icon": "images/uploads/icons/unionpay.png"
+        },
+        {
+            "id": 23,
+            "name": "Interac",
+            "enabled": true,
+            "icon": "images/uploads/icons/interac.png"
+        },
+        {
+            "id": 24,
+            "name": "WeChat",
+            "enabled": true,
+            "icon": "images/uploads/icons/wechat.png"
+        },
+        {
+            "id": 25,
+            "name": "Paysafe",
+            "enabled": true,
+            "icon": "images/uploads/icons/paysafe.png"
+        },
+        {
+            "id": 26,
+            "name": "Poli",
+            "enabled": true,
+            "icon": "images/uploads/icons/poli.png"
+        },
+        {
+            "id": 27,
+            "name": "Qiwi",
+            "enabled": true,
+            "icon": "images/uploads/icons/qiwi.png"
+        },
+        {
+            "id": 28,
+            "name": "ShopPay",
+            "enabled": true,
+            "icon": "images/uploads/icons/shoppay.png"
+        },
+        {
+            "id": 29,
+            "name": "Venmo",
+            "enabled": true,
+            "icon": "images/uploads/icons/venmo.png"
+        },
+        {
+            "id": 30,
+            "name": "VeriFone",
+            "enabled": true,
+            "icon": "images/uploads/icons/verifone.png"
+        },
+        {
+            "id": 31,
+            "name": "WebMoney",
+            "enabled": true,
+            "icon": "images/uploads/icons/webmoney.png"
+        }
+    ],
+    "household": [
+        {
+            "id": 500,
+            "name": "Ana",
+            "email": "ana@example.com"
+        }
+    ],
+    "folders": [
+        {
+            "id": 500,
+            "name": "Media",
+            "color": "#112233"
+        }
+    ],
+    "subscriptions": [
+        {
+            "id": 500,
+            "name": "Netflix \"HD\"",
+            "price": 12.5,
+            "currency_id": 9011,
+            "cycle": 3,
+            "frequency": 1,
+            "next_payment": "2027-02-28",
+            "anchor_date": "2027-01-31",
+            "start_date": "2027-01-31",
+            "cancellation_date": null,
+            "paid_at": null,
+            "auto_renew": true,
+            "inactive": false,
+            "notify": true,
+            "notify_days_before": 0,
+            "notes": "**bold** <x>",
+            "url": "https://example.com/?a=1&b=2",
+            "payment_method_id": 500,
+            "folder_id": 500,
+            "category_ids": [
+                500
+            ],
+            "payer_ids": [
+                500
+            ],
+            "replacement_subscription_id": null,
+            "logo": "netflix.png",
+            "logo_variant": null,
+            "logo_text_color": null
+        },
+        {
+            "id": 501,
+            "name": "Old",
+            "price": 5,
+            "currency_id": 9011,
+            "cycle": 3,
+            "frequency": 1,
+            "next_payment": "2027-03-01",
+            "anchor_date": null,
+            "start_date": null,
+            "cancellation_date": null,
+            "paid_at": null,
+            "auto_renew": true,
+            "inactive": true,
+            "notify": false,
+            "notify_days_before": 0,
+            "notes": "",
+            "url": "",
+            "payment_method_id": null,
+            "folder_id": null,
+            "category_ids": [],
+            "payer_ids": [],
+            "replacement_subscription_id": 500,
+            "logo": null,
+            "logo_variant": null,
+            "logo_text_color": null
+        }
+    ],
+    "cost_history": [],
+    "images": {
+        "netflix.png": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWNgIB0AAAA0AAEjQ4N1AAAAAElFTkSuQmCC"
+    }
+}

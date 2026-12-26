@@ -1,0 +1,1367 @@
+<link rel="stylesheet" href="styles/ai-category-translation.css?v={{$.v}}">
+<link rel="stylesheet" href="styles/webpush-settings.css?v={{$.v}}">
+<link rel="stylesheet" href="styles/logo-catalog-search.css?v={{$.v}}">
+<script defer src="scripts/libs/sortable.min.js?v={{$.v}}"></script>
+<style>
+    .settings .notification-reset:not([hidden]) {display:flex;align-items:center;gap:6px;min-width:max-content;font-size:.85em;}
+    .settings .notification-reset[hidden],.settings [hidden].form-group,#second-day-field[hidden],#removeFixerKey[hidden],#settings-logos [hidden] {display:none!important;}
+    .settings button[id^="reset-"] { max-width: 100%; height: auto; min-height: 36px; white-space: normal; overflow-wrap: anywhere; }
+    .logo-preview:after {
+        content: '{{tr $.lang "upload_logo"}}';
+    }
+</style>
+<section class="contain settings has-page-nav">
+    <div class="page-layout">
+        {{template "sections.html" .}}
+        <div class="page-content">
+    <section class="account-section">
+        <h2><a href="agent.php">{{tr .lang "agent.title"}}</a></h2>
+        <p>{{tr .lang "agent.intro"}}</p>
+    </section>
+
+    <section class="account-section" id="settings-budget" data-page-section>
+        <header>
+            <h2>{{tr $.lang "budget"}}</h2>
+        </header>
+        <div class="account-budget">
+            <div class="account-budget-grid">
+                <div class="account-budget-field">
+                    <label for="budget">{{tr $.lang "monthly_budget"}}</label>
+                    <div class="form-group-inline">
+                        <label for="budget">{{.symbol}}</label>
+                        <input type="number" id="budget" name="budget" autocomplete="off"
+                            value="{{.budget.budget}}" placeholder="{{tr $.lang "monthly_budget"}}"
+                            min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="account-budget-field">
+                    <label for="yearly_budget">{{tr $.lang "yearly_budget"}}</label>
+                    <div class="form-group-inline">
+                        <label for="yearly_budget">{{.symbol}}</label>
+                        <input type="number" id="yearly_budget" name="yearly_budget" autocomplete="off"
+                            value="{{.budget.yearly_budget}}"
+                            placeholder="{{tr $.lang "yearly_budget"}}" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="account-budget-field">
+                    <label for="period_budget">{{tr $.lang "period_budget"}}</label>
+                    <div class="form-group-inline">
+                        <label for="period_budget">{{.symbol}}</label>
+                        <input type="number" id="period_budget" name="period_budget" autocomplete="off"
+                            value="{{.budget.period_budget}}" placeholder="{{tr $.lang "period_budget"}}"
+                            min="0" step="0.01">
+                    </div>
+                </div>
+            </div>
+            <div class="account-budget-grid period-budget-options">
+                <div class="account-budget-field">
+                    <label for="budget_period_type">{{tr $.lang "budget_period"}}</label>
+                    <select id="budget_period_type" name="budget_period_type">
+                        <option value="weekly" {{if same .budget.budget_period_type "weekly"}}selected{{end}}>{{tr $.lang "budget_period_weekly"}}</option>
+                        <option value="fortnightly" {{if same .budget.budget_period_type "fortnightly"}}selected{{end}}>{{tr $.lang "fortnightly"}}</option>
+                        <option value="semimonthly" {{if same .budget.budget_period_type "semimonthly"}}selected{{end}}>{{tr .lang "semimonthly"}}</option>
+                        <option value="monthly" {{if same .budget.budget_period_type "monthly"}}selected{{end}}>{{tr $.lang "monthly"}}</option>
+                    </select>
+                </div>
+                <div class="account-budget-field">
+                    <label for="budget_period_anchor_date">{{tr $.lang "budget_anchor_date"}}</label>
+                    <input type="date" id="budget_period_anchor_date" name="budget_period_anchor_date"
+                        value="{{.budget.budget_period_anchor_date}}">
+                </div>
+                <div class="account-budget-field" id="second-day-field" {{if not (same .budget.budget_period_type "semimonthly")}}hidden{{end}}>
+                    <label for="budget_period_second_day">{{tr .lang "budget_second_payday"}}</label>
+                    <input type="number" min="1" max="31" step="1" id="budget_period_second_day" value="{{.budget.budget_period_second_day}}">
+                </div>
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="use_custom_period" {{if .budget.use_custom_period}}checked{{end}}>
+                <label for="use_custom_period">{{tr .lang "use_custom_period"}}</label>
+            </div>
+            <div class="buttons">
+                <input type="submit" value="{{tr $.lang "save"}}" id="saveBudget" onClick="saveBudget()" />
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "budget_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "yearly_budget_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "period_budget_info"}}
+                </p>
+            </div>
+        </div>
+    </section>
+
+
+
+    <section class="account-section" id="settings-household" data-page-section>
+        <header>
+            <h2>{{tr $.lang "household"}}</h2>
+        </header>
+        <div class="account-members">
+            <div id="householdMembers">
+                {{range $idx,$m := .members}}
+                    <div class="form-group-inline" data-memberid="{{.id}}">
+                        <input type="text" name="member" autocomplete="off" value="{{.name}}"
+                            placeholder="{{tr $.lang "member"}}">
+                        {{if $idx}}
+                            <input type="text" name="email" autocomplete="off" value="{{.email}}"
+                                placeholder="{{tr $.lang "email"}}">
+                            {{end}}
+                        <button class="image-button medium" onClick="editMember({{.id}})" name="save"
+                            title="{{tr $.lang "save_member"}}">
+                            {{icon "save"}}
+                        </button>
+                        {{if $idx}}
+                            <button class="image-button medium" onClick="removeMember({{.id}})"
+                                title="{{tr $.lang "delete_member"}}">
+                                {{icon "delete"}}
+                            </button>
+                            {{else}}
+                            <button class="image-button medium disabled" title="{{tr $.lang "cant_delete_member"}}">
+                                {{icon "delete"}}
+                            </button>
+                            {{end}}
+                    </div>
+                    {{end}}
+            </div>
+            <div class="buttons">
+                <input type="submit" value="{{tr $.lang "add"}}" id="addMember" onClick="addMemberButton()"
+                    class="thin mobile-grow" />
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "household_info"}}
+                </p>
+                <p>
+            </div>
+        </div>
+    </section>
+
+
+
+    <section class="account-section" id="settings-notifications" data-page-section>
+        <header>
+            <h2>{{tr $.lang "notifications"}}</h2>
+        </header>
+        <div class="account-notifications">
+            <section>
+                <label for="days">{{tr $.lang "notify_me"}}:</label>
+                <div class="form-group-inline">
+                    <select name="days" id="days">
+                        <option value="0" {{if same .notifications.days 0}}selected{{end}}>
+                            {{tr $.lang "on_due_date"}}
+                        </option>
+                        <option value="1" {{if same .notifications.days 1}}selected{{end}}>
+                            1 {{tr $.lang "day_before"}}
+                        </option>
+                        {{range .days}}
+                            <option value="{{.}}" {{if same $.notifications.days .}}selected{{end}}>
+                                {{.}}     {{tr $.lang "days_before"}}
+                            </option>
+                            {{end}}
+                    </select>
+                    <input type="submit" class="thin" value="{{tr $.lang "save"}}" id="saveNotifications"
+                        onClick="saveNotifications()" />
+                </div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="period_summary_at_period_start" name="period_summary_at_period_start"
+                        {{if truth .notifications.period_summary_at_period_start}}checked{{end}}>
+                    <label for="period_summary_at_period_start">
+                        {{tr $.lang "send_period_summary_at_period_start"}}
+                    </label>
+                </div>
+            </section>
+            <section class="account-notifications-section" id="webpush-settings">
+    <header class="account-notification-section-header" onclick="openNotificationsSettings('webpush')">
+        <h3><i class="fa-solid fa-bell"></i> Web Push</h3>
+    </header>
+    <div class="account-notification-section-settings" data-type="webpush">
+        <p>{{tr $.lang "webpush_intro"}}</p>
+        <p id="webpush-status" role="status" aria-live="polite"></p>
+        <div class="form-group-inline">
+            <input type="checkbox" id="webpush-enabled">
+            <label for="webpush-enabled">{{tr $.lang "enabled"}}</label>
+        </div>
+        <div class="form-group-inline">
+            <input type="checkbox" id="webpush-details">
+            <label for="webpush-details">{{tr $.lang "webpush_show_details"}}</label>
+        </div>
+        <p>{{tr $.lang "webpush_privacy"}}</p>
+        <div class="webpush-device-controls">
+            <label class="webpush-device-field" for="webpush-device-name">
+                <span>{{tr $.lang "webpush_device_name"}}</span>
+                <input id="webpush-device-name" type="text" maxlength="80" placeholder="{{tr $.lang "webpush_device_name"}}" aria-label="{{tr $.lang "webpush_device_name"}}">
+            </label>
+            <button type="button" class="button thin" id="webpush-subscribe">{{tr $.lang "webpush_enable_device"}}</button>
+            <button type="button" class="secondary-button thin" id="webpush-save">{{tr $.lang "save"}}</button>
+        </div>
+        <ul id="webpush-devices"></ul>
+    </div>
+</section>
+
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('email')">
+                    <h3>
+                        <i class="fa-solid fa-envelope"></i>
+                        {{tr $.lang "email"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="email">
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="emailenabled" name="emailenabled" {{if truth .notice.email.enabled}}checked{{end}}>
+                        <label for="emailenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="smtpaddress" id="smtpaddress" autocomplete="off"
+                            placeholder="{{tr $.lang "smtp_address"}}"
+                            value="{{.notice.email.smtp_address}}" />
+                        <input type="text" name="smtpport" id="smtpport" autocomplete="off"
+                            placeholder="{{tr $.lang "port"}}" class="one-third"
+                            value="{{.notice.email.smtp_port}}" />
+                    </div>
+                    <div class="form-group-inline">
+                        <div>
+                            <input type="radio" name="encryption" id="encryptionnone" value="none"
+                                {{if same .notice.email.encryption "none"}}checked{{end}} />
+                            <label for="encryptionnone">{{tr $.lang "none"}}</label>
+                        </div>
+                        <div>
+                            <input type="radio" name="encryption" id="encryptiontls" value="tls"
+                                {{if same .notice.email.encryption "tls"}}checked{{end}} />
+                            <label for="encryptiontls">{{tr $.lang "tls"}}</label>
+                        </div>
+                        <div>
+                            <input type="radio" name="encryption" id="encryptionssl" value="ssl"
+                                {{if same .notice.email.encryption "ssl"}}checked{{end}} />
+                            <label for="encryptionssl">{{tr $.lang "ssl"}}</label>
+                        </div>
+
+
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="smtpusername" id="smtpusername" autocomplete="off"
+                            placeholder="{{tr $.lang "smtp_username"}}"
+                            value="{{.notice.email.smtp_username}}" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="smtppassword" id="smtppassword" autocomplete="off"
+                            data-secret-name="smtp_password" data-label="{{tr $.lang "smtp_password"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.email.has_smtp_password}}{{.savedHint}}{{else}}{{tr $.lang "smtp_password"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="fromemail" id="fromemail" autocomplete="off"
+                            placeholder="{{tr $.lang "from_email"}}"
+                            value="{{.notice.email.from_email}}" />
+                    </div>
+                    <label for="otheremails">{{tr $.lang "send_to_other_emails"}}</label>
+                    <div class="form-group-inline">
+                        <input type="text" name="otheremails" id="otheremails" autocomplete="off"
+                            placeholder="{{tr $.lang "other_emails_placeholder"}}"
+                            value="{{.notice.email.other_emails}}" />
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsEmail"
+                            onClick="testNotificationEmailButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsEmail" onClick="saveNotificationsEmailButton()" />
+                    </div>
+                    <div class="settings-notes">
+                        <p>
+                            <i class="fa-solid fa-circle-info"></i> {{tr $.lang "smtp_info"}}
+                        </p>
+                        <p>
+                    </div>
+                </div>
+            </section>
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('discord');">
+                    <h3>
+                        <i class="fa-brands fa-discord"></i>
+                        {{tr $.lang "discord"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="discord">
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="discordenabled" name="discordenabled"
+                            {{if truth .notice.discord.enabled}}checked{{end}}>
+                        <label for="discordenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="discordurl" id="discordurl" autocomplete="off"
+                            data-secret-name="webhook_url" data-label="{{tr $.lang "webhook_url"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.discord.has_webhook_url}}{{.savedHint}}{{else}}{{tr $.lang "webhook_url"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="discordbotusername" id="discordbotusername" autocomplete="off"
+                            placeholder="{{tr $.lang "discord_bot_username"}}"
+                            value="{{.notice.discord.bot_username}}" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="discordbotavatar" id="discordbotavatar" autocomplete="off"
+                            placeholder="{{tr $.lang "discord_bot_avatar_url"}}"
+                            value="{{.notice.discord.bot_avatar}}" />
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsDiscord"
+                            onClick="testNotificationsDiscordButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsDiscord" onClick="saveNotificationsDiscordButton()" />
+                    </div>
+                </div>
+            </section>
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('gotify');">
+                    <h3>
+                        <i class="fa-solid fa-envelopes-bulk"></i>
+                        {{tr $.lang "gotify"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="gotify">
+                    {{if .shared.gotify_server}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="gotifyenabled" name="gotifyenabled"
+                            {{if truth .notice.gotify.enabled}}checked{{end}}>
+                        <label for="gotifyenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="gotifyurl" id="gotifyurl" autocomplete="off"
+                            placeholder="{{tr $.lang "url"}}" value="{{.notice.gotify.url}}" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="gotifytoken" id="gotifytoken" autocomplete="off"
+                            data-secret-name="token" data-label="{{tr $.lang "token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.gotify.has_token}}{{.savedHint}}{{else}}{{tr $.lang "token"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="gotifyignoressl" name="gotifyignoressl"
+                            {{if truth .notice.gotify.ignore_ssl}}checked{{end}}>
+                        <label for="gotifyignoressl">{{tr $.lang "ignore_ssl_errors"}}</label>
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsGotify"
+                            onClick="testNotificationsGotifyButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsGotify" onClick="saveNotificationsGotifyButton()" />
+                    </div>
+                </div>
+            </section>
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('pushover');">
+                    <h3>
+                        <i class="fa-brands fa-pinterest-p"></i>
+                        {{tr $.lang "pushover"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="pushover">
+                    {{if .shared.pushover_token}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="pushoverenabled" name="pushoverenabled"
+                            {{if truth .notice.pushover.enabled}}checked{{end}}>
+                        <label for="pushoverenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="pushoveruserkey" id="pushoveruserkey" autocomplete="off"
+                            data-secret-name="user_key" data-label="{{tr $.lang "pushover_user_key"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.pushover.has_user_key}}{{.savedHint}}{{else}}{{tr $.lang "pushover_user_key"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="pushovertoken" id="pushovertoken" autocomplete="off"
+                            data-secret-name="token" data-label="{{tr $.lang "token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.pushover.has_token}}{{.savedHint}}{{else}}{{tr $.lang "token"}}{{end}}"
+                            value="" />
+                    </div>
+
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsPushover"
+                            onClick="testNotificationsPushoverButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsPushover" onClick="saveNotificationsPushoverButton()" />
+                    </div>
+                </div>
+            </section>
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('telegram');">
+                    <h3>
+                        <i class="fa-solid fa-paper-plane"></i>
+                        {{tr $.lang "telegram"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="telegram">
+                    {{if .shared.telegram_bot_token}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="telegramenabled" name="telegramenabled"
+                            {{if truth .notice.telegram.enabled}}checked{{end}}>
+                        <label for="telegramenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="telegrambottoken" id="telegrambottoken" autocomplete="off"
+                            data-secret-name="bot_token" data-label="{{tr $.lang "telegram_bot_token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.telegram.has_bot_token}}{{.savedHint}}{{else}}{{tr $.lang "telegram_bot_token"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="telegramchatid" id="telegramchatid" autocomplete="off"
+                            placeholder="{{tr $.lang "telegram_chat_id"}}"
+                            value="{{.notice.telegram.chat_id}}" />
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsTelegram"
+                            onClick="testNotificationsTelegramButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsTelegram" onClick="saveNotificationsTelegramButton()" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('pushplus');">
+                    <h3>
+                        <i class="fa-solid fa-bell"></i>
+                        {{tr $.lang "pushplus"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="pushplus">
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="pushplusenabled" name="pushplusenabled"
+                            {{if truth .notice.pushplus.enabled}}checked{{end}}>
+                        <label for="pushplusenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="pushplustoken" id="pushplustoken" autocomplete="off"
+                            data-secret-name="token" data-label="{{tr $.lang "pushplus_token"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.pushplus.has_token}}{{.savedHint}}{{else}}{{tr $.lang "pushplus_token"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsPushPlus"
+                            onClick="testNotificationsPushPlusButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsPushPlus" onClick="saveNotificationsPushPlusButton()" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('mattermost');">
+                    <h3>
+                        <i class="fa-solid fa-gauge-simple-high"></i>
+                        {{tr $.lang "mattermost"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="mattermost">
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="mattermostenabled" name="mattermostenabled"
+                            {{if truth .notice.mattermost.enabled}}checked{{end}}>
+                        <label for="mattermostenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="mattermostwebhookurl" id="mattermostwebhookurl"
+                            data-secret-name="webhook_url" data-label="{{tr $.lang "mattermost_webhook_url"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.mattermost.has_webhook_url}}{{.savedHint}}{{else}}{{tr $.lang "mattermost_webhook_url"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="mattermostbotusername" id="mattermostbotusername"
+                            placeholder="{{tr $.lang "mattermost_bot_username"}}"
+                            value="{{.notice.mattermost.bot_username}}" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="mattermostboticonemoji" id="mattermostboticonemoji"
+                            placeholder="{{tr $.lang "mattermost_bot_icon_emoji"}}"
+                            value="{{.notice.mattermost.bot_icon_emoji}}" />
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsMattermost"
+                            onClick="testNotificationsMattermostButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsMattermost" onClick="saveNotificationsMattermostButton()" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('ntfy');">
+                    <h3>
+                        <i class="fa-solid fa-terminal"></i> Ntfy
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="ntfy">
+                    {{if .shared.ntfy_server}}<div class="settings-notes"><p>{{if .zh}}已配置实例共享服务，对应配置留空即可使用。{{else}}The administrator configured a shared service. Leave its field blank to use it.{{end}}</p></div>{{end}}
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="ntfyenabled" name="ntfyenabled" {{if truth .notice.ntfy.enabled}}checked{{end}}>
+                        <label for="ntfyenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="ntfyhost" id="ntfyhost" autocomplete="off"
+                            placeholder="{{tr $.lang "host"}}" value="{{.notice.ntfy.host}}" />
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="text" name="ntfytopic" id="ntfytopic" autocomplete="off"
+                            placeholder="{{tr $.lang "topic"}}" value="{{.notice.ntfy.topic}}" />
+                    </div>
+                    <div class="form-group-inline">
+                        <textarea class="thin" name="ntfyheaders" id="ntfyheaders"
+                            data-secret-name="headers" data-label="{{tr $.lang "custom_headers"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.ntfy.has_headers}}{{.savedHint}}{{else}}{{tr $.lang "custom_headers"}}{{end}}"></textarea>
+                    </div>
+                    <div class="form-grpup-inline">
+                        <input type="checkbox" id="ntfyignoressl" name="ntfyignoressl"
+                            {{if truth .notice.ntfy.ignore_ssl}}checked{{end}}>
+                        <label for="ntfyignoressl">{{tr $.lang "ignore_ssl_errors"}}</label>
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsNtfy"
+                            onClick="testNotificationsNtfyButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsNtfy" onClick="saveNotificationsNtfyButton()" />
+                    </div>
+            </section>
+
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('serverchan');">
+                    <h3>
+                        <i class="fa-solid fa-code"></i>
+                        {{tr $.lang "serverchan"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="serverchan">
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="serverchanenabled" name="serverchanenabled"
+                            {{if truth .notice.serverchan.enabled}}checked{{end}}>
+                        <label for="serverchanenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="serverchansendkey" id="serverchansendkey" autocomplete="off"
+                            data-secret-name="sendkey" data-label="{{tr $.lang "serverchan_sendkey"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.serverchan.has_sendkey}}{{.savedHint}}{{else}}{{tr $.lang "serverchan_sendkey"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsServerchan"
+                            onClick="testNotificationsServerchanButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsServerchan" onClick="saveNotificationsServerchanButton()" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="account-notifications-section">
+                <header class="account-notification-section-header" onclick="openNotificationsSettings('webhook');">
+                    <h3>
+                        <i class="fa-solid fa-bolt"></i>
+                        {{tr $.lang "webhook"}}
+                    </h3>
+                </header>
+                <div class="account-notification-section-settings" data-type="webhook">
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="webhookenabled" name="webhookenabled"
+                            {{if truth .notice.webhook.enabled}}checked{{end}}>
+                        <label for="webhookenabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+                    </div>
+                    <div>
+                        <label for="webhookrequestmethod"
+                            class="capitalize">{{tr $.lang "request_method"}}:</label>
+                        <div class="form-group-inline">
+                            <select name="webhookrequestmethod" id="webhookrequestmethod">
+                                <option value="GET" {{if same .notice.webhook.request_method "GET"}}selected{{end}}>GET</option>
+                                <option value="POST" {{if same .notice.webhook.request_method "POST"}}selected{{end}}>POST</option>
+                                <option value="PUT" {{if same .notice.webhook.request_method "PUT"}}selected{{end}}>PUT</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="password" name="webhookurl" id="webhookurl" autocomplete="off"
+                            data-secret-name="url" data-label="{{tr $.lang "webhook_url"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.webhook.has_url}}{{.savedHint}}{{else}}{{tr $.lang "webhook_url"}}{{end}}"
+                            value="" />
+                    </div>
+                    <div class="form-group-inline">
+                        <textarea class="thin" name="webhookcustomheaders" id="webhookcustomheaders"
+                            data-secret-name="headers" data-label="{{tr $.lang "custom_headers"}}" data-saved-hint="{{.savedHint}}" placeholder="{{if .notice.webhook.has_headers}}{{.savedHint}}{{else}}{{tr $.lang "custom_headers"}}{{end}}"></textarea>
+                    </div>
+                    <div class="form-group-inline">
+                        <textarea name="webhookpayload" id="webhookpayload"
+                            placeholder="{{tr $.lang "payment_notifications_payload"}}">{{.notice.webhook.payload}}</textarea>
+                    </div>
+                    <div class="form-group-inline">
+                        <textarea name="webhookcancelationpayload" id="webhookcancelationpayload"
+                            placeholder="{{tr $.lang "cancelation_notification_payload"}}">{{.notice.webhook.cancelation_payload}}</textarea>
+                    </div>
+                    <div class="form-group-inline">
+                        <input type="checkbox" id="webhookignoressl" name="webhookignoressl"
+                            {{if truth .notice.webhook.ignore_ssl}}checked{{end}}>
+                        <label for="webhookignoressl">{{tr $.lang "ignore_ssl_errors"}}</label>
+                    </div>
+                    <div class="buttons">
+                        <input type="button" class="secondary-button thin mobile-grow"
+                            value="{{tr $.lang "test"}}" id="testNotificationsWebhook"
+                            onClick="testNotificationsWebhookButton()" />
+                        <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                            id="saveNotificationsWebhook" onClick="saveNotificationsWebhookButton()" />
+                    </div>
+                    <div class="settings-notes">
+                        <p>
+                            <i class="fa-solid fa-circle-info"></i> {{tr $.lang "variables_available"}}:
+                            &#123;&#123;days_until&#125;&#125;, &#123;&#123;subscription_name&#125;&#125;, &#123;&#123;subscription_price&#125;&#125;, &#123;&#123;subscription_currency&#125;&#125;,
+                            &#123;&#123;subscription_category&#125;&#125;, &#123;&#123;subscription_date&#125;&#125;, &#123;&#123;subscription_payer&#125;&#125;,
+                            &#123;&#123;subscription_days_until_payment&#125;&#125;, &#123;&#123;subscription_notes&#125;&#125;, &#123;&#123;subscription_url&#125;&#125;
+                        </p>
+                        <p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </section>
+
+
+
+    <section class="account-section" id="settings-categories" data-page-section>
+        <header>
+            <h2>{{tr $.lang "categories"}}</h2>
+        </header>
+        <div class="account-categories">
+            {{if .privacy}}<p>{{tr $.lang "screenshot_privacy_mode_blocked"}}</p>{{end}}
+            <div id="categories" class="sortable-list">
+                {{if not .privacy}}{{range .categories}}{{if same .id 1}}{{continue}}{{end}}
+                        <div class="form-group-inline" data-categoryid="{{.id}}">
+                            <div class=" drag-icon"><i class="fa-solid fa-grip-vertical"></i></div>
+                            <input type="text" name="category" autocomplete="off" value="{{.name}}"
+                                placeholder="{{tr $.lang "category"}}">
+                            <button class="image-button medium" onClick="editCategory({{.id}})" name="save"
+                                title="{{tr $.lang "save_category"}}">
+                                {{icon "save"}}
+                            </button>
+                            {{if not .used}}
+                                <button class="image-button medium" onClick="removeCategory({{.id}})"
+                                    title="{{tr $.lang "delete_category"}}">
+                                    {{icon "delete"}}
+                                </button>
+                                {{else}}
+                                <button class="image-button medium disabled"
+                                    title="{{tr $.lang "cant_delete_category_in_use"}}">
+                                    {{icon "delete"}}
+                                </button>
+                                {{end}}
+                        </div>
+                        {{end}}{{end}}
+            </div>
+            <div class="buttons">
+                <input type="submit" value="{{tr $.lang "add"}}" id="addCategory"
+                    onClick="addCategoryButton()" class="thin mobile-grow" {{if .privacy}}disabled{{end}} />
+            </div>
+            <div class="ai-category-translation" id="ai-category-translation" data-privacy="{{if .privacy}}1{{else}}0{{end}}">
+                <h3>{{tr $.lang "ai_categories_title"}}</h3>
+                <p>{{tr $.lang "ai_categories_info"}}</p>
+                <p><a href="#settings-ai">{{tr $.lang "ai_categories_settings"}}</a></p>
+                <div class="buttons">
+                    <button type="button" class="button thin mobile-grow" id="ai-category-translate" {{if .privacy}}disabled{{end}}>{{tr $.lang "ai_categories_translate"}}</button>
+                </div>
+                <p id="ai-category-status" role="status" aria-live="polite"></p>
+                <div id="ai-category-preview" hidden>
+                    <p>{{tr $.lang "ai_categories_confirm_info"}}</p>
+                    <div class="ai-category-preview-scroll">
+                        <table>
+                            <thead><tr><th scope="col">{{tr $.lang "ai_categories_before"}}</th><th scope="col">{{tr $.lang "ai_categories_after"}}</th></tr></thead>
+                            <tbody id="ai-category-preview-rows"></tbody>
+                        </table>
+                    </div>
+                    <div class="buttons">
+                        <button type="button" class="warning-button thin mobile-grow" id="ai-category-apply" disabled>{{tr $.lang "ai_categories_apply"}}</button>
+                        <button type="button" class="secondary-button thin mobile-grow" id="ai-category-cancel">{{tr $.lang "cancel"}}</button>
+                    </div>
+                </div>
+            </div>
+            <div class="localized-reset-box">
+                <h3>{{tr $.lang "localized_defaults_reset_title"}}</h3>
+                <p>{{tr $.lang "localized_defaults_reset_categories_info"}}</p>
+                <p>{{tr $.lang "localized_defaults_reset_matching_info"}}</p>
+                <p>{{tr $.lang "localized_defaults_reset_warning"}}</p>
+                <div class="form-group-inline localized-reset-confirm">
+                    <input type="checkbox" id="reset-categories-confirm" {{if .privacy}}disabled{{end}} onchange="toggleLocalizedResetButton('categories')">
+                    <label for="reset-categories-confirm">{{tr $.lang "localized_defaults_reset_acknowledge"}}</label>
+                </div>
+                <div class="buttons">
+                    <button type="button" class="warning-button thin mobile-grow" id="reset-categories-button" onclick="resetLocalizedDefaults('categories')" disabled>{{tr $.lang "reset_categories_to_current_language"}}</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+
+    <section class="account-section" id="settings-currencies" data-page-section>
+        <header>
+            <h2>{{tr $.lang "currencies"}}</h2>
+        </header>
+        <div class="account-currencies">
+            <div id="currencies">
+                {{range .currencies}}
+
+                    <div class="form-group-inline" data-currencyid="{{.id}}">
+                        <input type="text" class="short" name="symbol" autocomplete="off" value="{{.symbol}}"
+                            placeholder="$">
+                        <input type="text" name="currency" autocomplete="off" value="{{.name}}"
+                            placeholder="{{tr $.lang "currency_name"}}">
+                        <input type="text" name="code" autocomplete="off" value="{{.code}}"
+                            placeholder="{{tr $.lang "currency_code"}}" {{if .used}}disabled{{end}}>
+                        <button class="image-button medium" onClick="editCurrency({{.id}})" name="save"
+                            title="{{tr $.lang "save_currency"}}">
+                            {{icon "save"}}
+                        </button>
+                        {{if not .used}}
+                            <button class="image-button medium" onClick="removeCurrency({{.id}})"
+                                title="{{tr $.lang "delete_currency"}}">
+                                {{icon "delete"}}
+                            </button>
+                            {{else}}
+                            <button class="image-button medium disabled" title="{{.reason}}">
+                                {{icon "delete"}}
+                            </button>
+                            {{end}}
+
+                    </div>
+                    {{end}}
+            </div>
+            <div class="buttons">
+                <input type="submit" value="{{tr $.lang "add"}}" id="addCurrency"
+                    onClick="addCurrencyButton()" class="thin mobile-grow" />
+            </div>
+            <div class="localized-reset-box">
+                <h3>{{tr $.lang "localized_defaults_reset_title"}}</h3>
+                <p>{{tr $.lang "localized_defaults_reset_currencies_info"}}</p>
+                <p>{{tr $.lang "localized_defaults_reset_matching_info"}}</p>
+                <p>{{tr $.lang "localized_defaults_reset_warning"}}</p>
+                <div class="form-group-inline localized-reset-confirm">
+                    <input type="checkbox" id="reset-currencies-confirm" onchange="toggleLocalizedResetButton('currencies')">
+                    <label for="reset-currencies-confirm">{{tr $.lang "localized_defaults_reset_acknowledge"}}</label>
+                </div>
+                <div class="buttons">
+                    <button type="button" class="warning-button thin mobile-grow" id="reset-currencies-button" onclick="resetLocalizedDefaults('currencies')" disabled>{{tr $.lang "reset_currencies_to_current_language"}}</button>
+                </div>
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "exchange_update"}}
+                    <span id="lastExchangeDate">
+                        {{.lastUpdate}}
+                    </span>
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "currency_info"}}
+                    <span>
+                        fixer.io
+                        <a href="https://fixer.io/symbols" target="_blank" title="{{tr $.lang "currency_codes"}}">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </span>
+                </p>
+                <p>
+                    {{tr $.lang "currency_performance"}}
+                </p>
+            </div>
+        </div>
+    </section>
+
+
+
+    <section class="account-section" id="settings-fixer" data-page-section>
+        <header>
+            <h2>{{tr $.lang "fixer_api_key"}}</h2>
+        </header>
+        <div class="account-fixer">
+            {{if .fxUsage}}<p>{{if .zh}}本月已用请求{{else}}Requests this month{{end}} {{.fxUsage.used}} / {{.fxUsage.total}}</p>{{end}}
+            <div class="form-group">
+                <input type="password" name="fixer-key" data-configured="{{.fx.configured}}" id="fixerKey" aria-label="{{tr .lang "api_key"}}" data-provider="{{.fx.provider}}" data-saved-hint="{{.savedHint}}" autocomplete="off" value=""
+                    placeholder="{{if .fx.configured}}{{.savedHint}}{{else}}{{tr $.lang "api_key"}}{{end}}" >
+            </div>
+            <div class="form-group">
+                <label for="fixerProvider">{{tr $.lang "provider"}}:</label>
+                <select name="fixer-provider" id="fixerProvider">
+                    <option value="0" {{if same .fx.provider 0}}selected{{end}}>fixer.io</option>
+                    <option value="1" {{if same .fx.provider 1}}selected{{end}}>apilayer.com</option>
+                    <option value="3" {{if same .fx.provider 3}}selected{{end}}>allratestoday.com ({{tr $.lang "no_api_key_required"}})</option>
+                    <option value="2" {{if same .fx.provider 2}}selected{{end}}>frankfurter.dev ({{tr $.lang "no_api_key_required"}})</option>
+                </select>
+            </div>
+            <div class="buttons">
+                <input type="submit" value="{{tr $.lang "save"}}" id="addFixerKey"
+                    onClick="addFixerKeyButton()" class="thin mobile-grow" />
+                <button type="button" class="secondary-button thin mobile-grow" id="removeFixerKey" {{if not .canConvert}}hidden{{end}}>{{if .zh}}停用并清除密钥{{else}}Disable and clear key{{end}}</button>
+            </div>
+            <div class="settings-notes">
+                <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "fixer_info"}}</p>
+                <p>{{tr $.lang "get_key"}}:
+                    <span>
+                        https://fixer.io/
+                        <a href="https://fixer.io/#pricing_plan"
+                            title="{{tr $.lang "get_free_fixer_api_key"}}" target="_blank">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </span>
+                </p>
+                <p>
+                    {{tr $.lang "get_key_alternative"}}
+                    <span>
+                        https://apilayer.com
+                        <a href="https://apilayer.com/marketplace/fixer-api" title="Get free fixer api key"
+                            target="_blank">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+
+
+    <section class="account-section" id="settings-logos" data-page-section>
+        <header><h2>{{tr .lang "search_logo"}}</h2></header>
+        {{if .privacy}}<p>{{tr .lang "screenshot_privacy_mode_blocked"}}</p>{{else}}
+        <form id="image-provider-form">
+          <div class="form-group">
+            <label for="image-provider-key">SerpAPI {{tr .lang "api_key"}}</label>
+            <input id="image-provider-key" type="password" maxlength="256" pattern="[A-Za-z0-9_\-]{20,256}" required
+                autocomplete="off" data-hint="{{.savedHint}}" placeholder="{{if .googleConfigured}}{{.savedHint}}{{end}}">
+          </div>
+          <div class="buttons">
+            <button type="submit" class="button thin mobile-grow">{{tr .lang "save"}}</button>
+            <button id="image-provider-check" type="button" class="secondary-button thin mobile-grow" {{if not .googleConfigured}}hidden{{end}}>{{if .zh}}查询用量{{else}}Check quota{{end}}</button>
+            <button id="image-provider-remove" type="button" class="secondary-button thin mobile-grow" {{if not .googleConfigured}}hidden{{end}}>{{tr .lang "clear"}}</button>
+          </div>
+          <output role="status" id="image-provider-status"></output>
+          <div class="settings-notes"><p>{{tr .lang "google_search_info"}} <a href="https://serpapi.com/" target="_blank" rel="noopener noreferrer">SerpAPI <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p></div>
+        </form>
+        {{end}}
+    </section>
+
+    <section class="account-section" id="settings-ai" data-page-section>
+        <header>
+            <h2>{{tr $.lang "ai_recommendations"}}</h2>
+        </header>
+        <div class="account-ai-settings">
+            <script type="application/json" id="ai-profiles-data">{{.aiProfiles}}</script>
+            <div class="form-group">
+                <label for="ai_profile">{{tr $.lang "ai_profile"}}</label>
+                <div class="ai-profile-picker">
+                    <select id="ai_profile" data-new="{{tr $.lang "ai_profile_new"}}"
+                            data-active="{{tr $.lang "ai_profile_active"}}"></select>
+                    <button id="activateAiProfile" type="button" class="button secondary-button thin" hidden>{{tr $.lang "ai_profile_activate"}}</button>
+                    <button id="deleteAiProfile" type="button" class="button secondary-button thin" hidden
+                            data-confirm="{{tr $.lang "ai_profile_delete"}}">{{tr $.lang "delete"}}</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="ai_profile_name">{{tr $.lang "ai_profile_name"}}</label>
+                <input id="ai_profile_name" type="text" maxlength="80" autocomplete="off">
+            </div>
+            <div class="settings-notes compact"><p>{{tr $.lang "ai_profile_tip"}}</p></div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="ai_enabled" name="ai_enabled" {{if truth .ai.enabled}}checked{{end}}>
+                <label for="ai_enabled" class="capitalize">{{tr $.lang "enabled"}}</label>
+            </div>
+            <div class="form-group">
+                <label for="ai_type">{{tr $.lang "provider"}}:</label>
+                <select id="ai_type" name="ai_type" onchange="toggleAiInputs(true)">
+                    <option value="chatgpt" {{if same .ai.type "chatgpt"}}selected{{end}}>ChatGPT</option>
+                    <option value="gemini" {{if same .ai.type "gemini"}}selected{{end}}>Gemini</option>
+                    <option value="openrouter" {{if same .ai.type "openrouter"}}selected{{end}}>OpenRouter</option>
+                    <option value="ollama" {{if same .ai.type "ollama"}}selected{{end}}>Local Ollama</option>
+                    <option value="openai-compatible" {{if same .ai.type "openai-compatible"}}selected{{end}}>OpenAI Compatible</option>
+                </select>
+            </div>
+            <div class="form-group-inline" id="ai_url_group"
+                {{if not (or (same .ai.type "ollama") (same .ai.type "openai-compatible"))}}style="display:none"{{end}}>
+                <input type="text" id="ai_ollama_host" name="ai_ollama_host" autocomplete="off"
+                    placeholder="{{if same .ai.type "openai-compatible"}}http://localhost:11434/v1{{else}}http://localhost:11434{{end}}"
+                    value="{{.ai.url}}" />
+                    <button type="button" id="fetchModelsButton2"
+                        class="button thin {{if not (same .ai.type "ollama")}}hidden{{end}}"
+                        onclick="fetch_ai_models()">
+                        {{tr $.lang "test"}}
+                    </button>
+            </div>
+            <div class="form-group-inline">
+                <input type="password" id="ai_api_key" name="ai_api_key" autocomplete="off"
+                    class="{{if same .ai.type "ollama"}}hidden{{end}}"
+                    data-default="{{tr $.lang "api_key"}}"
+                    data-saved="{{tr $.lang "ai_profile_saved_key"}}" value="" />
+                <button type="button" id="toggleAiApiKey" class="button secondary-button icon-button {{if same .ai.type "ollama"}}hidden{{end}}" onclick="toggleAiApiKeyVisibility()" aria-label="Toggle API key visibility">
+                    <i class="fa-solid fa-eye"></i>
+                </button>
+                <button type="button" id="fetchModelsButton" class="button thin" onclick="fetch_ai_models()">
+                    {{tr $.lang "test"}}
+                </button>
+            </div>
+            <div class="form-group">
+                <label for="ai_model">{{tr $.lang "ai_model"}}:</label>
+                <input type="text" id="ai_model" name="ai_model" list="ai_models" autocomplete="off"
+                       placeholder="{{tr $.lang "ai_profile_model_hint"}}" value="{{.ai.model}}">
+                <datalist id="ai_models"></datalist>
+            </div>
+            <div class="form-group">
+                <label for="ai_run_schedule" class="flex">{{tr $.lang "run_schedule"}}:</label>
+                <select id="ai_run_schedule" name="ai_run_schedule">
+                    <option value="manual" {{if same .ai.run_schedule "manual"}}selected{{end}}>{{tr $.lang "manually"}}
+                    </option>
+                    <option value="weekly" {{if same .ai.run_schedule "weekly"}}selected{{end}}>{{tr $.lang "Weekly"}}
+                    </option>
+                    <option value="monthly" {{if same .ai.run_schedule "monthly"}}selected{{end}}>{{tr $.lang "Monthly"}}
+                    </option>
+                </select>
+            </div>
+            <div class="buttons wrap mobile-reverse">
+
+                <input type="button" id="runAiRecommendations"
+                    class="secondary-button thin mobile-grow-force {{if not .ai.model}}hidden{{end}}"
+                    onclick="runAiRecommendations()" value="{{tr $.lang "generate_recommendations"}}" />
+                <div id="aiSpinner" class="spinner ai-spinner hidden"></div>
+
+                <input type="submit" class="thin mobile-grow-force" value="{{tr $.lang "save"}}"
+                    id="saveAiSettings" onClick="saveAiSettingsButton()" />
+            </div>
+            <div class="settings-notes">
+                <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "ai_recommendations_info"}}</p>
+                <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "may_take_time"}}</p>
+                <p><i
+                        class="fa-solid fa-circle-info"></i>{{tr $.lang "recommendations_visible_on_dashboard"}}
+                </p>
+            </div>
+        </div>
+    </section>
+
+
+
+    <section class="account-section" id="settings-payments" data-page-section>
+        <header>
+            <h2>{{tr $.lang "payment_methods"}}</h2>
+        </header>
+        <div class="payments-list" id="payments-list">
+            {{template "payment-methods.html" .}}
+        </div>
+        <div class="settings-notes">
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "payment_methods_info"}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "rename_payment_methods_info"}}
+            </p>
+        </div>
+        <div class="localized-reset-box">
+            <h3>{{tr $.lang "localized_defaults_reset_title"}}</h3>
+            <p>{{tr $.lang "localized_defaults_reset_payment_methods_info"}}</p>
+            <p>{{tr $.lang "localized_defaults_reset_matching_info"}}</p>
+            <p>{{tr $.lang "localized_defaults_reset_warning"}}</p>
+            <div class="form-group-inline localized-reset-confirm">
+                <input type="checkbox" id="reset-payment_methods-confirm" onchange="toggleLocalizedResetButton('payment_methods')">
+                <label for="reset-payment_methods-confirm">{{tr $.lang "localized_defaults_reset_acknowledge"}}</label>
+            </div>
+            <div class="buttons">
+                <button type="button" class="warning-button thin mobile-grow" id="reset-payment_methods-button" onclick="resetLocalizedDefaults('payment_methods')" disabled>{{tr $.lang "reset_payment_methods_to_current_language"}}</button>
+            </div>
+        </div>
+        <header>
+            <h2 class="second-header">{{tr $.lang "add_custom_payment"}}</h2>
+        </header>
+        <div>
+            <form id="payments-form">
+                <div class="form-group-inline">
+                    <input type="text" name="paymentname" id="paymentname" autocomplete="off"
+                        placeholder="{{tr $.lang "payment_method_name"}}" onchange="setSearchButtonStatus()"
+                        onkeypress="this.onchange();" onpaste="this.onchange();" oninput="this.onchange();" />
+                    <label for="paymenticon" class="icon-preview">
+                        <img src="" alt="{{tr $.lang "logo_preview"}}" id="form-icon">
+                    </label>
+                    <div class="form-icon-search">
+                        <input type="file" id="paymenticon" name="paymenticon"
+                            accept="image/jpeg, image/png, image/gif, image/webp" onchange="handleFileSelect(event)"
+                            class="hidden-input">
+                        <input type="hidden" id="icon-url" name="icon-url">
+                        <div id="icon-search-button" class="image-button medium disabled"
+                            title="{{tr $.lang "search_logo"}}" onClick="searchPaymentIcon()">
+                            {{icon "websearch"}}
+                        </div>
+                        <div id="icon-search-results" class="icon-search">
+                            <header>
+                                <span class="fa-solid fa-xmark close-icon-search" onClick="closeIconSearch()"></span>
+                            </header>
+                            <div id="icon-search-images"></div>
+                        </div>
+                    </div>
+
+                    <input type="button" class="button thin" id="add-payment-button" value="+"
+                        title="{{tr $.lang "add"}}" id="addPayment" onClick="addPaymentMethod()" />
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="account-section" id="settings-theme" data-page-section>
+        <header>
+            <h2>{{tr $.lang "theme_settings"}}</h2>
+        </header>
+        <div class="account-settings-theme">
+
+            <div>
+                <h3>{{tr $.lang "theme"}}</h3>
+                <div class="form-group-inline wrap">
+                    <button type="button"
+                        class="dark-theme-button capitalize {{if same .settings.dark_theme "0"}}selected{{end}}"
+                        onClick="setDarkTheme('0')" id="theme-light">
+                        <i class="fa-solid fa-sun"></i> {{tr $.lang "light_theme"}}
+                    </button>
+                    <button type="button"
+                        class="dark-theme-button capitalize {{if same .settings.dark_theme "1"}}selected{{end}}"
+                        onClick="setDarkTheme('1')" id="theme-dark">
+                        <i class="fa-solid fa-moon"></i> {{tr $.lang "dark_theme"}}
+                    </button>
+                    <button type="button"
+                        class="dark-theme-button capitalize {{if same .settings.dark_theme "2"}}selected{{end}}"
+                        onClick="setDarkTheme('2')" id="theme-automatic">
+                        <i class="fa-solid fa-circle-half-stroke"></i> {{tr $.lang "automatic"}}
+                    </button>
+                </div>
+            </div>
+            <div>
+                <form class="theme-selector">
+                    <h3>{{tr $.lang "colors"}}</h3>
+                    <div class="form-group-inline wrap">
+                        <div class="theme">
+                            <input type="radio" name="theme" id="theme-blue" value="blue" onClick="setTheme('blue')"
+                                {{if same .settings.color_theme "blue"}}checked{{end}}>
+                            <label for="theme-blue"
+                                class="theme-preview blue {{if same .settings.color_theme "blue"}}is-selected{{end}}">
+                                <span class="main-color"></span>
+                                <span class="accent-color"></span>
+                                <span class="hover-color"></span>
+                            </label>
+                        </div>
+                        <div class="theme">
+                            <input type="radio" name="theme" id="theme-green" value="green" onClick="setTheme('green')"
+                                {{if same .settings.color_theme "green"}}checked{{end}}>
+                            <label for="theme-green"
+                                class="theme-preview green {{if same .settings.color_theme "green"}}is-selected{{end}}">
+                                <span class="main-color"></span>
+                                <span class="accent-color"></span>
+                                <span class="hover-color"></span>
+                            </label>
+                        </div>
+                        <div class="theme">
+                            <input type="radio" name="theme" id="theme-red" value="red" onClick="setTheme('red')"
+                                {{if same .settings.color_theme "red"}}checked{{end}}>
+                            <label for="theme-red"
+                                class="theme-preview red {{if same .settings.color_theme "red"}}is-selected{{end}}">
+                                <span class="main-color"></span>
+                                <span class="accent-color"></span>
+                                <span class="hover-color"></span>
+                            </label>
+                        </div>
+                        <div class="theme">
+                            <input type="radio" name="theme" id="theme-yellow" value="yellow"
+                                onClick="setTheme('yellow')" {{if same .settings.color_theme "yellow"}}checked{{end}}>
+                            <label for="theme-yellow"
+                                class="theme-preview yellow {{if same .settings.color_theme "yellow"}}is-selected{{end}}">
+                                <span class="main-color"></span>
+                                <span class="accent-color"></span>
+                                <span class="hover-color"></span>
+                            </label>
+                        </div>
+                        <div class="theme">
+                            <input type="radio" name="theme" id="theme-purple" value="purple"
+                                onClick="setTheme('purple')" {{if same .settings.color_theme "purple"}}checked{{end}}>
+                            <label for="theme-purple"
+                                class="theme-preview purple {{if same .settings.color_theme "purple"}}is-selected{{end}}">
+                                <span class="main-color"></span>
+                                <span class="accent-color"></span>
+                                <span class="hover-color"></span>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div>
+                <h3>{{tr $.lang "decorative_background"}}</h3>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="decorativebackground" name="decorativebackground"
+                        onChange="setDecorativeBackground()" {{if truth .settings.decorative_background}}checked{{end}}>
+                    <label for="decorativebackground">{{tr $.lang "decorative_background"}}</label>
+                </div>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{tr $.lang "decorative_background_info"}}
+                    </p>
+                </div>
+            </div>
+            <div>
+                <h3>{{tr $.lang "dynamic_wallpaper_theme"}}</h3>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-film"></i>
+                        {{tr $.lang "dynamic_wallpaper_current_scheme"}}
+                    </p>
+                </div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="dynamicwallpaper" name="dynamicwallpaper"
+                        onChange="setDynamicWallpaper()" {{if truth .settings.dynamic_wallpaper}}checked{{end}}>
+                    <label for="dynamicwallpaper">{{tr $.lang "dynamic_wallpaper_scheme_tietie1"}}</label>
+                </div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="dynamicwallpaperblur" name="dynamicwallpaperblur"
+                        onChange="setDynamicWallpaperBlur()" {{if truth .settings.dynamic_wallpaper_blur}}checked{{end}}>
+                    <label for="dynamicwallpaperblur">{{tr $.lang "dynamic_wallpaper_blur_overlay"}}</label>
+                </div>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-flask"></i>
+                        {{tr $.lang "dynamic_wallpaper_theme_info"}}
+                    </p>
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{tr $.lang "dynamic_wallpaper_blur_overlay_info"}}
+                    </p>
+                </div>
+            </div>
+            <div>
+                <h3>{{.transitions.section_title}}</h3>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="pagetransitionenabled" name="pagetransitionenabled"
+                        onChange="setPageTransitionSettings()" {{if .transitionEnabled}}checked{{end}}>
+                    <label for="pagetransitionenabled">{{.transitions.enable_label}}</label>
+                </div>
+                <div class="page-transition-style-grid" id="page-transition-style-grid">
+                    {{range $key,$style := .transitions.styles}}
+                        <label class="page-transition-style-option {{if eq $.transitionStyle $key}}is-selected{{end}}"
+                            data-page-transition-style-option="{{$key}}">
+                            <input type="radio" name="page-transition-style" value="{{$key}}"
+                                onChange="setPageTransitionSettings('{{$key}}')"
+                                {{if eq $.transitionStyle $key}}checked{{end}}
+                                {{if not $.transitionEnabled}}disabled{{end}}>
+                            <span class="page-transition-style-preview {{$key}}">
+                                <span class="page-transition-style-preview-core"></span>
+                                <span class="page-transition-style-preview-beam"></span>
+                                <span class="page-transition-style-preview-ring"></span>
+                            </span>
+                            <span class="page-transition-style-text">
+                                <strong>{{$style.name}}</strong>
+                                <small>{{$style.description}}</small>
+                            </span>
+                        </label>
+                    {{end}}
+                </div>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{.transitions.enable_info}}
+                    </p>
+                    <p>
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        {{.transitions.style_info}}
+                    </p>
+                </div>
+            </div>
+            <div>
+                <h3>{{tr $.lang "custom_colors"}}</h3>
+                <div class="custom-colors wrap">
+                    <div class="form-group-inline mobile-grow color-picker-button">
+                        <input type="color" id="mainColor" name="mainColor"
+                            value="{{.colors.main_color}}"
+                            class="color-picker fa-solid fa-eye-dropper">
+                        <label for="mainColor">{{tr $.lang "main_color"}}</label>
+                    </div>
+                    <div class="form-group-inline mobile-grow color-picker-button">
+                        <input type="color" id="accentColor" name="accentColor"
+                            value="{{.colors.accent_color}}"
+                            class="color-picker fa-solid fa-eye-dropper">
+                        <label for="accentColor">{{tr $.lang "accent_color"}}</label>
+                    </div>
+                    <div class="form-group-inline mobile-grow color-picker-button">
+                        <input type="color" id="hoverColor" name="hoverColor"
+                            value="{{.colors.hover_color}}"
+                            class="color-picker fa-solid fa-eye-dropper">
+                        <label for="hoverColor">{{tr $.lang "hover_color"}}</label>
+                    </div>
+                    <div class="form-group-inline mobile-grow color-picker-button">
+                        <input type="color" id="textColor" name="textColor"
+                            value="{{.colors.text_color}}"
+                            class="color-picker fa-solid fa-eye-dropper">
+                        <label for="textColor">{{tr $.lang "text_color"}}</label>
+                    </div>
+                </div>
+                <div class="custom-colors wrap">
+                    <input type="button" value="{{tr $.lang "reset_custom_colors"}}"
+                        onClick="resetCustomColors()" class="secondary-button thin mobile-grow" id="reset-colors">
+                    <input type="button" value="{{tr $.lang "save_custom_colors"}}"
+                        onClick="saveCustomColors()" class="button thin mobile-grow" id="save-colors">
+                </div>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{tr $.lang "dynamic_wallpaper_text_color_hint"}}
+                    </p>
+                </div>
+            </div>
+
+                <div>
+                    <h3>{{tr $.lang "custom_css"}}</h3>
+                    <div class="form-group">
+                        <div class="form-group-inline">
+                            <textarea name="customCss" id="customCss" placeholder="{{tr $.lang "custom_css"}}"
+                                class="thin">{{.css}}</textarea>
+                        </div>
+                        <div class="form-group-inline">
+                            <input type="button" value="{{tr $.lang "save_custom_css"}}"
+                                onClick="saveCustomCss()" class="button thin mobile-grow" id="save-css">
+                        </div>
+                    </div>
+                </div>
+
+    </section>
+
+    <section class="account-section" id="settings-display" data-page-section>
+        <header>
+            <h2>{{tr $.lang "display_settings"}}</h2>
+        </header>
+        <div class="account-settings-list">
+            <h3>{{tr $.lang "price"}}</h3>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="monthlyprice" name="monthlyprice" onChange="setShowMonthlyPrice()" {{if truth .settings.monthly_price}}checked{{end}}>
+                    <label for="monthlyprice">{{tr $.lang "calculate_monthly_price"}}</label>
+                </div>
+            </div>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="convertcurrency" name="convertcurrency" onChange="setConvertCurrency()"
+                        {{if truth .settings.convert_currency}}checked{{end}} {{if not .canConvert}}disabled{{end}}>
+                    <label for="convertcurrency">{{tr $.lang "convert_prices"}}</label>
+                </div>
+                {{if not .canConvert}}
+                    <div class="settings-notes">
+                        <p>
+                            <i class="fa-solid fa-circle-info"></i>
+                            {{tr $.lang "convert_prices_requires_fixer_api"}}
+                        </p>
+                    </div>
+                {{end}}
+            </div>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="showoriginalprice" name="showoriginalprice"
+                        onChange="setShowOriginalPrice()" {{if truth .settings.show_original_price}}checked{{end}}>
+                    <label for="showoriginalprice">{{tr $.lang "show_original_price"}}</label>
+                </div>
+            </div>
+            <div>
+                <div class="form-group">
+                    <label for="upcomingpaymentslimit">{{tr $.lang "upcoming_payments_to_show"}}</label>
+                    <select id="upcomingpaymentslimit" name="upcomingpaymentslimit" onChange="setUpcomingPaymentsLimit()">
+                        <option value="3" {{if same .settings.upcoming_payments_limit 3}}selected{{end}}>3</option>
+                        <option value="5" {{if same .settings.upcoming_payments_limit 5}}selected{{end}}>5</option>
+                        <option value="10" {{if same .settings.upcoming_payments_limit 10}}selected{{end}}>10</option>
+                        <option value="20" {{if same .settings.upcoming_payments_limit 20}}selected{{end}}>20</option>
+                    </select>
+                </div>
+            </div>
+            <h3>{{tr $.lang "experience"}}</h3>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="mobilenavigation" name="mobilenavigation"
+                        onChange="setMobileNavigation()" {{if truth .settings.mobile_nav}}checked{{end}}>
+                    <label for="mobilenavigation">{{tr $.lang "use_mobile_navigation_bar"}}</label>
+                </div>
+                <div class="mobile-nav-image">
+                </div>
+            </div>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="showsubscriptionprogress" name="showsubscriptionprogress"
+                        onChange="setShowSubscriptionProgress()" {{if truth .settings.show_subscription_progress}}checked{{end}}>
+                    <label for="showsubscriptionprogress">{{tr $.lang "show_subscription_progress"}}</label>
+                </div>
+            </div>
+            <div class="screenshot-privacy-setting">
+                <div class="form-group-inline">
+                    <input type="checkbox" id="screenshotprivacymode" name="screenshotprivacymode"
+                        onChange="setScreenshotPrivacyMode()" {{if .privacy}}checked{{end}}>
+                    <label for="screenshotprivacymode">
+                        <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                        {{tr $.lang "screenshot_privacy_mode"}}
+                    </label>
+                </div>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                        {{tr $.lang "screenshot_privacy_mode_info"}}
+                    </p>
+                    <p>
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                        {{tr $.lang "screenshot_privacy_mode_warning"}}
+                    </p>
+                </div>
+            </div>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="weekstartssunday" name="weekstartssunday"
+                        onChange="setWeekStartsSunday()" {{if truth .settings.week_starts_sunday}}checked{{end}}>
+                    <label for="weekstartssunday">{{tr $.lang "week_starts_on_sunday"}}</label>
+                </div>
+            </div>
+            <h3>{{tr $.lang "disabled_subscriptions"}}</h3>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="disabledtobottom" name="disabledtobottom"
+                        onChange="setDisabledToBottom()" {{if truth .settings.disabled_to_bottom}}checked{{end}}>
+                    <label
+                        for="disabledtobottom">{{tr $.lang "show_disabled_subscriptions_at_the_bottom"}}</label>
+                </div>
+            </div>
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="hidedisabled" name="hidedisabled" onChange="setHideDisabled()"
+                        {{if truth .settings.hide_disabled}}checked{{end}}>
+                    <label for="hidedisabled">{{tr $.lang "hide_disabled_subscriptions"}}</label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="account-section" id="settings-experimental" data-page-section>
+        <header>
+            <h2>{{tr $.lang "experimental_settings"}}</h2>
+        </header>
+        <div class="account-settings-list">
+            <div>
+                <div class="form-group-inline">
+                    <input type="checkbox" id="removebackground" name="removebackground"
+                        onChange="setRemoveBackground()" {{if truth .settings.remove_background}}checked{{end}}>
+                    <label for="removebackground">{{tr $.lang "remove_background"}}</label>
+                </div>
+            </div>
+        </div>
+        <div class="settings-notes">
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "experimental_info"}}
+            </p>
+        </div>
+    </section>
+
+        </div>
+    </div>
+</section>
+<script defer src="scripts/settings.js?v={{$.v}}"></script>
+<script defer src="scripts/ai-category-translation.js?v={{$.v}}"></script>
+<script defer src="scripts/logo-catalog-search.js?v={{$.v}}"></script>
+<script defer src="scripts/theme.js?v={{$.v}}"></script>
+<script defer src="scripts/notifications.js?v={{$.v}}"></script>
+<script defer src="scripts/webpush.js?v={{$.v}}"></script>

@@ -3,9 +3,32 @@
   flex-wrap: wrap;
 }
 
-.subscriptions-page-layout .subscription-page-tabs {
-  flex-basis: 0;
+.subscriptions-page-layout .folder-strip {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 5px;
 }
+.folder-strip .subscription-page-tabs { flex: 1 1 0; }
+.folder-strip .subscription-page-tab { flex: 0 0 auto; max-width: 100%; }
+.folder-strip .page-summary { min-width: 0; overflow: hidden; }
+.folder-strip .page-summary > * { overflow: hidden; text-overflow: ellipsis; }
+.folder-strip .folder-scroll {
+  background: rgba(var(--main-color-rgb), .07);
+  border: 1px solid rgba(var(--main-color-rgb), .24);
+  border-radius: 10px;
+  color: var(--main-color);
+  cursor: pointer;
+  height: 40px;
+  width: 32px;
+  padding: 0;
+  flex: 0 0 auto;
+}
+.folder-strip .folder-scroll[hidden] { display: none; }
+.folder-strip .folder-scroll:disabled { opacity: .42; cursor: default; }
+.folder-strip .subscription-page-tab:focus-visible { outline: 2px solid var(--main-color); outline-offset: -3px; }
+.rtl .folder-scroll i { transform: scaleX(-1); }
 
 .subscription-bulk-toolbar {
   flex: 0 0 auto;
@@ -271,11 +294,269 @@ select.subscription-relation-native {
     align-items: center;
   }
 
-  .subscription-page-toolbar .subscription-page-tabs {
+  .subscription-page-toolbar .folder-strip {
     flex: 1 0 100%;
+  }
+  .folder-strip .subscription-page-tab .section-count-badge {
+    min-width: 1.65rem;
+    padding-inline: 5px;
   }
 
   .subscription-bulk-panel {
     padding: 10px;
   }
+}
+
+/* Grid items use a min-content width by default. Names and translated
+   controls must be able to wrap, including in the one-column view. */
+#subscriptions.subscription-columns-1 { grid-template-columns: minmax(0, 1fr); }
+#subscriptions .subscription-container,
+#subscriptions .subscription-main,
+#subscriptions .subscription .name { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  #subscriptions.subscription-columns { grid-template-columns: minmax(0, 1fr); }
+  .subscriptions-page-layout .subscription-column-toggle { flex-wrap: wrap; max-width: 100%; }
+  .subscriptions-page-layout .subscription-column-toggle .media-layout-button { flex: 1 1 auto; }
+}
+@media (max-width: 768px) {
+  #subscriptions .subscription-main {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "drag name name actions"
+      "drag cycle price payment"
+      "drag next next next";
+    gap: 7px 10px;
+  }
+  #subscriptions .subscription-main > .subscription-drag-handle { grid-area: drag; width: 26px; min-width: 26px; }
+  #subscriptions .subscription-main > .name { grid-area: name; display: block; white-space: normal; font-size: 1rem; text-align: start; }
+  #subscriptions .subscription-main > .actions-expand { grid-area: actions; margin: 0; align-self: center; padding: 6px 10px; }
+  #subscriptions .subscription-main > .logo { display: none; }
+  #subscriptions .subscription-main > .cycle { grid-area: cycle; display: flex; justify-content: flex-start; font-size: 0.9rem; }
+  #subscriptions .subscription-main > .next { grid-area: next; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+  #subscriptions .subscription-main > .next .next-value { font-size: 0.925rem; }
+  #subscriptions .subscription-main > .payment_method { grid-area: payment; }
+  #subscriptions .subscription-main > .price { grid-area: price; }
+  #subscriptions .subscription-main > .subscription-inline-flag { position: static; grid-column: 2/-1; justify-self: start; }
+  #subscriptions .subscription-secondary > .name { display: none; }
+  #subscriptions .subscription-payment-record-actions { flex-wrap: wrap; max-width: 100%; }
+  #subscriptions .subscription-payment-record-actions > button { padding: 8px 10px; flex: 1 1 auto; white-space: normal; }
+  .subscriptions-page-layout .subscription-column-toggle { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .subscriptions-page-layout .subscription-column-toggle button.media-layout-button { white-space: normal; min-width: 0; height: auto; padding: 8px 3px; flex-wrap: wrap; }
+  .subscriptions-page-layout .subscription-column-toggle button.media-layout-button span { overflow-wrap: anywhere; }
+}
+
+/* Keep creation, search and sorting available without dedicating a row
+   to each icon. Each compact control retains its localized accessible name. */
+.subscriptions-page-layout .main-actions { gap: 12px; }
+.subscriptions-page-layout .main-actions > .inline-row { gap: 10px; min-width: 0; }
+.subscriptions-page-layout .main-actions > .inline-row > .button,
+.subscriptions-page-layout :is(#filtermenu-button, #sort-button) {
+  min-height: 40px;
+  padding: 9px 13px;
+}
+.subscriptions-page-layout .main-actions .media-layout-toggle { gap: 6px; }
+.subscriptions-page-layout .main-actions .media-layout-button {
+  justify-content: center;
+  padding: 8px 10px;
+  min-height: 40px;
+}
+.subscriptions-page-layout .main-actions .filtermenu { margin-inline-start: auto; }
+@media (max-width: 1460px) {
+  .subscriptions-page-layout .subscription-column-toggle .media-layout-button span,
+  .subscriptions-page-layout #generateSubscriptionImageVariantsButton span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .subscriptions-page-layout .subscription-column-toggle .media-layout-button,
+  .subscriptions-page-layout #generateSubscriptionImageVariantsButton { min-width: 40px; }
+}
+@media (max-width: 1120px) and (min-width: 769px) {
+  .subscriptions-page-layout .subscription-value-toggle .media-layout-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 768px) {
+  main>.contain.subscriptions-page-layout { padding-inline: 4px; }
+  .subscriptions-page-layout .main-actions {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .subscriptions-page-layout .main-actions .subscription-page-toolbar { gap: 6px; }
+  .subscriptions-page-layout .main-actions > .inline-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px repeat(3, 40px);
+    grid-template-areas:
+      "add bin generate filter sort"
+      "columns values values values values";
+    gap: 7px;
+  }
+  .subscriptions-page-layout .inline-row > [data-subscription-action="open-add-subscription"] {
+    grid-area: add;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+  }
+  .subscriptions-page-layout .subscription-recycle-bin-trigger { grid-area: bin; gap: 5px; }
+  .subscriptions-page-layout #generateSubscriptionImageVariantsButton { grid-area: generate; }
+  .subscriptions-page-layout .main-actions .filtermenu { grid-area: filter; }
+  .subscriptions-page-layout .main-actions .sort-container { grid-area: sort; }
+  .subscriptions-page-layout .main-actions .subscription-column-toggle { grid-area: columns; }
+  .subscriptions-page-layout .main-actions .subscription-value-toggle {
+    grid-area: values;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  .subscriptions-page-layout .subscription-recycle-bin-trigger .section-count-badge {
+    box-sizing: border-box;
+    min-width: 20px;
+    padding: 2px 4px;
+  }
+  .subscriptions-page-layout .main-actions > .inline-row > .button,
+  .subscriptions-page-layout :is(#filtermenu-button, #sort-button),
+  .subscriptions-page-layout .main-actions .media-layout-button {
+    box-sizing: border-box;
+    margin: 0;
+    min-width: 0;
+    min-height: 40px;
+    height: auto;
+    gap: 5px;
+    padding: 7px;
+  }
+  .subscriptions-page-layout :is(#filtermenu-button, #sort-button) { width: 40px; }
+  .subscriptions-page-layout .main-actions .media-layout-button span { min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+  .subscriptions-page-layout .main-actions .media-layout-button { white-space: normal; }
+  .subscriptions-page-layout .main-actions .subscription-recycle-bin-trigger .section-count-badge { width: auto; min-width: 0; flex: 1 1 auto; }
+  .subscriptions-page-layout .main-actions #generateSubscriptionImageVariantsButton { padding: 6px; min-width: 0; width: auto; }
+  .subscriptions-page-layout .main-actions .subscription-column-toggle .media-layout-button { min-width: 0; }
+  .subscriptions-page-layout .main-actions .top-actions .search { max-width: 100%; }
+  .subscriptions-page-layout .main-actions .search input#search { height: 42px; }
+  .subscriptions-page-layout .subscription-page-toolbar :is(.subscription-page-manager-trigger, .subscription-bulk-trigger) {
+    padding: 7px 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #subscriptions .subscription-main:has(> .logo img) {
+    grid-template-columns: auto 32px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "drag logo name name actions"
+      "drag cycle cycle price payment"
+      "drag next next next next";
+  }
+  #subscriptions .subscription-main > .logo:has(img) {
+    grid-area: logo;
+    display: flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+  }
+  #subscriptions .subscription-main > .logo img { object-fit: contain; width: 100%; max-height: 100%; }
+  #subscriptions .subscription-main > .name { display: block !important; }
+}
+@media (max-width: 460px) {
+  .subscriptions-page-layout .subscription-value-toggle .media-layout-button i { display: none; }
+  .subscriptions-page-layout .subscription-value-toggle .media-layout-button { padding-inline: 4px; }
+  .subscriptions-page-layout .subscription-value-toggle .media-layout-button span { text-wrap: balance; }
+  .subscriptions-page-layout .subscription-page-tab:has(.page-monthly) { padding-inline: 8px; gap: 5px; }
+}
+@media (max-width: 370px) {
+  .subscriptions-page-layout .main-actions > .inline-row { gap: 4px; grid-template-columns: minmax(0, 1fr) 52px repeat(3, 38px); }
+  .subscriptions-page-layout :is(#filtermenu-button, #sort-button) { width: 38px; }
+  .subscriptions-page-layout .main-actions .subscription-recycle-bin-trigger { padding: 5px 3px; }
+  .subscriptions-page-layout .main-actions .media-layout-toggle { gap: 3px; }
+  .subscriptions-page-layout .main-actions .media-layout-button { padding: 5px 3px; }
+  .subscriptions-page-layout .inline-row > [data-subscription-action="open-add-subscription"] i { display: none; }
+  #subscriptions .subscription-main { gap: 6px; }
+}
+
+.subscriptions-page-layout .card-pager,
+.subscriptions-page-layout .card-pager-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.subscriptions-page-layout .card-pager {
+  margin-block: 12px;
+  font-size: 14px;
+  scroll-margin-block: 88px;
+}
+.subscriptions-page-layout .card-pager[hidden],
+.subscriptions-page-layout .card-pager [hidden] {
+  display: none;
+}
+.card-pager [data-card-range] {
+  margin-inline-end: auto;
+  opacity: .8;
+}
+.card-pager button {
+  min-width: 38px;
+  min-height: 38px;
+  font: inherit;
+  color: var(--main-color);
+  background: var(--box-background-color);
+  border: 1px solid rgba(var(--main-color-rgb), .35);
+  border-radius: 9px;
+  padding-inline: 10px;
+  cursor: pointer;
+}
+.card-pager button:hover:not(:disabled), .card-pager button:focus-visible {
+  border-color: var(--main-color);
+}
+.card-pager button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.rtl .card-pager i { transform: scaleX(-1); }
+@media (max-width: 480px) {
+  .card-pager [data-card-range] {width: 100%; text-align: center;}
+}
+
+/* A single summary per folder, independent of filters or card pagination. */
+.subscriptions-page-layout .subscription-page-tab:has(.page-monthly) {
+  border-radius: 14px;
+  padding: 6px 12px;
+}
+
+.subscription-page-tab .page-summary {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  line-height: 1.24;
+}
+
+.subscription-page-tab .page-monthly {
+  font-size: 0.79em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.86;
+}
+
+.subscription-payment-records-title .subscription-due-paid {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-inline-start: 0.5em;
+  padding: 3px 8px;
+  border-radius: 1em;
+  font-size: 0.8em;
+  background: rgba(25, 173, 120, 0.17);
+}
+
+.filtermenu-submenu-content .filter-due-caption {
+  display: block;
+  padding: 5px 10px;
+  opacity: 0.82;
 }

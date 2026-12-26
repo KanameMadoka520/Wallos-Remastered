@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -14,12 +15,13 @@ import (
 
 // Rows are returned only to the local renderer. Fields on the public Agent
 // and mobile APIs are selected separately by their respective presenters.
-type row map[string]any
+type row = map[string]any
 type snapshot struct {
-	ctx    context.Context
-	tx     *sql.Tx
-	q      request
-	mainID int64
+	ctx         context.Context
+	tx          *sql.Tx
+	q           request
+	mainID      int64
+	periodStart string
 }
 type filters struct {
 	Page       int64  `json:"page"` // 0 all, -1 unassigned
@@ -28,6 +30,7 @@ type filters struct {
 	Methods    []int  `json:"payments"`
 	State      string `json:"state"`
 	Renewal    string `json:"renewal"`
+	Paid       string `json:"paid"`
 	Sort       string `json:"sort"`
 	Bottom     bool   `json:"bottom"`
 }
@@ -36,7 +39,7 @@ func (f filters) valid() bool {
 	if f.Page < -1 || len(f.Members)+len(f.Categories)+len(f.Methods) > 1000 {
 		return false
 	}
-	return slices.Contains([]string{"", "1", "0"}, f.State) && slices.Contains([]string{"", "1", "0", "onetime"}, f.Renewal)
+	return slices.Contains([]string{"", "1", "0"}, f.State) && slices.Contains([]string{"", "1", "0", "onetime"}, f.Renewal) && slices.Contains([]string{"", "paid", "unpaid"}, f.Paid)
 }
 
 func str(v any) string {
@@ -68,6 +71,11 @@ func number(v any) float64 {
 }
 func integer(v any) int {
 	switch x := v.(type) {
+	case bool:
+		if x {
+			return 1
+		}
+		return 0
 	case int64:
 		return int(x)
 	case int:
@@ -80,7 +88,11 @@ func integer(v any) int {
 func jsonIDs(ids []int) string { b, _ := json.Marshal(ids); return string(b) }
 
 func (s snapshot) scan(query string, args []any, visit func(row)) error {
-	rs, err := s.tx.QueryContext(s.ctx, query, args...)
+	return scanRows(s.ctx, s.tx, query, args, visit)
+}
+
+func scanRows(ctx context.Context, q querier, query string, args []any, visit func(row)) error {
+	rs, err := q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return err
 	}
@@ -107,7 +119,13 @@ func (s snapshot) scan(query string, args []any, visit func(row)) error {
 				} else {
 					v[key] = 0
 				}
-			case time.Time, []byte:
+			case time.Time:
+				if key == "next_payment" || key == "start_date" || key == "cancellation_date" || key == "date" {
+					v[key] = iso(x)
+				} else {
+					v[key] = str(x)
+				}
+			case []byte:
 				v[key] = str(x)
 			default:
 				v[key] = x
@@ -127,6 +145,16 @@ var sortColumns = map[string]string{
 // Every expression interpolated in SQL is a constant selected by this process.
 // Even a large multi-select uses at most two parameters per relationship.
 func (s snapshot) subscriptions(calendar bool) ([]row, []int, error) {
+	return s.readSubscriptions(calendar, false)
+}
+
+// The ledger is keyed by the contractual due date. A payment made today for
+// last month cannot pay this month's bill, even if it is the most recent row.
+func paidForDue(table string) string {
+	name := ident(table)
+	return "EXISTS (SELECT 1 FROM subscription_payment_records pr WHERE pr.user_id=" + name + ".user_id AND pr.subscription_id=" + name + ".id AND pr.due_date=" + name + ".next_payment AND pr.status='paid')"
+}
+func (s snapshot) readSubscriptions(calendar, showPaid bool) ([]row, []int, error) {
 	f := s.q.Filter
 	// SQLite DATE affinity is text in Wallos. Preserve the exact civil date,
 	// including historical empty values, without driver timestamp coercion.
@@ -137,8 +165,11 @@ func (s snapshot) subscriptions(calendar bool) ([]row, []int, error) {
  s.replacement_subscription_id,s.start_date,s.auto_renew,s.detail_image,
  s.detail_image_urls,s.sort_order,s.lifecycle_status,s.trashed_at,s.scheduled_delete_at,
  s.exclude_from_stats,s.manual_cycle_used_value_main,s.manual_cycle_used_value_cycle_start,
- s.subscription_page_id,s.logo_text_color,s.logo_variant
- FROM subscriptions s WHERE user_id=? AND lifecycle_status='active'`
+ s.subscription_page_id,s.logo_text_color,s.logo_variant,s.anchor_date`
+	if showPaid {
+		query += "," + paidForDue("s") + " AS due_paid"
+	}
+	query += " FROM subscriptions s WHERE user_id=? AND lifecycle_status='active'"
 	args := []any{s.q.Account}
 	if calendar {
 		f.State = "0"
@@ -171,6 +202,10 @@ func (s snapshot) subscriptions(calendar bool) ([]row, []int, error) {
 	if f.State != "" {
 		query += " AND s.inactive=?"
 		args = append(args, integer(f.State))
+	}
+	if f.Paid != "" {
+		query += " AND " + paidForDue("s") + "=?"
+		args = append(args, f.Paid == "paid")
 	}
 	switch f.Renewal {
 	case "onetime":
@@ -339,6 +374,9 @@ type listResult struct {
 }
 
 func (s snapshot) list() (*listResult, error) {
+	return s.listCards(nil)
+}
+func (s snapshot) listCards(selectWindow func([]row) []row) (*listResult, error) {
 	subs, subIDs, err := s.subscriptions(false)
 	if err != nil {
 		return nil, err
@@ -346,6 +384,16 @@ func (s snapshot) list() (*listResult, error) {
 	ids := jsonIDs(subIDs)
 	if err = s.relations(subs, ids); err != nil {
 		return nil, err
+	}
+	if selectWindow != nil {
+		subs = selectWindow(subs)
+		if len(subs) != len(subIDs) {
+			current := make([]int, len(subs))
+			for i, r := range subs {
+				current[i] = integer(r["id"])
+			}
+			ids = jsonIDs(current)
+		}
 	}
 	rules, rates, err := s.pricing(ids)
 	if err != nil {
@@ -356,8 +404,10 @@ func (s snapshot) list() (*listResult, error) {
 	args := []any{s.q.Account, ids}
 	today, _ := parseDate(s.q.Today)
 	dues := make(map[int]string, len(subs))
-	for i, r := range subs {
-		id := subIDs[i]
+	// Filtering, sorting or paging can change the position of every row.
+	// Use the retained ID for the cycle window and ledger, never its old index.
+	for _, r := range subs {
+		id := integer(r["id"])
 		dues[id] = str(r["next_payment"])
 		sch := recurrence(r)
 		w := sch.window(today)
@@ -400,7 +450,9 @@ func (s snapshot) calendar() (row, error) {
 	if !ok || s.q.Years < 1 || s.q.Years > 101 {
 		return nil, errInvalid
 	}
-	end := begin.AddDate(0, 1, 0)
+	return s.calendarRange(begin, begin.AddDate(0, 1, 0))
+}
+func (s snapshot) calendarRange(begin, end time.Time) (row, error) {
 	subs, subIDs, err := s.subscriptions(true)
 	if err != nil {
 		return nil, err
@@ -435,4 +487,49 @@ func (s snapshot) calendar() (row, error) {
 		}
 	}
 	return row{"subscriptions": subs, "paid": paid, "dates": dates, "prices": prices}, nil
+}
+
+type request struct {
+	PeriodEnd string  `json:"period_end"`
+	Account   int64   `json:"account"`
+	Version   string  `json:"version"`
+	Today     string  `json:"today"`
+	Filter    filters `json:"filter"`
+	Month     string  `json:"month"`
+	Years     int     `json:"years"`
+}
+
+var errInvalid = errors.New("invalid request")
+var errSession = errors.New("session invalid")
+
+func (d *database) snapshot(ctx context.Context, route string, q request) (any, error) {
+	if q.Account <= 0 || len(q.Version) != 32 || !validDate(q.Today) || !q.Filter.valid() {
+		return nil, errInvalid
+	}
+	db := d.read
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var mainID int64
+	err = tx.QueryRowContext(ctx, `SELECT main_currency FROM user
+ WHERE id=? AND session_version=? AND coalesce(account_status,'active')='active'`, q.Account, q.Version).Scan(&mainID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errSession
+	}
+	if err != nil {
+		return nil, err
+	}
+	snap := snapshot{ctx: ctx, tx: tx, q: q, mainID: mainID}
+	switch route {
+	case "/v1/analytics":
+		return snap.analytics()
+	case "/v1/list":
+		return snap.list()
+	case "/v1/calendar":
+		return snap.calendar()
+	default:
+		return nil, errInvalid
+	}
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Only run against a disposable two-account fixture; serve ai_category_provider_router.php on its :18192."""
+"""Only run against a disposable two-account fixture; serve model_provider.py on its :18192."""
 import concurrent.futures
 import html
 import json

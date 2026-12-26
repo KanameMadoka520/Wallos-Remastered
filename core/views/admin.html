@@ -1,0 +1,1518 @@
+{{if .protected}}<section class="contain settings"><p>{{tr .lang "screenshot_privacy_mode_blocked"}}</p></section>{{else}}
+<section class="contain settings has-page-nav admin-settings">
+    <div id="admin-generated-password-ui" style="display:none;"
+        data-title="{{tr $.lang "temporary_password_modal_title"}}"
+        data-password-label="{{tr $.lang "password"}}"
+        data-username-label="{{tr $.lang "username"}}"
+        data-copy-label="{{tr $.lang "copy_to_clipboard"}}"
+        data-close-label="{{tr $.lang "cancel"}}"
+        data-notice="{{tr $.lang "temporary_password_notice"}}"
+        data-copy-success="{{tr $.lang "copied_to_clipboard"}}"></div>
+    <div id="admin-access-log-ui" style="display:none;"
+        data-title="{{tr $.lang "access_logs"}}"
+        data-close-label="{{tr $.lang "cancel"}}"
+        data-open-label="{{tr $.lang "access_logs_open_modal"}}"
+        data-clear-label="{{tr $.lang "clear_logs"}}"
+        data-clear-confirm-label="{{tr $.lang "clear_access_logs_confirm"}}"
+        data-export-label="{{tr $.lang "export_logs"}}"
+        data-request-id-label="{{tr $.lang "request_id"}}"
+        data-keyword-label="{{tr $.lang "search"}}"
+        data-keyword-placeholder="{{tr $.lang "access_logs_keyword_placeholder"}}"
+        data-method-label="{{tr $.lang "request_method"}}"
+        data-duration-label="{{tr $.lang "request_duration_ms"}}"
+        data-min-duration-label="{{tr $.lang "min_duration_ms"}}"
+        data-status-code-label="{{tr $.lang "status_code"}}"
+        data-start-label="{{tr $.lang "start_time"}}"
+        data-end-label="{{tr $.lang "end_time"}}"
+        data-limit-label="{{tr $.lang "results_limit"}}"
+        data-search-label="{{tr $.lang "search"}}"
+        data-empty-label="{{tr $.lang "access_logs_empty"}}"
+        data-showing-label="{{tr $.lang "access_logs_showing_results_dynamic"}}"
+        data-export-rule-label="{{tr $.lang "filter"}}"
+        data-id-label="{{tr $.lang "request_id"}}"
+        data-headers-label="{{tr $.lang "request_headers"}}"
+        data-time-label="{{tr $.lang "time"}}"
+        data-user-label="{{tr $.lang "username"}}"
+        data-ip-label="IP"
+        data-forwarded-label="{{tr $.lang "forwarded_for"}}"
+        data-agent-label="{{tr $.lang "user_agent"}}"
+        data-error-label="{{tr $.lang "error"}}"></div>
+    <div id="admin-security-anomaly-ui" style="display:none;"
+        data-title="{{tr $.lang "security_anomalies"}}"
+        data-close-label="{{tr $.lang "cancel"}}"
+        data-open-label="{{tr $.lang "open_security_anomaly_browser"}}"
+        data-clear-label="{{tr $.lang "clear_logs"}}"
+        data-clear-confirm-label="{{tr $.lang "clear_security_anomalies_confirm"}}"
+        data-type-label="{{tr $.lang "anomaly_type"}}"
+        data-keyword-label="{{tr $.lang "search"}}"
+        data-keyword-placeholder="{{tr $.lang "security_anomalies_keyword_placeholder"}}"
+        data-start-label="{{tr $.lang "start_time"}}"
+        data-end-label="{{tr $.lang "end_time"}}"
+        data-limit-label="{{tr $.lang "results_limit"}}"
+        data-search-label="{{tr $.lang "search"}}"
+        data-empty-label="{{tr $.lang "security_anomalies_empty"}}"
+        data-showing-label="{{tr $.lang "security_anomalies_showing_results_dynamic"}}"
+        data-export-label="{{tr $.lang "export_logs"}}"
+        data-export-rule-label="{{tr $.lang "filter"}}"
+        data-id-label="{{tr $.lang "request_id"}}"
+        data-headers-label="{{tr $.lang "request_headers"}}"
+        data-time-label="{{tr $.lang "time"}}"
+        data-user-label="{{tr $.lang "username"}}"
+        data-ip-label="IP"
+        data-forwarded-label="{{tr $.lang "forwarded_for"}}"
+        data-agent-label="{{tr $.lang "user_agent"}}"
+        data-message-label="{{tr $.lang "message"}}"
+        data-details-label="{{tr $.lang "details"}}"
+        data-error-label="{{tr $.lang "error"}}"></div>
+    <div id="admin-runtime-observability-ui" style="display:none;"
+        data-empty-label="{{tr $.lang "no_recent_anomalies"}}"
+        data-message-label="{{tr $.lang "message"}}"
+        data-user-label="{{tr $.lang "username"}}"
+        data-path-label="{{tr $.lang "anomaly_path"}}"
+        data-slow-request-label="{{tr $.lang "slow_request"}}"
+        data-top-slow-endpoints-empty-label="{{tr $.lang "no_slow_endpoints"}}"
+        data-slow-endpoint-count-label="{{tr $.lang "slow_endpoint_count"}}"
+        data-slow-endpoint-logs-label="{{tr $.lang "open_slow_endpoint_logs"}}"
+        data-slow-request-threshold="1500"
+        data-avg-duration-label="{{tr $.lang "avg_duration_ms"}}"
+        data-max-duration-label="{{tr $.lang "max_duration_ms"}}"
+        data-total-duration-label="{{tr $.lang "total_duration_ms"}}"
+        data-failure-count-label="{{tr $.lang "failure_count"}}"
+        data-failure-rate-label="{{tr $.lang "failure_rate_percent"}}"
+        data-last-seen-label="{{tr $.lang "last_seen_at"}}"
+        data-status-code-label="{{tr $.lang "status_code"}}"
+        data-time-label="{{tr $.lang "time"}}"
+        data-cache-empty-label="{{tr $.lang "never_requested"}}"
+        data-refresh-success="{{tr $.lang "runtime_observability_refreshed"}}"
+        data-refresh-failed="{{tr $.lang "runtime_observability_refresh_failed"}}"></div>
+    <div id="admin-rate-limit-preset-ui" style="display:none;"
+        data-add-label="{{tr $.lang "add_preset"}}"
+        data-save-label="{{tr $.lang "save_preset"}}"
+        data-apply-label="{{tr $.lang "apply_preset"}}"
+        data-delete-label="{{tr $.lang "delete_preset"}}"
+        data-name-prompt="{{tr $.lang "rate_limit_preset_name_prompt"}}"
+        data-delete-confirm="{{tr $.lang "delete_rate_limit_preset_confirm"}}"
+        data-apply-notice="{{tr $.lang "rate_limit_preset_applied_notice"}}"
+        data-no-selection="{{tr $.lang "select_rate_limit_preset_first"}}"
+        data-presets='{{$.rateLimitPresetsJson}}'></div>
+    <div id="admin-service-worker-ui" style="display:none;"
+        data-not-supported="{{tr $.lang "service_worker_not_supported"}}"
+        data-no-registration="{{tr $.lang "service_worker_no_registration"}}"
+        data-active="{{tr $.lang "service_worker_active"}}"
+        data-waiting="{{tr $.lang "service_worker_waiting"}}"
+        data-installing="{{tr $.lang "service_worker_installing"}}"
+        data-controlled="{{tr $.lang "service_worker_controlled"}}"
+        data-uncontrolled="{{tr $.lang "service_worker_uncontrolled"}}"
+        data-client-cache-status-unavailable="{{tr $.lang "client_cache_status_unavailable"}}"
+        data-client-cache-status-template="{{tr $.lang "client_cache_status_template"}}"
+        data-cache-clear-success="{{tr $.lang "service_worker_cache_cleared"}}"
+        data-cache-refresh-success="{{tr $.lang "service_worker_cache_refresh_requested"}}"
+        data-cache-refresh-failed="{{tr $.lang "service_worker_cache_refresh_failed"}}"></div>
+    <div class="page-layout">
+        {{template "sections.html" $}}
+        <div class="page-content">
+
+    <section class="account-section" id="admin-registrations" data-page-section>
+        <header>
+            <h2>{{tr $.lang "registrations"}}</h2>
+        </header>
+        <div class="admin-form">
+            <div class="form-group-inline">
+                <input type="checkbox" id="registrations" {{if truth $.cfg.registrations_open}}checked{{end}} />
+                <label for="registrations">{{tr $.lang "enable_user_registrations"}}</label>
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="inviteOnlyRegistration" {{if truth $.cfg.invite_only_registration}}checked{{end}} />
+                <label for="inviteOnlyRegistration">{{tr $.lang "invite_only_registration"}}</label>
+            </div>
+            <div class="form-group">
+                <label for="maxUsers">{{tr $.lang "maximum_number_users"}}</label>
+                <input type="number" id="maxUsers" autocomplete="off" value="{{$.cfg.max_users}}" />
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "max_users_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "registration_disable_login_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "invite_only_registration_info"}}
+                </p>
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="requireEmail" {{if truth $.cfg.require_email_verification}}checked{{end}}
+                    {{if not $.cfg.smtp_address}}disabled{{end}} />
+                <label for="requireEmail">
+                    {{tr $.lang "require_email_verification"}}
+                </label>
+            </div>
+            {{if not $.cfg.smtp_address}}
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{tr $.lang "configure_smtp_settings_to_enable"}}
+                    </p>
+                </div>
+                {{end}}
+            <div class="form-group">
+                <label for="serverUrl">{{tr $.lang "server_url"}}</label>
+                <input type="text" id="serverUrl" {{if $.managed.server_url}}disabled{{end}} autocomplete="off" value="{{$.cfg.server_url}}" />
+            </div>
+            <div class="form-group">
+                <label for="customEditionTitle">{{tr $.lang "custom_edition_title"}}</label>
+                <input type="text" id="customEditionTitle" autocomplete="off"
+                    value="{{$.cfg.custom_edition_title}}" />
+            </div>
+            <div class="form-group">
+                <label for="customEditionSubtitle">{{tr $.lang "custom_edition_subtitle"}}</label>
+                <textarea id="customEditionSubtitle" rows="2" autocomplete="off" wrap="soft">{{$.cfg.custom_edition_subtitle}}</textarea>
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "server_url_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "server_url_password_reset"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "custom_edition_info"}}
+                </p>
+            </div>
+            <hr>
+            <div class="form-group-inline">
+                <input type="checkbox" id="disableLogin" {{if truth $.cfg.login_disabled}}checked{{end}}
+                    {{if not $.loginDisabledAllowed}}disabled{{end}} />
+                <label for="disableLogin">{{tr $.lang "disable_login"}}</label>
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                    {{tr $.lang "disable_login_info"}}
+                </p>
+                <p>
+                    <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+                    {{tr $.lang "disable_login_info2"}}
+                </p>
+                <p>
+                    <i class="fa fa-shield-halved" aria-hidden="true"></i>
+                    {{tr $.lang "disable_login_security_info"}}
+                </p>
+                <p>
+                    <i class="fa fa-network-wired" aria-hidden="true"></i>
+                    {{tr $.lang "disable_login_security_info2"}}
+                </p>
+            </div>
+            <div class="buttons">
+                <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                    id="saveAccountRegistrations" onClick="saveAccountRegistrationsButton()" />
+            </div>
+        </div>
+    </section>
+
+    {{if ge $.userCount 0}}
+
+        <section class="account-section" id="admin-users" data-page-section>
+            <header class="collapsible-section-header">
+                <button type="button" class="collapsible-section-toggle" data-target="admin-users-body"
+                    aria-expanded="true" onClick="toggleAdminSection(this)">
+                    <span class="collapsible-section-heading">
+                        <span>{{tr $.lang "user_management"}}</span>
+                        <span class="section-count-badge">{{$.userCount}}</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-up"></i>
+                </button>
+            </header>
+            <div class="collapsible-section-body" id="admin-users-body">
+            <div class="user-card-grid">
+                {{range $.users}}
+                    <div class="user-card" data-userid="{{.id}}">
+                        <div class="user-card-header">
+                            <div class="user-card-title">
+                                <div class="user-list-icon">
+                                    <i class="fa-solid {{if .primary}}fa-user-tie{{else}}fa-id-badge{{end}}"></i>
+                                </div>
+                                <span>{{.username}}</span>
+                            </div>
+                            {{if .primary}}
+                                <span class="user-role-badge">{{tr $.lang "administrator_user_group"}}</span>
+                                {{end}}
+                        </div>
+                        <div class="user-list-row">
+                            <div title="{{tr $.lang "user_id"}}">
+                                <span class="user-card-label">{{tr $.lang "user_id"}}</span>
+                                <div class="user-card-meta-inline">
+                                    <strong>{{.id}}</strong>
+                                    <button type="button" class="secondary-button thin user-id-copy-button"
+                                        onClick="copyUserId({{.id}}, this)">
+                                        <i class="fa-regular fa-copy"></i>
+                                        <span>{{tr $.lang "copy_user_id"}}</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div title="{{tr $.lang "username"}}">
+                                <span class="user-card-label">{{tr $.lang "username"}}</span>
+                                <strong>{{.username}}</strong>
+                            </div>
+                            <div title="{{tr $.lang "email"}}">
+                                <span class="user-card-label">{{tr $.lang "email"}}</span>
+                                <a href="mailto:{{.email}}">{{.email}}</a>
+                            </div>
+                        </div>
+                        <div class="user-list-actions">
+                            <div class="user-group-control">
+                                <label for="user-group-{{.id}}">{{tr $.lang "user_group"}}</label>
+                                {{if .primary}}
+                                    <span class="user-group-badge admin">
+                                        {{.user_group}}
+                                    </span>
+                                    {{else}}
+                                    <select id="user-group-{{.id}}" class="user-group-select"
+                                        data-current-value="{{.user_group}}"
+                                        onchange="updateUserGroup({{.id}}, this)">
+                                        <option value="free" {{if same .user_group "free"}}selected{{end}}>
+                                            {{tr $.lang "free_user_group"}}
+                                        </option>
+                                        <option value="trusted" {{if same .user_group "trusted"}}selected{{end}}>
+                                            {{tr $.lang "trusted_user_group"}}
+                                        </option>
+                                    </select>
+                                    {{end}}
+                            </div>
+                            <input type="button" class="secondary-button thin"
+                                value="{{tr $.lang "reset_and_generate_temporary_password"}}"
+                                data-confirm-message="{{tr $.lang "confirm_reset_and_generate_temporary_password"}}"
+                                onClick="resetUserPassword({{.id}}, this)" />
+                            {{if not .primary}}
+                                <button class="image-button medium" onClick="removeUser({{.id}})"
+                                    title="{{tr $.lang "delete_user"}}">
+                                    {{icon "delete"}}
+                                </button>
+                                {{else}}
+                                <button class="image-button medium disabled" disabled
+                                    title="{{tr $.lang "delete_user"}}">
+                                    {{icon "delete"}}
+                                </button>
+                                {{end}}
+
+                        </div>
+                    </div>
+                    {{end}}
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "delete_user_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "user_group_management_info"}}
+                </p>
+            </div>
+            <h2>{{tr $.lang "create_user"}}</h2>
+            <div class="form-group">
+                <input type="text" id="newUsername" autocomplete="off"
+                    placeholder="{{tr $.lang "username"}}" />
+            </div>
+            <div class="form-group">
+                <input type="email" id="newEmail" autocomplete="off"
+                    placeholder="{{tr $.lang "email"}}" />
+            </div>
+            <div class="form-group-inline">
+                <input type="password" id="newPassword" autocomplete="off"
+                    placeholder="{{tr $.lang "password"}}" />
+                <input type="submit" class="thin" value="{{tr $.lang "add"}}" id="addUserButton"
+                    onClick="addUserButton()" />
+            </div>
+            </div>
+        </section>
+
+        {{end}}
+
+    <section class="account-section" id="admin-recycle-bin" data-page-section>
+        <header class="collapsible-section-header">
+            <button type="button" class="collapsible-section-toggle" data-target="admin-recycle-bin-body"
+                aria-expanded="true" onClick="toggleAdminSection(this)">
+                <span class="collapsible-section-heading">
+                    <span>{{tr $.lang "recycle_bin"}}</span>
+                    <span class="section-count-badge">{{$.trashedUserCount}}</span>
+                </span>
+                <i class="fa-solid fa-chevron-up"></i>
+            </button>
+        </header>
+        <div class="collapsible-section-body" id="admin-recycle-bin-body">
+            {{if $.trashedUsers}}
+                <div class="ban-user-list">
+                    {{range $.trashedUsers}}
+                        <div class="ban-user-card" data-trashed-userid="{{.id}}">
+                            <div class="user-list-row">
+                                <div>
+                                    <div class="user-list-icon">
+                                        <i class="fa-solid fa-user-lock"></i>
+                                    </div>
+                                    {{.username}}
+                                </div>
+                                <div>
+                                    <div class="user-list-icon">
+                                        <i class="fa-solid fa-envelope"></i>
+                                    </div>
+                                    <a href="mailto:{{.email}}">{{.email}}</a>
+                                </div>
+                            </div>
+                            <div class="recycle-bin-user-meta">
+                                <div class="ban-user-stats">
+                                    <div class="ban-user-stat">
+                                        <span>{{tr $.lang "user_id"}}</span>
+                                        <strong>{{.id}}</strong>
+                                    </div>
+                                    <div class="ban-user-stat">
+                                        <span>{{tr $.lang "user_group"}}</span>
+                                        <strong>{{.userGroupLabel}}</strong>
+                                    </div>
+                                    <div class="ban-user-stat">
+                                        <span>{{tr $.lang "banned_user_subscription_count"}}</span>
+                                        <strong>{{.subscription_count}}</strong>
+                                    </div>
+                                    <div class="ban-user-stat">
+                                        <span>{{tr $.lang "banned_user_uploaded_image_count"}}</span>
+                                        <strong>{{.subscription_image_count}}</strong>
+                                    </div>
+                                    <div class="ban-user-stat">
+                                        <span>{{tr $.lang "banned_user_avatar_count"}}</span>
+                                        <strong>{{.avatar_count}}</strong>
+                                    </div>
+                                </div>
+                                <p><strong>{{tr $.lang "recycle_bin_reason_label"}}:</strong> {{.trash_reason}}</p>
+                                <p><strong>{{tr $.lang "recycle_bin_trashed_at"}}:</strong> {{.trashed_at}}</p>
+                                <p><strong>{{tr $.lang "recycle_bin_scheduled_delete_at"}}:</strong> <span data-scheduled-delete-display>{{.scheduled_delete_at}}</span></p>
+                                <div class="ban-user-schedule-controls">
+                                    <input type="datetime-local" class="scheduled-delete-input" value="{{.scheduledDeleteLocalValue}}" />
+                                    <input type="button" class="secondary-button thin" value="{{tr $.lang "save_scheduled_delete_time"}}"
+                                        onClick="updateScheduledDeleteAt({{.id}}, this)" />
+                                </div>
+                            </div>
+                            <div class="user-list-actions">
+                                <input type="button" class="secondary-button thin" value="{{tr $.lang "restore_user"}}"
+                                    onClick="restoreUser({{.id}})" />
+                                <input type="button" class="warning-button thin" value="{{tr $.lang "permanently_delete_user"}}"
+                                    onClick="permanentlyDeleteUser({{.id}})" />
+                            </div>
+                        </div>
+                        {{end}}
+                </div>
+                {{else}}
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{tr $.lang "recycle_bin_empty"}}
+                    </p>
+                </div>
+                {{end}}
+        </div>
+    </section>
+
+    <section class="account-section" id="admin-image-settings" data-page-section>
+        <header>
+            <h2>{{tr $.lang "subscription_image_settings"}}</h2>
+        </header>
+        <div class="admin-form">
+            <div class="form-group-inline">
+                <div class="grow">
+                    <label for="subscriptionImageExternalUrlLimit">{{tr $.lang "subscription_image_external_url_limit"}}</label>
+                    <input type="number" id="subscriptionImageExternalUrlLimit" min="1" max="50" value="{{$.cfg.subscription_image_external_url_limit}}" />
+                </div>
+                <div class="grow">
+                    <label for="trustedSubscriptionUploadLimit">{{tr $.lang "trusted_subscription_upload_limit"}}</label>
+                    <input type="number" id="trustedSubscriptionUploadLimit" min="0" max="20" value="{{$.cfg.trusted_subscription_upload_limit}}" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="subscriptionImageMaxSizeMb">{{tr $.lang "subscription_image_max_size_mb"}}</label>
+                <input type="number" id="subscriptionImageMaxSizeMb" min="1" max="50" value="{{$.cfg.subscription_image_max_size_mb}}" />
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{$.allowedImages}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "subscription_image_storage_info"}}
+                </p>
+            </div>
+            <div class="buttons">
+                <input type="button" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                    id="saveSubscriptionImageSettingsButton" onClick="saveSubscriptionImageSettingsButton()" />
+            </div>
+        </div>
+    </section>
+
+    <section class="account-section" id="admin-invite-codes" data-page-section>
+        <header class="collapsible-section-header">
+            <button type="button" class="collapsible-section-toggle" data-target="admin-invite-codes-body"
+                aria-expanded="true" onClick="toggleAdminSection(this)">
+                <span class="collapsible-section-heading">
+                    <span>{{tr $.lang "invite_code_management"}}</span>
+                    <span class="section-count-badge">{{plus $.activeInviteCodeCount $.deletedInviteCodeCount}}</span>
+                </span>
+                <i class="fa-solid fa-chevron-up"></i>
+            </button>
+        </header>
+        <div class="collapsible-section-body" id="admin-invite-codes-body">
+        <div class="admin-form">
+            <div class="form-group-inline">
+                <div class="grow">
+                    <label for="inviteCodeMaxUses">{{tr $.lang "invite_code_max_uses"}}</label>
+                    <input type="number" id="inviteCodeMaxUses" min="1" value="1" />
+                </div>
+                <input type="button" class="thin" value="{{tr $.lang "generate_invite_code"}}"
+                    id="generateInviteCodeButton" onClick="generateInviteCode()" />
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "invite_code_usage_info"}}
+                </p>
+            </div>
+            <div class="section-tabs" data-tab-group="invite-codes">
+                <button type="button" class="section-tab-button is-active"
+                    onClick="switchAdminTab('invite-codes', 'active', this)">
+                    <span>{{tr $.lang "active_invite_codes"}}</span>
+                    <span class="section-count-badge">{{$.activeInviteCodeCount}}</span>
+                </button>
+                <button type="button" class="section-tab-button"
+                    onClick="switchAdminTab('invite-codes', 'deleted', this)">
+                    <span>{{tr $.lang "deleted_invite_codes"}}</span>
+                    <span class="section-count-badge">{{$.deletedInviteCodeCount}}</span>
+                </button>
+            </div>
+            <div class="section-tab-panel is-active" data-tab-panel="invite-codes" data-tab-id="active">
+                {{if $.activeInviteCodes}}
+                    <div class="invite-code-list">
+                        {{range $.activeInviteCodes}}
+                            <div class="invite-code-card" data-invite-code-id="{{.id}}">
+                                <div class="invite-code-header">
+                                    <code>{{.code}}</code>
+                                    <span class="invite-code-status">{{tr $.lang "invite_code_active_status"}}</span>
+                                </div>
+                                <p>{{tr $.lang "invite_code_max_uses"}}: {{.max_uses}}</p>
+                                <p>{{tr $.lang "invite_code_uses_count"}}: {{.uses_count}}</p>
+                                <p>{{tr $.lang "created_by"}}: {{.creator_name}}</p>
+                                <p>{{tr $.lang "used_by"}}: {{.usageSummary}}</p>
+                                <div class="buttons">
+                                    <input type="button" class="warning-button thin" value="{{tr $.lang "delete_invite_code"}}"
+                                        onClick="deleteInviteCode({{.id}})" />
+                                </div>
+                            </div>
+                            {{end}}
+                    </div>
+                    {{else}}
+                    <div class="settings-notes">
+                        <p>
+                            <i class="fa-solid fa-circle-info"></i>
+                            {{tr $.lang "active_invite_code_list_empty"}}
+                        </p>
+                    </div>
+                    {{end}}
+            </div>
+            <div class="section-tab-panel" data-tab-panel="invite-codes" data-tab-id="deleted">
+                {{if $.deletedInviteCodes}}
+                    <div class="invite-code-list">
+                        {{range $.deletedInviteCodes}}
+                            <div class="invite-code-card is-deleted" data-invite-code-id="{{.id}}">
+                                <div class="invite-code-header">
+                                    <code>{{.code}}</code>
+                                    <span class="invite-code-status">{{tr $.lang "invite_code_deleted_status"}}</span>
+                                </div>
+                                <p>{{tr $.lang "invite_code_max_uses"}}: {{.max_uses}}</p>
+                                <p>{{tr $.lang "invite_code_uses_count"}}: {{.uses_count}}</p>
+                                <p>{{tr $.lang "created_by"}}: {{.creator_name}}</p>
+                                <p>{{tr $.lang "used_by"}}: {{.usageSummary}}</p>
+                                <p>{{tr $.lang "deleted_at"}}: {{.deleted_at}}</p>
+                                <div class="buttons">
+                                    <input type="button" class="warning-button thin" value="{{tr $.lang "permanently_delete_invite_code"}}"
+                                        data-confirm-message="{{tr $.lang "confirm_permanently_delete_invite_code"}}"
+                                        onClick="permanentlyDeleteInviteCode({{.id}}, this)" />
+                                </div>
+                            </div>
+                            {{end}}
+                    </div>
+                    {{else}}
+                    <div class="settings-notes">
+                        <p>
+                            <i class="fa-solid fa-circle-info"></i>
+                            {{tr $.lang "deleted_invite_code_list_empty"}}
+                        </p>
+                    </div>
+                    {{end}}
+            </div>
+        </div>
+        </div>
+    </section>
+
+    <section class="account-section" id="admin-oidc" data-page-section>
+        <header>
+            <h2>{{tr $.lang "oidc_settings"}}</h2>
+        </header>
+        <div class="admin-form">
+            <div class="form-group-inline">
+                <input type="checkbox" id="oidcEnabled" {{if truth $.oidc.enabled}}checked{{end}}
+                    {{if $.oidcManaged.enabled}}disabled data-managed="1"{{end}}
+                    onchange="toggleOidcEnabled()" />
+                <label for="oidcEnabled">{{tr $.lang "oidc_oauth_enabled"}}</label>
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcName" placeholder="{{tr $.lang "provider_name"}}" autocomplete="off"
+                    value="{{$.oidc.name}}"
+                    {{if $.oidcManaged.name}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcClientId" placeholder="{{tr $.lang "client_id"}}" autocomplete="off"
+                    value="{{$.oidc.client_id}}"
+                    {{if $.oidcManaged.client_id}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="password" id="oidcClientSecret" placeholder="{{tr $.lang "client_secret"}}" autocomplete="new-password"
+                    value="" data-secret-configured="{{$.oidc.client_secret_configured}}"
+                    {{if $.oidcManaged.client_secret}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcAuthUrl" placeholder="{{tr $.lang "auth_url"}}" autocomplete="off"
+                    value="{{$.oidc.authorization_url}}"
+                    {{if $.oidcManaged.authorization_url}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcTokenUrl" placeholder="{{tr $.lang "token_url"}}" autocomplete="off"
+                    value="{{$.oidc.token_url}}"
+                    {{if $.oidcManaged.token_url}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcUserInfoUrl" placeholder="{{tr $.lang "user_info_url"}}" autocomplete="off"
+                    value="{{$.oidc.user_info_url}}"
+                    {{if $.oidcManaged.user_info_url}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcRedirectUrl" placeholder="{{tr $.lang "redirect_url"}}" autocomplete="off"
+                    value="{{$.oidc.redirect_url}}"
+                    {{if $.oidcManaged.redirect_url}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcLogoutUrl" placeholder="{{tr $.lang "logout_url"}}" autocomplete="off"
+                    value="{{$.oidc.logout_url}}"
+                    {{if $.oidcManaged.logout_url}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcUserIdentifierField" placeholder="{{tr $.lang "user_identifier_field"}}" autocomplete="off"
+                    value="{{$.oidc.user_identifier_field}}"
+                    {{if $.oidcManaged.user_identifier_field}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="text" id="oidcScopes" placeholder="{{tr $.lang "scopes"}}" autocomplete="off"
+                    value="{{$.oidc.scopes}}"
+                    {{if $.oidcManaged.scopes}}disabled data-managed="1"{{end}} />
+            </div>
+            <div class="form-group">
+                <input type="hidden" id="oidcAuthStyle" placeholder="{{tr $.lang "auth_style"}}" autocomplete="off"
+                    value="{{$.oidc.auth_style}}" />
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="oidcAutoCreateUser" {{if truth $.oidc.auto_create_user}}checked{{end}}
+                    {{if $.oidcManaged.auto_create_user}}disabled data-managed="1"{{end}} />
+                <label for="oidcAutoCreateUser">{{tr $.lang "create_user_automatically"}}</label>
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="oidcPasswordLoginDisabled"
+                    {{if truth $.oidc.password_login_disabled}}checked{{end}}
+                    {{if $.oidcManaged.password_login_disabled}}disabled data-managed="1"{{end}} />
+                <label for="oidcPasswordLoginDisabled">{{tr $.lang "disable_password_login"}}</label>
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="oidcRequireEmailVerified"
+                    {{if truth $.oidc.require_email_verified}}checked{{end}}
+                    {{if $.oidcManaged.require_email_verified}}disabled data-managed="1"{{end}} />
+                <label for="oidcRequireEmailVerified">{{tr $.lang "require_email_verified_linking"}}</label>
+            </div>
+            {{if or $.oidcManaged $.oidcNotes}}
+                <div class="settings-notes">
+                    {{if $.oidcManaged}}
+                        <p><i class="fa-solid fa-circle-info"></i> {{tr $.lang "oidc_env_managed_info"}}</p>
+                    {{end}}
+                    {{range $.oidcNotes}}
+                        <p><i class="fa-solid fa-circle-info"></i>
+                            {{.}}
+                        </p>
+                    {{end}}
+                </div>
+            {{end}}
+            <div class="buttons">
+                <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                    id="saveOidcSettingsButton" onClick="saveOidcSettingsButton()" />
+            </div>
+        </div>
+
+    </section>
+
+    {{if or $.managed $.instanceNotes}}
+    <div class="settings-notes">
+        <p>{{tr $.lang "instance_environment_managed"}}</p>
+        {{range $.instanceNotes}}
+            <p>{{.}}</p>
+        {{end}}
+    </div>
+    {{end}}
+    <section class="account-section" id="admin-smtp" data-page-section>
+        <header>
+            <h2>{{tr $.lang "smtp_settings"}}</h2>
+        </header>
+        <div class="admin-form">
+            <div class="form-group-inline">
+                <input type="text" name="smtpaddress" id="smtpaddress" {{if $.managed.smtp_address}}disabled{{end}} autocomplete="off"
+                    placeholder="{{tr $.lang "smtp_address"}}" value="{{$.cfg.smtp_address}}" />
+                <input type="text" name="smtpport" id="smtpport" {{if $.managed.smtp_port}}disabled{{end}} autocomplete="off"
+                    placeholder="{{tr $.lang "port"}}" class="one-third" value="{{$.cfg.smtp_port}}" />
+            </div>
+            <div class="form-group-inline">
+                <div>
+                    <input type="radio" name="encryption" id="encryptionnone" {{if $.managed.encryption}}disabled{{end}} value="none"
+                        {{if or (not $.cfg.encryption) (eq $.cfg.encryption "none")}}checked{{end}} />
+                    <label for="encryptionnone">{{tr $.lang "none"}}</label>
+                </div>
+                <div>
+                    <input type="radio" name="encryption" id="encryptiontls" {{if $.managed.encryption}}disabled{{end}} value="tls"
+                        {{if same $.cfg.encryption "tls"}}checked{{end}} />
+                    <label for="encryptiontls">{{tr $.lang "tls"}}</label>
+                </div>
+                <div>
+                    <input type="radio" name="encryption" id="encryptionssl" {{if $.managed.encryption}}disabled{{end}} value="ssl"
+                        {{if same $.cfg.encryption "ssl"}}checked{{end}} />
+                    <label for="encryptionssl">{{tr $.lang "ssl"}}</label>
+                </div>
+            </div>
+            <div class="form-group-inline">
+                <input type="text" name="smtpusername" id="smtpusername" {{if $.managed.smtp_username}}disabled{{end}} autocomplete="off"
+                    placeholder="{{tr $.lang "smtp_username"}}" value="{{$.cfg.smtp_username}}" />
+            </div>
+            <div class="form-group-inline">
+                <input type="password" name="smtppassword" id="smtppassword" data-configured="{{.smtpConfigured}}" {{if $.managed.smtp_password}}disabled{{end}} autocomplete="off"
+                    placeholder="{{tr $.lang "smtp_password"}}" value="" />
+            </div>
+            <div class="form-group-inline">
+                <input type="text" name="fromemail" id="fromemail" {{if $.managed.from_email}}disabled{{end}} autocomplete="off"
+                    placeholder="{{tr $.lang "from_email"}}" value="{{$.cfg.from_email}}" />
+            </div>
+            <div class="buttons">
+                <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "test"}}"
+                    id="testSmtpSettingsButton" onClick="testSmtpSettingsButton()" />
+                <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                    id="saveSmtpSettingsButton" onClick="saveSmtpSettingsButton()" />
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i> {{tr $.lang "smtp_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "smtp_usage_info"}}
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <style>
+      #admin-providers [hidden] {display:none!important}
+      #admin-providers form {padding: 12px 0}
+      #admin-providers form + form {border-top: 1px solid var(--border-color, #8883)}
+      #admin-providers h3 {margin-block: 4px 10px}
+      #admin-providers label {overflow-wrap:anywhere}
+      #admin-providers textarea {width:100%; min-height:68px}
+    </style>
+    <section class="account-section" id="admin-providers" data-page-section>
+        <header><h2>{{tr .lang "instance_notifications"}}</h2></header>
+        <div class="admin-form">
+          {{range .notificationProviders}}
+          <form data-provider-settings>
+            <h3>{{tr $.lang .title}}</h3>
+            <div class="settings-notes"><p>{{tr $.lang .explanation}}</p></div>
+            {{if .server}}
+            <div class="form-group">
+              <label for="instance-{{.server}}">{{tr $.lang "url"}}</label>
+              <input type="url" autocomplete="off" placeholder="https://" id="instance-{{.server}}" name="{{.server}}"
+                value="{{index $.cfg .server}}" {{if index $.managed .server}}disabled title="{{tr $.lang "managed_by_environment"}}"{{end}}>
+            </div>
+            {{end}}
+            {{if .key}}
+            <div class="form-group">
+              <label for="instance-{{.key}}">{{tr $.lang .keyLabel}}</label>
+              {{if same .key "ntfy_headers"}}
+              <textarea rows="2" class="thin" id="instance-{{.key}}" name="{{.key}}" spellcheck="false" autocomplete="off" placeholder="{{if index $.configured .key}}••••••••{{end}}" {{if index $.managed .key}}disabled{{end}}></textarea>
+              {{else}}
+              <input type="password" id="instance-{{.key}}" name="{{.key}}" autocomplete="off" placeholder="{{if index $.configured .key}}••••••••{{end}}" {{if index $.managed .key}}disabled{{end}}>
+              {{end}}
+            </div>
+            {{if index $.managed .key}}<div class="settings-notes"><p>{{tr $.lang "managed_by_environment"}}</p></div>{{else}}
+            <div class="form-group-inline" data-clear-secret {{if not (index $.configured .key)}}hidden{{end}}>
+              <input id="clear-{{.key}}" name="clear_{{.key}}" type="checkbox">
+              <label for="clear-{{.key}}">{{tr $.lang "clear"}} {{tr $.lang .keyLabel}}</label>
+            </div>
+            {{end}}
+            {{end}}
+            <div class="buttons"><button type="submit" class="button thin mobile-grow">{{tr $.lang "save"}}</button></div>
+          </form>
+          {{end}}
+        </div>
+    </section>
+
+    <section class="account-section" id="admin-security" data-page-section>
+    <header>
+        <h2>{{tr $.lang "security_settings"}}</h2> </header>
+    <div class="admin-form">
+        <div id="adminSystemOverviewPanel" class="system-overview-panel"
+            data-system-overview-status="{{$.overview.status}}"
+            data-refresh-success="{{tr $.lang "system_overview_refreshed"}}"
+            data-refresh-failed="{{tr $.lang "system_overview_refresh_failed"}}">
+            <div class="system-overview-header">
+                <div>
+                    <h3>{{tr $.lang "system_overview"}}</h3>
+                    <p>{{tr $.lang "system_overview_info"}}</p>
+                </div>
+                <div class="system-overview-actions">
+                    <span class="maintenance-recommendation-badge" data-system-overview-status-badge>
+                        {{$.overview.status_label}}
+                    </span>
+                    <button type="button" class="secondary-button tiny" id="refreshSystemOverviewButton" onClick="refreshAdminSystemOverview(this)">
+                        {{tr $.lang "refresh_system_overview"}}
+                    </button>
+                </div>
+            </div>
+            <div class="system-overview-grid" data-system-overview-grid>
+                {{range $.overview.cards}}
+                    <article class="system-overview-card severity-{{.tone}}">
+                        <span>
+                            <i class="{{.icon}}"></i>
+                            {{.label}}
+                        </span>
+                        <strong>{{.value}}</strong>
+                        {{if .detail}}
+                            <small>{{.detail}}</small>
+                        {{end}}
+                    </article>
+                {{end}}
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="rateLimitPresetSelect">{{tr $.lang "rate_limit_presets"}}</label>
+            <select id="rateLimitPresetSelect">
+                <option value="">{{tr $.lang "select_a_preset"}}</option>
+                {{range $.rateLimitPresets}}
+                    <option value="{{.id}}">{{.name}}</option>
+                    {{end}}
+            </select>
+        </div>
+            <div class="buttons">
+                <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "apply_preset"}}"
+                    onClick="window.WallosAdminRateLimit?.applyRateLimitPresetButton?.()" />
+                <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "save_preset"}}"
+                    onClick="window.WallosAdminRateLimit?.saveRateLimitPresetButton?.()" />
+                <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "add_preset"}}"
+                    onClick="window.WallosAdminRateLimit?.addRateLimitPresetButton?.()" />
+                <input type="button" class="warning-button thin mobile-grow" value="{{tr $.lang "delete_preset"}}"
+                    onClick="window.WallosAdminRateLimit?.deleteRateLimitPresetButton?.()" />
+        </div>
+        <div class="form-group-inline">
+            <input type="checkbox" id="advancedRateLimitEnabled" {{if truth $.cfg.advanced_rate_limit_enabled}}checked{{end}} />
+            <label for="advancedRateLimitEnabled">{{tr $.lang "enable_advanced_rate_limits"}}</label>
+        </div>
+        <div class="form-group">
+            <label for="login_rate_limit_max_attempts">{{tr $.lang "login_rate_limit_max_attempts"}}</label>
+            <input type="number" name="login_rate_limit_max_attempts" id="login_rate_limit_max_attempts" min="1" max="50"
+                autocomplete="off" value="{{$.cfg.login_rate_limit_max_attempts}}" />
+        </div>
+        <div class="form-group">
+            <label for="login_rate_limit_block_minutes">{{tr $.lang "login_rate_limit_block_minutes"}}</label>
+            <input type="number" name="login_rate_limit_block_minutes" id="login_rate_limit_block_minutes" min="1" max="1440"
+                autocomplete="off" value="{{$.cfg.login_rate_limit_block_minutes}}" />
+        </div>
+        <div class="account-budget-grid">
+            <div class="form-group">
+                <label for="backend_request_limit_per_minute">{{tr $.lang "backend_request_limit_per_minute"}}</label>
+                <input type="number" id="backend_request_limit_per_minute" min="1" max="5000" autocomplete="off"
+                    value="{{$.cfg.backend_request_limit_per_minute}}" />
+            </div>
+            <div class="form-group">
+                <label for="backend_request_limit_per_hour">{{tr $.lang "backend_request_limit_per_hour"}}</label>
+                <input type="number" id="backend_request_limit_per_hour" min="1" max="20000" autocomplete="off"
+                    value="{{$.cfg.backend_request_limit_per_hour}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_upload_limit_per_minute">{{tr $.lang "image_upload_limit_per_minute"}}</label>
+                <input type="number" id="image_upload_limit_per_minute" min="1" max="1000" autocomplete="off"
+                    value="{{$.cfg.image_upload_limit_per_minute}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_upload_limit_per_hour">{{tr $.lang "image_upload_limit_per_hour"}}</label>
+                <input type="number" id="image_upload_limit_per_hour" min="1" max="10000" autocomplete="off"
+                    value="{{$.cfg.image_upload_limit_per_hour}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_upload_mb_per_minute">{{tr $.lang "image_upload_mb_per_minute"}}</label>
+                <input type="number" id="image_upload_mb_per_minute" min="1" max="50000" autocomplete="off"
+                    value="{{$.cfg.image_upload_mb_per_minute}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_upload_mb_per_hour">{{tr $.lang "image_upload_mb_per_hour"}}</label>
+                <input type="number" id="image_upload_mb_per_hour" min="1" max="200000" autocomplete="off"
+                    value="{{$.cfg.image_upload_mb_per_hour}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_download_limit_per_minute">{{tr $.lang "image_download_limit_per_minute"}}</label>
+                <input type="number" id="image_download_limit_per_minute" min="1" max="10000" autocomplete="off"
+                    value="{{$.cfg.image_download_limit_per_minute}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_download_limit_per_hour">{{tr $.lang "image_download_limit_per_hour"}}</label>
+                <input type="number" id="image_download_limit_per_hour" min="1" max="50000" autocomplete="off"
+                    value="{{$.cfg.image_download_limit_per_hour}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_download_mb_per_minute">{{tr $.lang "image_download_mb_per_minute"}}</label>
+                <input type="number" id="image_download_mb_per_minute" min="1" max="50000" autocomplete="off"
+                    value="{{$.cfg.image_download_mb_per_minute}}" />
+            </div>
+            <div class="form-group">
+                <label for="image_download_mb_per_hour">{{tr $.lang "image_download_mb_per_hour"}}</label>
+                <input type="number" id="image_download_mb_per_hour" min="1" max="200000" autocomplete="off"
+                    value="{{$.cfg.image_download_mb_per_hour}}" />
+            </div>
+        </div>
+        <div class="form-group-inline">
+            <input type="text" name="local_webhook_notifications_allowlist" id="local_webhook_notifications_allowlist" {{if .managed.local_webhook_notifications_allowlist}}disabled title="{{tr .lang "ssrf_allowlist_env_managed"}}"{{end}} autocomplete="off"
+                placeholder="{{tr $.lang "local_webhook_allowlist_placeholder"}}" value="{{$.cfg.local_webhook_notifications_allowlist}}" />
+        </div>
+
+        <div class="buttons">
+            <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                id="saveSecuritySettingsButton" onClick="window.WallosAdminRateLimit?.saveSecuritySettingsButton?.()" />
+        </div>
+
+        <div class="settings-notes">
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "login_rate_limit_max_attempts_info"}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "login_rate_limit_block_minutes_info"}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "advanced_rate_limits_info"}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "ssrf_protection_info"}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "local_webhook_info"}}
+            </p>
+        </div>
+        <div class="access-log-summary-grid">
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "security_anomalies"}}</span>
+                <strong data-observability-count="security_total">{{$.securityAnomalyCount}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "recent_security_anomalies"}}</span>
+                <strong data-observability-count="security_recent_24h">{{$.securityAnomalyRecentCount}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "recent_client_runtime_errors"}}</span>
+                <strong data-observability-count="client_runtime_24h">{{$.clientRuntimeRecentCount}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "recent_request_failures"}}</span>
+                <strong data-observability-count="request_failure_24h">{{$.requestFailureRecentCount}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "slow_requests_24h"}}</span>
+                <strong data-observability-count="slow_request_24h">{{$.slowRequestRecentCount}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "service_worker_versions"}}</span>
+                <strong class="compact-summary-text">{{$.serviceWorkerVersionSummary}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "service_worker_registration_state"}}</span>
+                <strong id="admin-sw-registration-state">-</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "service_worker_controller_state"}}</span>
+                <strong id="admin-sw-controller-state">-</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "client_cache_status"}}</span>
+                <strong class="compact-summary-text" id="admin-client-cache-state">-</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "recent_anomaly_type_breakdown"}}</span>
+                <strong class="compact-summary-text" data-observability-type-summary>{{$.securityAnomalyTypeSummary}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "service_worker_last_refresh_request"}}</span>
+                <strong class="compact-summary-text" data-observability-cache-refresh>{{$.adminCacheRefreshRequestedAt}}</strong>
+            </div>
+            <div class="backup-summary-card">
+                <span>{{tr $.lang "runtime_observability_generated_at"}}</span>
+                <strong class="compact-summary-text" data-observability-generated-at>-</strong>
+            </div>
+        </div>
+        <div class="runtime-observability-panel">
+            <div class="runtime-observability-header">
+                <div>
+                    <h3>{{tr $.lang "runtime_observability"}}</h3>
+                    <p>{{tr $.lang "runtime_observability_info"}}</p>
+                </div>
+                <div class="runtime-observability-actions">
+                    <button type="button" class="secondary-button thin" id="openClientRuntimeAnomaliesButton"
+                        onClick="window.WallosAdminAccessLogs?.openSecurityAnomaliesModal?.({ anomaly_type: 'client_runtime' })">
+                        {{tr $.lang "open_frontend_errors"}}
+                    </button>
+                    <button type="button" class="secondary-button thin" id="openRequestFailureAnomaliesButton"
+                        onClick="window.WallosAdminAccessLogs?.openSecurityAnomaliesModal?.({ anomaly_type: 'request_failure' })">
+                        {{tr $.lang "open_request_failures"}}
+                    </button>
+                    <button type="button" class="secondary-button thin" id="openSlowRequestsButton"
+                        onClick="window.WallosAdminAccessLogs?.openAccessLogsModal?.({ min_duration_ms: '1500' })">
+                        {{tr $.lang "open_slow_requests"}}
+                    </button>
+                    <button type="button" class="button thin" id="refreshRuntimeObservabilityButton" onClick="refreshRuntimeObservabilityButton(this)">
+                        {{tr $.lang "refresh_runtime_observability"}}
+                    </button>
+                </div>
+            </div>
+            <div class="runtime-slow-endpoints">
+                <div class="runtime-slow-endpoints-title">
+                    <h4>{{tr $.lang "top_slow_endpoints"}}</h4>
+                    <p>{{tr $.lang "top_slow_endpoints_info"}}</p>
+                </div>
+                <div class="runtime-slow-endpoint-grid" data-slow-endpoint-grid>
+                    {{if not $.topSlowRequestGroups}}
+                        <div class="settings-notes access-log-empty">
+                            <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "no_slow_endpoints"}}</p>
+                        </div>
+                    {{else}}
+                        {{range $.topSlowRequestGroups}}
+                            <article class="runtime-anomaly-card runtime-slow-endpoint-card">
+                                <div class="runtime-anomaly-card-header">
+                                    <span class="access-log-id-badge">{{.method}}</span>
+                                    <strong>{{.path}}</strong>
+                                    <span>{{tr $.lang "slow_endpoint_count"}}: {{.total}}</span>
+                                </div>
+                                <p>
+                                    {{tr $.lang "avg_duration_ms"}}: {{.avg_duration_ms}} ms
+                                    /
+                                    {{tr $.lang "max_duration_ms"}}: {{.max_duration_ms}} ms
+                                    /
+                                    {{tr $.lang "total_duration_ms"}}: {{.total_duration_ms}} ms
+                                    /
+                                    {{tr $.lang "failure_count"}}: {{.failure_count}}
+                                    /
+                                    {{tr $.lang "failure_rate_percent"}}: {{.failure_rate_percent}}%
+                                </p>
+                                <small>
+                                    {{tr $.lang "last_seen_at"}}:
+                                    {{.time_label}}
+                                </small>
+                                <div class="runtime-slow-endpoint-actions">
+                                    <button type="button" class="secondary-button tiny"
+                                        data-slow-endpoint-method="{{.method}}"
+                                        data-slow-endpoint-path="{{.path}}"
+                                        onClick="openAdminSlowEndpointLogs(this)">
+                                        {{tr $.lang "open_slow_endpoint_logs"}}
+                                    </button>
+                                </div>
+                            </article>
+                        {{end}}
+                    {{end}}
+                </div>
+            </div>
+            <div class="runtime-observability-feed" data-observability-feed>
+                {{if not (or $.recentSecurityAnomalies $.recentSlowRequests)}}
+                    <div class="settings-notes access-log-empty">
+                        <p><i class="fa-solid fa-circle-info"></i>{{tr $.lang "no_recent_anomalies"}}</p>
+                    </div>
+                {{else}}
+                    {{range $.recentSecurityAnomalies}}
+                        <article class="runtime-anomaly-card">
+                            <div class="runtime-anomaly-card-header">
+                                <span class="access-log-id-badge">#{{.id}}</span>
+                                <strong>{{.anomaly_type}}</strong>
+                                <span>{{.anomaly_code}}</span>
+                            </div>
+                            <p>{{.message}}</p>
+                            <small>
+                                {{.username}}
+                                · {{.ip_address}}
+                                · {{.time_label}}
+                            </small>
+                        </article>
+                    {{end}}
+                    {{range $.recentSlowRequests}}
+                        <article class="runtime-anomaly-card">
+                            <div class="runtime-anomaly-card-header">
+                                <span class="access-log-id-badge">#{{.id}}</span>
+                                <strong>{{tr $.lang "slow_request"}}</strong>
+                                <span>{{.duration_ms}} ms</span>
+                            </div>
+                            <p>
+                                {{.method}}
+                                {{.path}}
+                                · {{tr $.lang "status_code"}}:
+                                {{.status_code}}
+                            </p>
+                            <small>
+                                {{.username}}
+                                /
+                                {{.ip_address}}
+                                /
+                                {{.time_label}}
+                            </small>
+                        </article>
+                    {{end}}
+                {{end}}
+            </div>
+        </div>
+        <div class="buttons">
+            <input type="button" class="secondary-button thin mobile-grow" id="openSecurityAnomaliesButton"
+                value="{{tr $.lang "open_security_anomaly_browser"}}"
+                onClick="window.WallosAdminAccessLogs?.openSecurityAnomaliesModal?.()" />
+            <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "service_worker_clear_client_cache"}}"
+                id="clearClientCacheButton" onClick="clearClientCacheButton(this)" />
+            <input type="button" class="button thin mobile-grow" value="{{tr $.lang "service_worker_broadcast_refresh"}}"
+                id="requestClientCacheRefreshButton" onClick="requestClientCacheRefreshButton(this)" />
+        </div>
+
+        <div class="form-group-inline">
+            <input type="checkbox" id="allow_standard_users_local_webhooks" name="allow_standard_users_local_webhooks"
+                {{if truth $.cfg.allow_standard_users_local_webhooks}}checked{{end}} />
+            <label for="allow_standard_users_local_webhooks">{{tr $.lang "allow_standard_users_local_webhooks"}}</label>
+        </div>
+
+        <div class="settings-notes">
+            <p>
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                {{tr $.lang "allow_standard_users_local_webhooks_info"}}
+            </p>
+        </div>
+
+        <div class="buttons">
+            <input type="submit" class="thin mobile-grow" value="{{tr $.lang "save"}}"
+                id="saveWebhookAccessSettingsButton" onClick="window.WallosAdminRateLimit?.saveSecuritySettingsButton?.()" />
+        </div>
+    </div>
+</section>
+
+
+
+    <section class="account-section" id="admin-access-logs" data-page-section>
+        <header class="collapsible-section-header">
+            <button type="button" class="collapsible-section-toggle" data-target="admin-access-logs-body"
+                aria-expanded="true" onClick="toggleAdminSection(this)">
+                <span class="collapsible-section-heading">
+                    <span>{{tr $.lang "access_logs"}}</span>
+                    <span class="section-count-badge">{{$.recentRequestLogCount}}</span>
+                </span>
+                <i class="fa-solid fa-chevron-up"></i>
+            </button>
+        </header>
+        <div class="collapsible-section-body" id="admin-access-logs-body">
+            <div class="access-log-summary-grid">
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "recent_request_logs"}}</span>
+                    <strong>{{$.recentRequestLogCount}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "access_logs_total"}}</span>
+                    <strong>{{$.totalRequestLogCount}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "slow_requests_24h"}}</span>
+                    <strong>{{$.slowRequestRecentCount}}</strong>
+                </div>
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "access_logs_modal_info"}}
+                </p>
+            </div>
+            <div class="buttons">
+                <input type="button" class="button thin mobile-grow" id="openAccessLogsButton"
+                    value="{{tr $.lang "access_logs_open_modal"}}"
+                    onClick="window.WallosAdminAccessLogs?.openAccessLogsModal?.()" />
+            </div>
+        </div>
+    </section>
+
+    <section class="account-section" id="admin-maintenance" data-page-section>
+        <header>
+            <h2>
+                {{tr $.lang "maintenance_tasks"}}
+            </h2>
+        </header>
+        <div class="maintenance-tasks">
+            <h3>{{tr $.lang "update"}}</h3>
+            <div class="form-group">
+                {{if $.hasUpdate}}
+                    <div class="updates-list">
+                        <p>{{tr $.lang "new_version_available"}}.</p>
+                        <p>
+                            {{tr $.lang "current_version"}}:
+                            <span>
+                                {{$.version}}
+                                <a href="https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/{{$.version}}" target="_blank">
+                                    <i class="fa-solid fa-external-link"></i>
+                                </a>
+                            </span>
+                        </p>
+                        <p>
+                            {{tr $.lang "latest_version"}}:
+                            <span>
+                                {{$.latestVersion}}
+                                <a href="https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/{{$.latestVersion}}"
+                                    target="_blank">
+                                    <i class="fa-solid fa-external-link"></i>
+                                </a>
+                            </span>
+                        </p>
+                    </div>
+                    {{else}}
+                    {{tr $.lang "on_current_version"}}
+                    {{end}}
+            </div>
+            <div class="form-group-inline">
+                <input type="checkbox" id="updateNotification" {{if truth $.cfg.update_notification}}checked{{end}}
+                    onchange="toggleUpdateNotification()" />
+                <label for="updateNotification">{{tr $.lang "show_update_notification"}}</label>
+            </div>
+            <h3>{{tr $.lang "maintenance_retention_strategy"}}</h3>
+            <div class="backup-summary-grid">
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "request_log_retention_days"}}</span>
+                    <strong>{{$.maintenanceRetentionSummary.request_log_retention_days}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "security_anomaly_retention_days"}}</span>
+                    <strong>{{$.maintenanceRetentionSummary.security_anomaly_retention_days}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "rate_limit_usage_retention_days"}}</span>
+                    <strong>{{$.maintenanceRetentionSummary.rate_limit_usage_retention_days}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "maintenance_action_log_retention_days"}}</span>
+                    <strong>{{$.maintenanceRetentionSummary.maintenance_action_log_retention_days}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "maintenance_action_recent_limit"}}</span>
+                    <strong>{{$.maintenanceRetentionSummary.maintenance_action_recent_limit}}</strong>
+                </div>
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "maintenance_retention_strategy_info"}}
+                </p>
+            </div>
+            <h3>{{tr $.lang "storage_usage_summary"}}</h3>
+            <div id="adminMaintenanceStorageSummary" class="backup-summary-grid"
+                data-storage-summary="{{$.maintenanceStorageSummaryJson}}">
+            </div>
+            <h3>{{tr $.lang "maintenance_recommendations"}}</h3>
+            <div id="adminMaintenanceRecommendations" class="maintenance-recommendation-grid"
+                data-maintenance-recommendations="{{$.maintenanceRecommendationSummaryJson}}"
+                data-slow-request-threshold="1500"
+                data-confirm-template="{{tr $.lang "maintenance_recommendation_action_confirm"}}">
+            </div>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "storage_usage_info"}}
+                </p>
+                <p>
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    {{tr $.lang "log_growth_risk_info"}}
+                </p>
+            </div>
+            <div class="inline-row">
+                <input type="button" value="{{tr $.lang "refresh_storage_usage"}}" class="button tiny mobile-grow"
+                    id="refreshStorageUsageButton"
+                    onclick="runAdminMaintenanceAction('get_storage_usage', this)">
+                <input type="button" value="{{tr $.lang "refresh_maintenance_recommendations"}}" class="secondary-button tiny mobile-grow"
+                    id="refreshMaintenanceRecommendationsButton"
+                    onclick="runAdminMaintenanceAction('get_maintenance_recommendations', this)">
+            </div>
+            <h3>{{tr $.lang "subscription_image_audit"}}</h3>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "subscription_image_audit_info"}}
+                </p>
+            </div>
+            <div class="inline-row">
+                <input type="button" value="{{tr $.lang "scan_subscription_images"}}" class="button tiny mobile-grow"
+                    onclick="runAdminMaintenanceAction('scan_subscription_images', this)">
+                <input type="button" value="{{tr $.lang "export_subscription_image_audit"}}" class="secondary-button tiny mobile-grow"
+                    onclick="exportAdminSubscriptionImageAuditCsv()">
+                <input type="button" value="{{tr $.lang "reuse_oversized_subscription_image_variants"}}" class="secondary-button tiny mobile-grow"
+                    onclick="runAdminMaintenanceAction('reuse_oversized_subscription_image_variants', this)"
+                    data-confirm-message="{{tr $.lang "reuse_oversized_subscription_image_variants_confirm"}}">
+                <input type="button" value="{{tr $.lang "cleanup_subscription_image_orphans"}}" class="secondary-button tiny mobile-grow"
+                    onclick="runAdminMaintenanceAction('cleanup_subscription_image_orphans', this)"
+                    data-confirm-message="{{tr $.lang "cleanup_subscription_image_orphans_confirm"}}">
+                <input type="button" value="{{tr $.lang "run_sqlite_maintenance"}}" class="secondary-button tiny mobile-grow"
+                    onclick="runAdminMaintenanceAction('run_sqlite_maintenance', this)"
+                    data-confirm-message="{{tr $.lang "sqlite_maintenance_confirm"}}">
+                <input type="button" value="{{tr $.lang "check_sqlite_indexes"}}" class="secondary-button tiny mobile-grow"
+                    onclick="runAdminMaintenanceAction('check_sqlite_indexes', this)">
+            </div>
+            <div class="inline-row">
+                <textarea id="adminMaintenanceResult" class="thin" readonly
+                    placeholder="{{tr $.lang "maintenance_result"}}"></textarea>
+            </div>
+            <div class="inline-row">
+                <input type="button" value="{{tr $.lang "copy_maintenance_result"}}" class="secondary-button tiny mobile-grow"
+                    onclick="copyAdminMaintenanceResult(this)">
+            </div>
+            <h3>{{tr $.lang "maintenance_action_logs"}}</h3>
+            <div class="settings-notes">
+                <p>
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{tr $.lang "maintenance_action_logs_info"}}
+                </p>
+            </div>
+            <div id="adminMaintenanceActionSummary" class="backup-summary-grid"
+                data-maintenance-action-summary="{{$.maintenanceActionSummaryJson}}">
+            </div>
+            <div class="inline-row maintenance-action-log-filter-row" data-maintenance-action-log-filters>
+                <button type="button" class="secondary-button tiny is-active" data-maintenance-action-log-filter="all"
+                    onclick="setAdminMaintenanceActionLogFilter('all', this)">
+                    {{tr $.lang "maintenance_action_filter_all"}}
+                </button>
+                <button type="button" class="secondary-button tiny" data-maintenance-action-log-filter="failed"
+                    onclick="setAdminMaintenanceActionLogFilter('failed', this)">
+                    {{tr $.lang "maintenance_action_filter_failed"}}
+                </button>
+                <button type="button" class="secondary-button tiny" data-maintenance-action-log-filter="slow"
+                    onclick="setAdminMaintenanceActionLogFilter('slow', this)">
+                    {{tr $.lang "maintenance_action_filter_slow"}}
+                </button>
+            </div>
+            <div id="adminMaintenanceActionLogs" class="maintenance-action-log-grid"
+                data-maintenance-action-logs="{{$.maintenanceActionLogsJson}}">
+            </div>
+            <div class="inline-row">
+                <input type="button" value="{{tr $.lang "refresh_maintenance_action_logs"}}" class="button tiny mobile-grow"
+                    id="refreshMaintenanceActionLogsButton"
+                    onclick="runAdminMaintenanceAction('get_maintenance_action_logs', this)">
+                <input type="button" value="{{tr $.lang "export_maintenance_action_logs"}}" class="secondary-button tiny mobile-grow"
+                    onclick="exportAdminMaintenanceActionLogsCsv()">
+                <input type="button" value="{{tr $.lang "copy_maintenance_action_logs"}}" class="secondary-button tiny mobile-grow"
+                    onclick="copyAdminMaintenanceActionLogs(this)">
+            </div>
+            <div id="adminSubscriptionImageAuditSummary" class="subscription-image-audit-summary is-empty">
+                <p>
+                    <i class="fa-solid fa-images"></i>
+                    {{tr $.lang "subscription_image_audit_summary_empty"}}
+                </p>
+            </div>
+            <h3>{{tr $.lang "orphaned_logos"}}</h3>
+            <div class="form-group-inline">
+                <input type="button" class="button thin mobile-grow" value="{{tr $.lang "delete"}}"
+                    id="deleteUnusedLogos" onClick="deleteUnusedLogos()" {{if not $.logosToDelete}}disabled{{end}} />
+                <span class="number-of-logos bold">{{$.logosToDelete}}</span>
+                {{tr $.lang "orphaned_logos"}}
+            </div>
+            <h3>{{tr $.lang "cronjobs"}}</h3>
+            <div>
+                <div class="inline-row">
+                    <input type="button" value="{{tr $.lang "check_for_updates"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('checkforupdates')">
+                    <input type="button" value="{{tr $.lang "send_notifications"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('sendnotifications')">
+                    <input type="button" value="{{tr $.lang "send_cancellation_notifications"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('sendcancellationnotifications')">
+                    <input type="button" value="{{tr $.lang "send_password_reset_emails"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('sendresetpasswordemails')">
+                    <input type="button" value="{{tr $.lang "send_verification_emails"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('sendverificationemails')">
+                    <input type="button" value="{{tr $.lang "update_exchange_rates"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('updateexchange')">
+                    <input type="button" value="{{tr $.lang "update_next_payments"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('updatenextpayment')">
+                    <input type="button" value="{{tr $.lang "store_total_yearly_cost"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('storetotalyearlycost')">
+                    <input type="button" value="{{tr $.lang "generate_recommendations"}}" class="button tiny mobile-grow"
+                        onclick="executeCronJob('generaterecommendations')">
+                </div>
+                <div class="inline-row">
+                    <textarea id="cronjobResult" class="thin" readonly></textarea>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="account-section" id="admin-backup" data-page-section>
+        <header>
+            <h2>{{tr $.lang "backup_and_restore"}}</h2>
+        </header>
+        <div class="admin-form backup-admin-panel">
+            <div class="backup-summary-grid">
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "recent_backups"}}</span>
+                    <strong>{{$.recentBackupCount}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "latest_backup_time"}}</span>
+                    <strong>{{fallback $.latestBackup.created_at_label "-"}}</strong>
+                </div>
+                <div class="backup-summary-card">
+                    <span>{{tr $.lang "backup_retention_days"}}</span>
+                    <strong>{{$.backupRetentionDays}}</strong>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="backupRetentionDays">{{tr $.lang "backup_retention_days"}}</label>
+                <input type="number" id="backupRetentionDays" min="1" max="365" autocomplete="off"
+                    value="{{$.backupRetentionDays}}" />
+            </div>
+            <div class="form-group">
+                <label for="backupTimezone">{{tr $.lang "backup_timezone"}}</label>
+                <select id="backupTimezone">
+                    {{range $.timezoneOptions}}
+                        <option value="{{.value}}" {{if .selected}}selected{{end}}>
+                            {{.label}}
+                        </option>
+                        {{end}}
+                </select>
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{tr $.lang "backup_timezone_info"}}
+                    </p>
+                </div>
+            </div>
+            <div class="buttons backup-action-row">
+                <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "save"}}"
+                    id="saveBackupSettingsButton" onClick="window.WallosAdminBackups?.saveBackupSettingsButton?.()" />
+                <input type="button" class="button thin mobile-grow" value="{{tr $.lang "backup"}}" id="backupDB"
+                    onClick="window.WallosAdminBackups?.backupDB?.()" />
+                <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "cleanup_old_backups"}}"
+                    id="cleanupOldBackupsButton"
+                    data-confirm-message="{{tr $.lang "cleanup_old_backups_confirm"}}"
+                    onClick="window.WallosAdminBackups?.cleanupOldBackupsButton?.(this)" />
+                <input type="button" class="secondary-button thin mobile-grow" value="{{tr $.lang "restore"}}"
+                    id="restoreDB" onClick="window.WallosAdminBackups?.openRestoreDBFileSelect?.()" />
+                <input type="file" name="restoreDBFile" id="restoreDBFile" style="display: none;" onChange="window.WallosAdminBackups?.restoreDB?.()"
+                    accept=".zip">
+            </div>
+            <div class="backup-progress-card is-hidden is-pending" id="backupProgressCard"
+                data-backup-label="{{tr $.lang "backup"}}"
+                data-idle-message="{{$.backupProgressLabels.idle_message}}"
+                data-starting-message="{{$.backupProgressLabels.starting_message}}">
+                <div class="backup-progress-card-header">
+                    <div class="backup-progress-card-title">
+                        <span>{{$.backupProgressLabels.panel_title}}</span>
+                        <strong id="backupProgressPercent">0%</strong>
+                    </div>
+                    <span class="backup-progress-card-tone" id="backupProgressTone">{{tr $.lang "backup"}}</span>
+                </div>
+                <div class="backup-progress-bar" aria-hidden="true">
+                    <span id="backupProgressBar"></span>
+                </div>
+                <p class="backup-progress-message" id="backupProgressMessage">{{$.backupProgressLabels.idle_message}}</p>
+            </div>
+            {{if $.recentBackups}}
+                <div class="backup-list">
+                    {{range $.recentBackups}}
+                        <div class="backup-card">
+                            <div class="backup-card-header">
+                                <div class="backup-card-title">
+                                    <code>{{.name}}</code>
+                                    <span class="backup-mode-badge {{.modeClass}}">{{.modeLabel}}</span>
+                                </div>
+                            </div>
+                            <div class="backup-card-meta">
+                                <p>{{tr $.lang "backup_created_at"}}: {{.created_at_label}}</p>
+                                <p>{{tr $.lang "backup_size"}}: {{.size_label}}</p>
+                            </div>
+                            <div class="backup-card-actions">
+                                <a class="secondary-button thin backup-download-button"
+                                    href="{{.download_url}}">
+                                    <i class="fa-solid fa-download"></i>
+                                    <span>{{tr $.lang "download_backup"}}</span>
+                                </a>
+                                <button type="button" class="secondary-button thin backup-verify-button"
+                                    onClick="window.WallosAdminBackups?.verifyBackup?.('{{.name}}', this)">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <span>{{tr $.lang "verify_backup"}}</span>
+                                </button>
+                                <button type="button" class="thin backup-restore-button"
+                                    data-confirm-message="{{tr $.lang "restore_selected_backup_confirm"}}"
+                                    data-confirm-second-message="{{tr $.lang "restore_selected_backup_confirm_second"}}"
+                                    onClick="window.WallosAdminBackups?.restoreBackup?.('{{.name}}', this)">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                    <span>{{tr $.lang "restore_selected_backup"}}</span>
+                                </button>
+                            </div>
+                            <div class="backup-card-status is-pending" data-backup-status>
+                                {{tr $.lang "backup_verification_not_run"}}
+                            </div>
+                        </div>
+                        {{end}}
+                </div>
+                {{else}}
+                <div class="settings-notes">
+                    <p>
+                        <i class="fa-solid fa-circle-info"></i>
+                        {{tr $.lang "backup_no_files_yet"}}
+                    </p>
+                </div>
+                {{end}}
+        </div>
+        <div class="settings-notes">
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{$.backupRetentionNotice}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "backup_auto_schedule_info"}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "backup_restore_from_list_info"}}
+            </p>
+            <p>
+                <i class="fa-solid fa-circle-info"></i>
+                {{tr $.lang "restore_info"}}
+            </p>
+        </div>
+    </section>
+
+        </div>
+    </div>
+</section>
+<script defer src="scripts/admin-backups.js?v={{$.v}}"></script>
+<script defer src="scripts/admin-access-logs.js?v={{$.v}}"></script>
+<script defer src="scripts/admin-rate-limit.js?v={{$.v}}"></script>
+<script defer src="scripts/admin-users.js?v={{$.v}}"></script>
+<script defer src="scripts/admin-registration.js?v={{$.v}}"></script>
+<script defer src="scripts/admin.js?v={{$.v}}"></script>
+{{end}}

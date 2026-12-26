@@ -35,6 +35,8 @@
     "#subscription-payment-history-add-button",
     "#details-export-button",
     "#details-url-button",
+    "#export-data",
+    "#import-data",
     "#export-json",
     "#export-csv",
     "#export-uploaded-images",

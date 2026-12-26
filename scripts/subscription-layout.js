@@ -1,6 +1,8 @@
 (function () {
   let subscriptionMasonryLayoutFrame = null;
-  let subscriptionMasonryResizeTimer = null;
+  const observedCards = new Set();
+  const sizeObserver = typeof ResizeObserver === "function"
+    ? new ResizeObserver(scheduleSubscriptionMasonryLayout) : null;
   let subscriptionCardSortable = null;
   let isSubscriptionSortDragging = false;
   let canReorderHandler = null;
@@ -13,40 +15,42 @@
       return;
     }
 
-    const computedStyles = window.getComputedStyle(container);
-    const rowHeight = parseFloat(computedStyles.gridAutoRows);
-    const rowGap = parseFloat(computedStyles.rowGap);
-
-    if (!Number.isFinite(rowHeight) || rowHeight <= 0) {
-      return;
+    const multi = container.classList.contains("subscription-columns-multi") &&
+      window.matchMedia("(min-width: 901px)").matches;
+    const items = Array.from(container.children).filter(item => item instanceof HTMLElement);
+    for (const card of observedCards) {
+      if (!multi || card.parentElement !== container) {
+        sizeObserver?.unobserve(card);
+        observedCards.delete(card);
+      }
     }
 
-    Array.from(container.children).forEach((item) => {
-      if (!(item instanceof HTMLElement)) {
-        return;
+    // Before measurement and in the single-column view, CSS auto rows keep
+    // every card readable even if scripts, fonts or images arrive late.
+    const styles = getComputedStyle(container);
+    const rowHeight = parseFloat(styles.getPropertyValue("--subscription-row-height"));
+    const gap = parseFloat(styles.rowGap);
+    const useGrid = multi && rowHeight > 0 && Number.isFinite(gap);
+    // Cards align at the start of their track. Their intrinsic height doesn't
+    // depend on the previous span. Read every height before the first write.
+    const sizes = items.map(card => {
+      if (!useGrid) return 1;
+      if (sizeObserver && !observedCards.has(card)) {
+        sizeObserver.observe(card, { box: "border-box" });
+        observedCards.add(card);
       }
-
-      if (window.getComputedStyle(item).display === "none") {
-        item.style.gridRowEnd = "";
-        return;
-      }
-
-      item.style.gridRowEnd = "span 1";
-      const itemHeight = item.getBoundingClientRect().height;
-      const span = Math.max(1, Math.ceil((itemHeight + rowGap) / (rowHeight + rowGap)));
-      item.style.gridRowEnd = `span ${span}`;
+      return Math.max(1, Math.ceil((card.offsetHeight + gap) / (rowHeight + gap)));
     });
+    items.forEach((card, index) => {
+      const row = `span ${sizes[index]}`;
+      if (card.style.gridRowEnd !== row) card.style.gridRowEnd = row;
+    });
+    container.classList.toggle("subscription-masonry-ready", useGrid);
   }
 
   function scheduleSubscriptionMasonryLayout() {
-    if (isSubscriptionSortDragging) {
-      return;
-    }
-
-    if (subscriptionMasonryLayoutFrame !== null) {
-      window.cancelAnimationFrame(subscriptionMasonryLayoutFrame);
-    }
-
+    // An image-heavy list may fire hundreds of events during one frame.
+    if (isSubscriptionSortDragging || subscriptionMasonryLayoutFrame !== null) return;
     subscriptionMasonryLayoutFrame = window.requestAnimationFrame(() => {
       subscriptionMasonryLayoutFrame = null;
       applySubscriptionMasonryLayout();
@@ -54,14 +58,7 @@
   }
 
   function handleSubscriptionMasonryResize() {
-    if (subscriptionMasonryResizeTimer !== null) {
-      window.clearTimeout(subscriptionMasonryResizeTimer);
-    }
-
-    subscriptionMasonryResizeTimer = window.setTimeout(() => {
-      subscriptionMasonryResizeTimer = null;
-      scheduleSubscriptionMasonryLayout();
-    }, 80);
+    scheduleSubscriptionMasonryLayout();
   }
 
   function updateSubscriptionReorderState() {
@@ -87,6 +84,11 @@
     const container = document.querySelector("#subscriptions");
     container?.classList.remove("is-sorting");
 
+    if (options.cancelPendingLayout) {
+      sizeObserver?.disconnect();
+      observedCards.clear();
+      container?.classList.remove("subscription-masonry-ready");
+    }
     if (options.cancelPendingLayout === true && subscriptionMasonryLayoutFrame !== null) {
       window.cancelAnimationFrame(subscriptionMasonryLayoutFrame);
       subscriptionMasonryLayoutFrame = null;

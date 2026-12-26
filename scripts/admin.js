@@ -36,7 +36,7 @@ function adminGetText(url, options = {}) {
 function adminPostText(url, options = {}) {
   return window.WallosApi.requestText(url, {
     method: "POST",
-    body: "",
+    body: new URLSearchParams(),
     fallbackErrorMessage: translate("error"),
     ...options,
   });
@@ -2198,3 +2198,32 @@ if (document.readyState === "loading") {
 } else {
   initializeAdminMaintenancePanels();
 }
+
+document.querySelectorAll('form[data-provider-settings]').forEach(form => {
+  const button = form.querySelector('button');
+  const secret = form.querySelector('input[type="password"],textarea');
+  const clear = form.querySelector('[data-clear-secret]');
+  const check = clear?.querySelector('input');
+  if (check) check.addEventListener('change', () => { secret.disabled = check.checked; });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    button.disabled = true;
+    try {
+      const fields = Object.fromEntries(new FormData(form));
+      if (check) fields[check.name] = check.checked;
+      const result = await adminPostJson('endpoints/admin/savenotificationproviders.php', fields);
+      if (clear && (check.checked || secret.value !== '')) {
+        clear.hidden = check.checked;
+        secret.value = '';
+        secret.disabled = false;
+        secret.placeholder = check.checked ? '' : '••••••••';
+        check.checked = false;
+      }
+      showSuccessMessage(result.message);
+    } catch (error) {
+      showErrorMessage(getAdminRequestErrorMessage(error));
+    } finally {
+      button.disabled = false;
+    }
+  });
+});

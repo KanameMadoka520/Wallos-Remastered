@@ -1,0 +1,79 @@
+<section class="contain has-page-nav">
+ <div class="page-layout">
+  {{template "sections.html" .}}
+  <div class="page-content">
+   <section class="account-section" id="stats-overview" data-page-section>
+    <div class="split-header">
+     <h2>{{tr .lang "general_statistics"}} <span class="header-subtitle">{{.subtitle}}</span></h2>
+     <div class="filtermenu">
+      <button class="button secondary-button" id="filtermenu-button"><i class="fa-solid fa-filter"></i> {{tr .lang "filter"}}</button>
+      <div class="filtermenu-content">
+       <div class="filtermenu-submenu">
+        <div class="filter-title" onclick="toggleSubMenu('member')">{{tr .lang "member"}}</div>
+        <div class="filtermenu-submenu-content" id="filter-member">
+          {{range .members}}<div class="filter-item {{if selected $.filters.Members .id}}selected{{end}}" data-memberid="{{.id}}">{{.name}}</div>{{end}}
+        </div>
+       </div>
+       <div class="filtermenu-submenu">
+        <div class="filter-title" onclick="toggleSubMenu('category')">{{tr .lang "category"}}</div>
+        <div class="filtermenu-submenu-content" id="filter-category">
+          {{range .categories}}<div class="filter-item {{if selected $.filters.Categories .id}}selected{{end}}" data-categoryid="{{.id}}">{{.name}}</div>{{end}}
+        </div>
+       </div>
+       <div class="filtermenu-submenu">
+        <div class="filter-title" onclick="toggleSubMenu('payment')">{{tr .lang "payment_method"}}</div>
+        <div class="filtermenu-submenu-content" id="filter-payment">
+          {{range .paymentMethods}}<div class="filter-item {{if selected $.filters.Methods .id}}selected{{end}}" data-paymentid="{{.id}}">{{.name}}</div>{{end}}
+        </div>
+       </div>
+       {{if .subtitle}}<div class="filtermenu-submenu" id="clear-filters"><div class="filter-title filter-clear" onclick="clearFilters()"><i class="fa-solid fa-times-circle"></i> {{tr .lang "clear"}}</div></div>{{end}}
+      </div>
+     </div>
+    </div>
+    {{if .ratesWarning}}<p role="status">{{.ratesWarning}}</p>{{end}}
+    <div class="statistics">
+     {{range .metrics}}<div class="statistic" data-stat="{{.key}}">
+      <span>{{.display}}</span>
+      <div class="statistic-caption">
+       <div class="title">{{.title}}</div>
+       {{if .details}}<button type="button" class="metric-explanation-trigger" data-metric-explanation="{{.payload}}" aria-label="{{.title}}"><i class="fa-solid fa-circle-info"></i></button>{{end}}
+      </div>
+      {{if .subtitle}}<div class="subtitle">{{.subtitle}}</div>{{end}}
+     </div>{{end}}
+    </div>
+   </section>
+   {{range .statGroups}}
+   <section class="account-section stats-section" id="{{.id}}" data-page-section>
+    <h2>{{.label}}</h2>
+    {{if .tiles}}<div class="statistics">
+     {{range .tiles}}<div class="statistic" data-stat="{{.key}}">
+      <span>{{.display}}</span>
+      <div class="statistic-caption"><div class="title">{{.title}}</div></div>
+      {{if .subtitle}}<div class="subtitle">{{.subtitle}}</div>{{end}}
+     </div>{{end}}
+    </div>{{end}}
+    {{if .charts}}<div class="graphs">
+     {{range .charts}}<section class="graph{{if .wide}} x2{{end}}">
+       <header>{{.title}}<div class="sub-header">{{.info}}</div></header>
+       <div class="chart-frame"><canvas id="{{.id}}" role="img" aria-label="{{.title}}"></canvas></div>
+       <details class="chart-values"><summary>{{$.tableLabel}}</summary>
+        <table aria-label="{{.title}}"><tbody>
+        {{range .points}}<tr><th scope="row">{{.label}}</th><td>{{.display}}</td></tr>{{end}}
+        </tbody></table>
+       </details>
+     </section>{{end}}
+    </div>{{end}}
+   </section>
+   {{end}}
+  </div>
+ </div>
+</section>
+{{template "metrics.html" .}}
+{{if .graphs}}<script defer src="scripts/libs/chart.js?v={{.v}}"></script>
+<script>
+ window.addEventListener("load", function () {
+  const graphs = {{.graphs}};
+  mountStatsCharts(graphs, {{.code}});
+ }, {once: true});
+</script>{{end}}
+<script defer src="scripts/stats.js?v={{.v}}"></script>

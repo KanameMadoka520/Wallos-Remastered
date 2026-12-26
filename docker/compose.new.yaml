@@ -1,0 +1,29 @@
+# Use only for a NEW installation. Load the matching release image first.
+name: wallos-remastered
+services:
+  wallos:
+    image: wallos-remastered:v6.2.1-remastered.1
+    pull_policy: never
+    ports:
+      - "${WALLOS_BIND:-127.0.0.1}:${WALLOS_PORT:-18282}:8282"
+    environment:
+      TZ: "${TZ:-Asia/Shanghai}"
+      WALLOS_REQUIRE_EXISTING_DB: "${WALLOS_REQUIRE_EXISTING_DB:-0}"
+      WALLOS_CRON_ENABLED: "${WALLOS_CRON_ENABLED:-1}"
+      WALLOS_BASE_URL: "${WALLOS_BASE_URL:-}"
+      WALLOS_TRUSTED_PROXIES: "${WALLOS_TRUSTED_PROXIES:-}"
+    volumes:
+      - wallos-db:/var/www/html/db
+      - wallos-logos:/var/www/html/images/uploads/logos
+      - wallos-backups:/var/www/html/backups
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
+    stop_grace_period: 45s
+    restart: unless-stopped
+volumes:
+  wallos-db:
+  wallos-logos:
+  wallos-backups:

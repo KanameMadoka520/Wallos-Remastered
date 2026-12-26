@@ -11,8 +11,9 @@
     payment_records: true,
   };
   let preferencesSaveTimer = null;
-  let shouldReloadAfterSave = false;
-  let pendingReloadPreferenceSave = false;
+  let savedPreferences = null;
+  let saveInProgress = false;
+  let pendingPreferences = null;
   let bindMasonryImageEventsHandler = null;
   let scheduleMasonryLayoutHandler = null;
 
@@ -44,70 +45,47 @@
     };
   }
 
-  function setPendingReloadControls(disabled) {
-    document.querySelectorAll(
-      '[data-subscription-action="set-display-columns"], [data-subscription-action="toggle-value-metric"]'
-    ).forEach((button) => {
-      button.disabled = disabled;
-      button.setAttribute("aria-disabled", disabled ? "true" : "false");
-    });
-  }
-
-  function persistPreferences() {
-    return window.WallosApi.postJson(SUBSCRIPTION_PREFERENCES_ENDPOINT, {
-        display_columns: displayColumns,
-        value_visibility: valueVisibility,
-        image_layout_form: imageLayoutPreferences.form,
-        image_layout_detail: imageLayoutPreferences.detail,
-      }, {
-        fallbackErrorMessage: translate("error"),
-      });
+  // One request at a time. A burst of changes while saving collapses to the
+  // latest full snapshot so a late reply cannot revert a newer selection.
+  async function savePendingPreferences() {
+    if (saveInProgress) return;
+    saveInProgress = true;
+    try {
+      while (pendingPreferences) {
+        const next = pendingPreferences;
+        pendingPreferences = null;
+        try {
+          const data = await window.WallosApi.postJson(SUBSCRIPTION_PREFERENCES_ENDPOINT, {
+            display_columns: next.displayColumns,
+            value_visibility: next.valueVisibility,
+            image_layout_form: next.imageLayout.form,
+            image_layout_detail: next.imageLayout.detail,
+          }, { fallbackErrorMessage: translate("error") });
+          if (!data?.success) throw new Error(data?.message || translate("error"));
+          savedPreferences = data.preferences || next;
+        } catch (error) {
+          if (pendingPreferences) continue;
+          if (savedPreferences) {
+            loadPreferences(savedPreferences);
+            applyDisplayColumns();
+            applyValueVisibility();
+            applyAllImageLayoutModes();
+            scheduleMasonryLayoutHandler?.();
+          }
+          showErrorMessage(window.WallosApi?.normalizeError?.(error, translate("error")) || translate("error"));
+        }
+      }
+    } finally {
+      saveInProgress = false;
+    }
   }
 
   function scheduleSave(options = {}) {
     updatePreferencesCache();
-
-    if (options.reload === true) {
-      shouldReloadAfterSave = true;
-    }
-
-    if (preferencesSaveTimer !== null) {
-      window.clearTimeout(preferencesSaveTimer);
-    }
-
-    const runSave = () => {
-      preferencesSaveTimer = null;
-
-      persistPreferences()
-        .then((data) => {
-          if (!data?.success) {
-            throw new Error(data?.message || translate("error"));
-          }
-
-          if (data?.success && shouldReloadAfterSave) {
-            shouldReloadAfterSave = false;
-            window.location.reload();
-            return;
-          }
-
-          pendingReloadPreferenceSave = false;
-          setPendingReloadControls(false);
-        })
-        .catch((error) => {
-          console.error("Failed to persist subscription page preferences.", error);
-          shouldReloadAfterSave = false;
-          pendingReloadPreferenceSave = false;
-          setPendingReloadControls(false);
-          showErrorMessage(window.WallosApi?.normalizeError?.(error, translate("error")) || translate("error"));
-        });
-    };
-
-    if (options.immediate === true) {
-      runSave();
-      return;
-    }
-
-    preferencesSaveTimer = window.setTimeout(runSave, 160);
+    pendingPreferences = window.subscriptionPagePreferences;
+    window.clearTimeout(preferencesSaveTimer);
+    if (options.immediate) return savePendingPreferences();
+    preferencesSaveTimer = window.setTimeout(savePendingPreferences, 160);
   }
 
   function loadValueVisibility(preferences = null) {
@@ -206,14 +184,9 @@
   }
 
   function setDisplayColumns(columns, button = null) {
-    if (pendingReloadPreferenceSave) {
-      return;
-    }
-
     displayColumns = normalizeDisplayColumns(columns);
-    pendingReloadPreferenceSave = true;
-    setPendingReloadControls(true);
-    scheduleSave({ reload: true, immediate: true });
+    applyDisplayColumns();
+    scheduleSave({ immediate: true });
 
     if (button) {
       button.blur();
@@ -240,14 +213,10 @@
       return;
     }
 
-    if (pendingReloadPreferenceSave) {
-      return;
-    }
-
     valueVisibility[metricKey] = !valueVisibility[metricKey];
-    pendingReloadPreferenceSave = true;
-    setPendingReloadControls(true);
-    scheduleSave({ reload: true, immediate: true });
+    applyValueVisibility();
+    scheduleMasonryLayoutHandler?.();
+    scheduleSave({ immediate: true });
   }
 
   function initialize(options = {}) {
@@ -259,7 +228,11 @@
       scheduleMasonryLayoutHandler = options.scheduleMasonryLayout;
     }
 
-    const preferences = options.preferences ?? window.subscriptionPagePreferences ?? {};
+    loadPreferences(options.preferences ?? window.subscriptionPagePreferences ?? {});
+    savedPreferences = window.subscriptionPagePreferences;
+  }
+
+  function loadPreferences(preferences) {
     displayColumns = normalizeDisplayColumns(preferences.displayColumns);
     imageLayoutPreferences = {
       form: normalizeImageLayout(preferences?.imageLayout?.form),

@@ -1,0 +1,63 @@
+<script>
+    (function () {
+      const html = document.documentElement;
+      const contextKey = 'wallos-page-transition-context';
+      const transitionEnabled = {{.transitionEnabled}};
+      const transitionStyle = {{.transitionStyle}};
+      const transitionPageTitle = {{.transitionTitle}};
+      const transitionSceneRoutes = Object.freeze({{.transitionSceneRoutes}});
+      const transitionCurrentRoute = {{.transitionCurrentRoute}};
+      const transitionCurrentScene = {{.transitionCurrentScene}};
+      const supportedScenes = new Set([...Object.values(transitionSceneRoutes), 'generic']);
+      let transitionContext = null;
+
+      window.pageTransitionEnabled = transitionEnabled;
+      window.pageTransitionStyle = transitionStyle;
+      window.pageTransitionTitle = transitionPageTitle;
+      window.pageTransitionCurrentRoute = transitionCurrentRoute;
+      window.pageTransitionCurrentScene = transitionCurrentScene;
+      window.pageTransitionScene = transitionCurrentScene;
+      window.WallosPageTransitionSceneRoutes = transitionSceneRoutes;
+      html.dataset.pageTransitionStyle = transitionStyle;
+      html.dataset.pageTransitionScene = transitionCurrentScene;
+
+      if (!transitionEnabled) {
+        try {
+          window.sessionStorage.removeItem(contextKey);
+        } catch (error) {
+          // Ignore sessionStorage cleanup failures.
+        }
+        return;
+      }
+
+      try {
+        const rawContext = window.sessionStorage.getItem(contextKey);
+        window.sessionStorage.removeItem(contextKey);
+        if (rawContext) {
+          const parsedContext = JSON.parse(rawContext);
+          const expectedScene = transitionSceneRoutes[transitionCurrentRoute] || 'generic';
+          const contextIsValid = parsedContext
+            && parsedContext.active
+            && String(parsedContext.route || '') === transitionCurrentRoute
+            && String(parsedContext.scene || '') === expectedScene
+            && supportedScenes.has(String(parsedContext.scene || ''))
+            && (Date.now() - Number(parsedContext.timestamp || 0)) < 4000;
+          if (contextIsValid) {
+            transitionContext = parsedContext;
+            window.__wallosPageTransitionContext = parsedContext;
+          }
+        }
+      } catch (error) {
+        transitionContext = null;
+      }
+
+      html.classList.add('wallos-page-transition-enabled', 'wallos-page-transition-loading');
+      if (transitionContext) {
+        html.dataset.pageTransitionScene = transitionContext.scene;
+        window.pageTransitionScene = transitionContext.scene;
+        html.classList.add('wallos-page-transition-resume');
+      } else {
+        html.classList.add('wallos-page-transition-initial');
+      }
+    })();
+  </script>

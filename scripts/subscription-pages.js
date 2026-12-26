@@ -147,6 +147,72 @@
     }
   }
 
+  // Keep the selected folder reachable without scrolling the document or
+  // resetting the reader's horizontal position on unrelated list refreshes.
+  function revealFolder(tabs, target) {
+    if (!target) return;
+    const frame = tabs.getBoundingClientRect();
+    const item = target.getBoundingClientRect();
+    if (item.left < frame.left) tabs.scrollLeft += item.left - frame.left - 1;
+    else if (item.right > frame.right) tabs.scrollLeft += item.right - frame.right + 1;
+  }
+
+  function setupFolderStrip() {
+    const tabs = document.getElementById("subscription-page-tabs");
+    const strip = tabs?.closest(".folder-strip");
+    if (!strip || strip.dataset.ready) return;
+    strip.dataset.ready = "1";
+    const arrows = [...strip.querySelectorAll("[data-folder-step]")];
+    const rtl = () => getComputedStyle(tabs).direction === "rtl";
+    let lastFilter;
+    function boundaries() {
+      const offset = Math.abs(tabs.scrollLeft);
+      arrows[0].disabled = offset < 1;
+      arrows[1].disabled = offset + tabs.clientWidth >= tabs.scrollWidth - 1;
+    }
+    function layout(resized) {
+      // Measure the whole strip. Measuring the shrunken viewport alone could
+      // keep obsolete arrows visible after removing a folder.
+      const content = [...tabs.children];
+      const width = content.reduce((n, node) => n + node.offsetWidth, 0)
+        + Math.max(0, content.length - 1) * (parseFloat(getComputedStyle(tabs).columnGap) || 0);
+      for (const arrow of arrows) arrow.hidden = width <= strip.clientWidth;
+      if (resized || tabs.dataset.currentFilter !== lastFilter) {
+        revealFolder(tabs, tabs.querySelector(".is-active"));
+      }
+      lastFilter = tabs.dataset.currentFilter;
+      boundaries();
+    }
+    for (const arrow of arrows) {
+      arrow.addEventListener("click", () => {
+        tabs.scrollLeft += (rtl() ? -1 : 1) * Number(arrow.dataset.folderStep) * Math.max(1, tabs.clientWidth * 0.8);
+        boundaries();
+      });
+    }
+    tabs.addEventListener("scroll", boundaries, { passive: true });
+    tabs.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const items = [...tabs.querySelectorAll("[data-page-filter]")];
+      const current = items.indexOf(event.target);
+      if (current < 0) return;
+      const step = rtl() ? -1 : 1;
+      const offset = { ArrowRight: current + step, ArrowLeft: current - step, Home: 0, End: items.length - 1 }[event.key];
+      if (!Number.isInteger(offset)) return;
+      event.preventDefault();
+      const target = items[(offset + items.length) % items.length];
+      target.focus({ preventScroll: true });
+      revealFolder(tabs, target);
+      boundaries();
+    });
+    new MutationObserver(() => layout(false)).observe(tabs, {
+      childList: true, attributes: true, attributeFilter: ["data-current-filter"],
+    });
+    if (typeof ResizeObserver === "function") new ResizeObserver(() => layout(true)).observe(strip);
+    else window.addEventListener("resize", () => layout(true));
+    document.fonts?.ready.then(() => layout(false));
+    layout(true);
+  }
+
   function syncTabSelection() {
     const tabsContainer = document.getElementById("subscription-page-tabs");
     if (!tabsContainer) {
@@ -179,17 +245,20 @@
         filter: "all",
         label: strings.all,
         count: Number(counts.all || 0),
+        monthly: counts.monthly_all,
       },
       ...pages.map((page) => ({
         filter: String(page.id),
         label: page.name || strings.fieldLabel,
         color: page.color,
+        monthly: page.monthly_total,
         count: Number(page.subscription_count || 0),
       })),
       {
         filter: "unassigned",
         label: strings.unassigned,
         count: Number(counts.unassigned || 0),
+        monthly: counts.monthly_unassigned,
       },
     ];
 
@@ -200,7 +269,7 @@
         data-subscription-action="select-page-filter"
         data-filter="${escapeHtml(item.filter)}">
         ${item.color ? `<i class="page-color-dot" style="--page-color:${item.color}" aria-hidden="true"></i>` : ""}
-        <span>${escapeHtml(item.label)}</span>
+        <span class="page-summary"><span title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</span>${item.monthly ? `<small class="page-monthly">${escapeHtml(item.monthly)}</small>` : ""}</span>
         <span class="section-count-badge">${Number(item.count || 0)}</span>
       </button>
     `).join("");
@@ -342,6 +411,7 @@
         id: Number(page.id || 0),
         name: String(page.name || ""),
         color: normalizeColor(page.color),
+        monthly_total: String(page.monthly_total || ""),
         sort_order: Number(page.sort_order || 0),
         subscription_count: Number(page.subscription_count || 0),
       }))
@@ -349,6 +419,8 @@
 
     counts = {
       all: Number(payload?.counts?.all || 0),
+      monthly_all: String(payload?.counts?.monthly_all || ""),
+      monthly_unassigned: String(payload?.counts?.monthly_unassigned || ""),
       unassigned: Number(payload?.counts?.unassigned || 0),
     };
 
@@ -781,6 +853,7 @@
     applyPayload(options.state ?? window.subscriptionPageState ?? {}, {
       selectedValue: options.selectedValue ?? getDefaultSelection(),
     });
+    setupFolderStrip();
     committedFilter = getCurrentFilter();
     if (requestedUrlFilter !== committedFilter) {
       writeFilterUrl("replace", committedFilter);

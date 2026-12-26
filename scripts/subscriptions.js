@@ -286,6 +286,7 @@ function hasActiveSubscriptionFilters() {
 }
 
 function canReorderSubscriptions() {
+  if (window.WallosCardPages?.paged()) return false;
   const searchInput = document.querySelector("#search");
   const searchTerm = searchInput?.value.trim() || "";
   const currentSort = getCurrentSubscriptionSortOrder();
@@ -1912,7 +1913,7 @@ function rehydrateSubscriptionCards(container, requestId, id, event, initiator) 
   applySubscriptionImageLayoutMode("detail");
 
   const searchInput = document.querySelector("#search");
-  if (searchInput?.value.trim()) {
+  if (searchInput?.value.trim() && !window.WallosCardPages?.paged()) {
     searchSubscriptions();
   }
 
@@ -1943,6 +1944,7 @@ function fetchSubscriptions(id, event, initiator, options = {}) {
   const query = new URLSearchParams({
     format: "json",
     subscription_page: requestedPageFilter,
+    card_page: String(window.WallosCardPages?.page(initiator, options) || 1),
   });
 
   if (activeFilters.categories.length > 0) {
@@ -1957,6 +1959,9 @@ function fetchSubscriptions(id, event, initiator, options = {}) {
   if (activeFilters.state !== "") {
     query.set("state", activeFilters.state);
   }
+  if (activeFilters.paidStatus) {
+    query.set("paidStatus", activeFilters.paidStatus);
+  }
   if (activeFilters.renewalType !== "") {
     query.set("renewalType", activeFilters.renewalType);
   }
@@ -1967,8 +1972,11 @@ function fetchSubscriptions(id, event, initiator, options = {}) {
   const requestController = new AbortController();
   subscriptionsRequestController = requestController;
 
-  return window.WallosApi.getJson(requestUrl, {
-    includeCsrf: false,
+  const term = document.getElementById("search")?.value.trim() || "";
+  const request = term && query.get("card_page") !== "all"
+    ? (url, opts) => window.WallosApi.postJson(url, {card_search:term}, opts)
+    : (url, opts) => window.WallosApi.getJson(url, {...opts,includeCsrf:false});
+  return request(requestUrl, {
     requireOk: true,
     checkSuccess: true,
     signal: requestController.signal,
@@ -1990,6 +1998,7 @@ function fetchSubscriptions(id, event, initiator, options = {}) {
       destroySubscriptionMediaSortables();
       destroySubscriptionCardSortable({ cancelPendingLayout: true });
       subscriptionsContainer.innerHTML = data.html;
+      window.WallosCardPages?.update(data.pager);
 
       applySubscriptionPagesPayload(data, {
         selectedValue: document.querySelector("#subscription_page_id")?.value || getDefaultSubscriptionPageSelection(),
@@ -2029,10 +2038,10 @@ function fetchSubscriptions(id, event, initiator, options = {}) {
         window.WallosApi?.isSessionFailureError?.(error)
         || Number(error?.status || error?.response?.status || 0) === 401
       ) {
-        window.location.reload();
+        window.dispatchEvent(new CustomEvent("wallos:session-expired"));
         return {
           applied: false,
-          reloadRequired: true,
+          aborted: true,
           currentFilter: requestedPageFilter,
         };
       }
@@ -2144,6 +2153,12 @@ function submitFormData(formData, submitButton, endpoint) {
       return;
     }
 
+    if (window.WallosHttp?.isSessionFailurePayload?.(data)) {
+      window.dispatchEvent(new CustomEvent("wallos:session-expired"));
+      hideDetailImageUploadProgress();
+      submitButton.disabled = false;
+      return;
+    }
     if (window.WallosHttp?.isCsrfFailurePayload?.(data)) {
       window.WallosHttp.showCsrfTokenRefreshReminder?.();
       hideDetailImageUploadProgress();
@@ -2315,6 +2330,10 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function searchSubscriptions() {
+  if (window.WallosCardPages?.search()) {
+    subscriptionsRequestController?.abort();
+    return;
+  }
   return window.WallosSubscriptionInteractions?.searchSubscriptions?.(
     activeFilters,
     updateSubscriptionReorderState,
@@ -2323,6 +2342,11 @@ function searchSubscriptions() {
 }
 
 function clearSearch() {
+  if (window.WallosCardPages?.paged()) {
+    document.getElementById("search").value = "";
+    searchSubscriptions();
+    return;
+  }
   return window.WallosSubscriptionInteractions?.clearSearch?.(
     activeFilters,
     updateSubscriptionReorderState,
@@ -2376,6 +2400,7 @@ activeFilters['members'] = [];
 activeFilters['payments'] = [];
 activeFilters['state'] = "";
 activeFilters['renewalType'] = "";
+activeFilters['paidStatus'] = "";
 
 function initializeActiveFiltersFromPage() {
   const currentUrl = new URL(window.location.href);
@@ -2394,6 +2419,7 @@ function initializeActiveFiltersFromPage() {
     currentUrl.searchParams.get("payments") || currentUrl.searchParams.get("payment")
   );
   activeFilters['state'] = String(currentUrl.searchParams.get("state") || "").trim();
+  activeFilters.paidStatus = document.querySelector('#filter-paid_status [data-paidstatus].selected')?.dataset.paidstatus || "";
   activeFilters['renewalType'] = String(
     currentUrl.searchParams.get("renewalType") || currentUrl.searchParams.get("renewal_type") || ""
   ).trim();

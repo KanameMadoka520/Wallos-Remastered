@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Requires the disposable nginx/PHP-FPM fixture and its temporary session.
+// Requires the disposable Go server fixture and its temporary session.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const {chromium} = await import(process.env.WALLOS_PLAYWRIGHT_MODULE || 'playwright');
@@ -14,6 +14,14 @@ try {
   const errors=[]; page.on('pageerror', e=>errors.push(e.message));
   await page.goto(`${base}/agent.php?set_language=zh_cn`); await page.waitForSelector('[data-agent-keys] article, [data-agent-keys] p');
   check((await page.locator('h1').textContent()).includes('Agent 接入'), 'Chinese access page renders');
+  await context.grantPermissions(['clipboard-write','clipboard-read'], {origin: base});
+  for (const [type,path] of [['mcp','/api/agent/mcp.php'],['http','/api/agent/v1/index.php']]) {
+    await page.locator(`[data-copy-url="${type}"]`).click();
+    await page.waitForFunction(() => document.querySelector('[data-copy-status]').textContent.includes('已复制'));
+    const address = await page.evaluate(() => navigator.clipboard.readText());
+    check(address === new URL(path,base).href, `${type} copied endpoint contains no token`);
+  }
+  check(await page.locator('[data-agent-preset="all"]').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'full access preset visible on first screen');
   const permissionControlsVisible = () => page.locator('input[name="scopes[]"]').evaluateAll(inputs => inputs.every(input => {
     const style = getComputedStyle(input);
     const box = input.getBoundingClientRect();
@@ -37,7 +45,10 @@ try {
   check(await page.locator('[data-agent-keys] img').count()===0,'malicious key name rendered as text');
   const api = await context.request.post(`${base}/api/agent/mcp.php`,{headers:{Authorization:`Bearer ${token}`,Accept:'application/json, text/event-stream'},data:{jsonrpc:'2.0',id:1,method:'tools/list'}});
   const tools=(await api.json()).result.tools;
-  check(tools.length===6 && tools.every(t=>t.annotations.readOnlyHint),'read-only key discovers only authorized tools');
+  check(tools.length>=6 && tools.some(t=>t.name==='wallos_calendar_month') && tools.every(t=>t.annotations.readOnlyHint),'read-only key discovers only authorized tools');
+  const previewTools = () => page.locator('[data-agent-preview] li code').allTextContents();
+  assert.deepEqual(await previewTools(), tools.map(t => t.name));
+  check(true, 'read-only preview matches remote discovery exactly');
   const forbidden=await context.request.post(`${base}/api/agent/v1/index.php`,{headers:{Authorization:`Bearer ${token}`},data:{tool:'wallos_budgets_update',arguments:{expected_version:'0'.repeat(64),changes:{budget:1},request_id:'ui-forbidden-001'}}});
   check(forbidden.status()===403,'read-only UI key cannot bypass catalog and write');
   await page.locator('[data-agent-hide]').click();
@@ -77,6 +88,8 @@ try {
   const identity = (await rpc(writeKey, 'tools/call', {name: 'wallos_context', arguments: {}})).structuredContent;
   assert.equal(identity.account.username, 'agent-ui-test', 'refuse mutations outside disposable UI fixture');
   const writeTools = (await rpc(writeKey, 'tools/list')).tools.map(tool => tool.name);
+  assert.deepEqual(await previewTools(), writeTools);
+  check(true, 'read / edit preview matches remote discovery exactly');
   check(writeTools.includes('wallos_subscriptions_create') && writeTools.includes('wallos_subscriptions_update') && !writeTools.includes('wallos_subscriptions_trash') && !writeTools.includes('wallos_payments_delete'), 'UI read/edit key exposes writes and withholds deletion on the MCP server');
   const created = (await rpc(writeKey, 'tools/call', {name: 'wallos_subscriptions_create', arguments: {
     request_id: `ui-create-${Date.now()}`,
@@ -91,7 +104,11 @@ try {
   const allName = `ui-full-access-${Date.now()}`;
   const allKey = await createKey(allName, 'all');
   check(await page.locator('input[name="scopes[]"]').evaluateAll(inputs => inputs.every(input => input.checked)), 'all-permissions preset explicitly selects every scope including deletion');
-  check((await rpc(allKey, 'tools/list')).tools.length === 20, 'full-access key created in the UI discovers all 20 MCP tools');
+  const allTools = (await rpc(allKey, 'tools/list')).tools.map(t => t.name);
+  assert.deepEqual(await previewTools(), allTools);
+  const catalog = JSON.parse(await fs.readFile(new URL('../../core/catalog.json', import.meta.url), 'utf8'));
+  assert.deepEqual([...allTools].sort(),catalog.map(tool=>tool.name).sort());
+  check(allTools.includes('wallos_statistics_summary') && allTools.includes('wallos_payments_bulk_delete'), 'full-access preview and remote discovery cover the full tool catalog');
   const changed = (await rpc(allKey, 'tools/call', {name: 'wallos_subscriptions_update', arguments: {
     id: created.id, expected_version: created.version, changes: {price: 42}, request_id: `ui-update-${Date.now()}`,
   }})).structuredContent.subscription;

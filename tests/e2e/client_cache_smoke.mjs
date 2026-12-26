@@ -192,6 +192,8 @@ try {
       });
     });
 
+    const draft = "unsaved draft " + Date.now();
+    await page.locator("#subscription-form #name").evaluate((field, value) => { field.value = value; }, draft);
     const reloadPromise = page.waitForEvent("framenavigated", {
       predicate: (frame) => frame === page.mainFrame(),
       timeout: 5000,
@@ -229,10 +231,13 @@ try {
     }
 
     const reloadedFrame = await reloadPromise;
-    if (!reloadedFrame) {
-      throw new Error("session expiry did not trigger the expected page reload");
+    if (reloadedFrame || await page.locator("#subscription-form #name").inputValue() !== draft) {
+      throw new Error("session expiry discarded the open page or its unsaved draft");
     }
-    await page.waitForLoadState("domcontentloaded", { timeout: 15000 });
+    const notice = page.locator("#session-notice");
+    await notice.locator('a[href="login.php"][target="_blank"]').waitFor({ state: "visible" });
+    await notice.locator("button").click();
+    await notice.waitFor({ state: "hidden" });
     await page.locator("#subscriptions").waitFor({ state: "visible", timeout: 15000 });
     await waitForAppHelpers();
   });

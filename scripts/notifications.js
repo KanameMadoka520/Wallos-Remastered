@@ -20,11 +20,32 @@ function openNotificationsSettings(type) {
 }
 
 function makeFetchCall(url, data, button) {
+    const section = button.closest('.account-notification-section-settings');
+    const secrets = section?.querySelectorAll('[data-secret-name]') || [];
+    secrets.forEach(field => {
+        if (field.dataset.clearSecret === '1') {
+            data['clear_' + field.dataset.secretName] = true;
+        }
+    });
     return window.WallosApi.postJson(url, data, {
         fallbackErrorMessage: translate('error'),
     })
     .then(data => {
         if (data.success) {
+            if (url.includes('/save')) {
+                secrets.forEach(field => {
+                    if (!field.value && field.dataset.clearSecret !== '1') return;
+                    const cleared = field.dataset.clearSecret === '1';
+                    field.placeholder = cleared ? field.getAttribute('aria-label') : field.dataset.savedHint;
+                    field.value = '';
+                    field.disabled = false;
+                    field.dataset.clearSecret = '0';
+                    if (field.resetControl) {
+                        field.resetControl.checked = false;
+                        field.resetControl.parentElement.hidden = cleared;
+                    }
+                });
+            }
             showSuccessMessage(data.message);
         } else {
             showErrorMessage(data.message || translate('error'));
@@ -117,6 +138,7 @@ function saveNotificationsWebhookButton() {
     const data = {
       enabled: enabled,
       webhook_url: webhook_url,
+      request_method: document.getElementById("webhookrequestmethod").value,
       headers: headers,
       payload: payload,
       cancelation_payload: cancelation_payload,
@@ -433,3 +455,22 @@ function saveNotificationsServerchanButton() {
 
   makeFetchCall('endpoints/notifications/saveserverchannotifications.php', data, button);
 }
+
+// A deliberately separate action distinguishes "reuse" from "clear".
+document.querySelectorAll('#settings-notifications [data-secret-name]').forEach(field => {
+    const label = document.createElement('label');
+    const toggle = document.createElement('input');
+    const zh = document.documentElement.lang.startsWith('zh');
+    field.setAttribute('aria-label', field.dataset.label);
+    label.className = 'notification-reset';
+    toggle.type = 'checkbox';
+    toggle.id = field.id + '-clear';
+    toggle.addEventListener('change', () => {
+        field.dataset.clearSecret = toggle.checked ? '1' : '0';
+        field.disabled = toggle.checked;
+    });
+    field.resetControl = toggle;
+    label.append(toggle, document.createTextNode(zh ? '保存时清空' : 'Clear on save'));
+    label.hidden = field.placeholder !== field.dataset.savedHint;
+    field.after(label);
+});

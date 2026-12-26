@@ -1,5 +1,5 @@
 /db/*
-!/db/wallos.empty.db
+!/db/.gitkeep
 /images/uploads/logos/*
 !/images/uploads/logos/wallos.png
 /logos/*
@@ -22,3 +22,10 @@ screenshots/e2e/
 .DS_Store
 .idea/
 .vscode/
+Thumbs.db
+__pycache__/
+/core/wallos
+/core/core
+/core/*.test
+*.coverprofile
+*.coverage

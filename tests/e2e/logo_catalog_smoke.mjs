@@ -82,6 +82,12 @@ try {
   assert.ok(subscriptionId);
   const storedLogo = card.locator('.logo img').first();
   assert.match(await storedLogo.getAttribute('src'), /^images\/uploads\/logos\//);
+  // On a populated account the new card can be below the lazy-load area.
+  await storedLogo.scrollIntoViewIfNeeded();
+  await page.waitForFunction(id => {
+    const image = document.querySelector('.subscription-container[data-id="' + id + '"] .logo img');
+    return image?.complete && image.naturalWidth > 0;
+  }, subscriptionId, { timeout: 10000 });
   await storedLogo.evaluate(image => image.decode());
   assert.equal(await storedLogo.evaluate(image => image.naturalWidth > 0), true);
   console.log('Subscription catalog selection and existing PNG save pipeline passed.');

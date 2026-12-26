@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="{{.lang}}" dir="{{.dir}}">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#8458c9" id="theme-color">
+ <title>{{.overlay.title}} · Wallos {{.title}}</title>
+ <link rel="icon" href="images/icon/favicon.ico"><link rel="apple-touch-icon" href="images/icon/apple-touch-icon.png">
+ <link rel="manifest" href="manifest.php">
+ {{range opts "theme" "decorative-background" "login" "public-entry-transition" "font-awesome.min" "barlow"}}<link rel="stylesheet" href="styles/{{.}}.css?v={{$.v}}">{{end}}
+ {{range opts "red" "green" "yellow" "purple"}}<link rel="stylesheet" href="styles/themes/{{.}}.css?v={{$.v}}" id="{{.}}-theme" {{if ne $.color .}}disabled{{end}}>{{end}}
+ <link rel="stylesheet" href="styles/login-dark-theme.css?v={{.v}}" id="dark-theme" {{if not .dark}}disabled{{end}}>
+ <script>window.update_theme_settings={{.themeAuto}}; window.color_theme={{.color}};</script>
+ <script defer src="scripts/decorative-background.js?v={{.v}}"></script>
+ <script defer src="scripts/i18n/en.js?v={{.v}}"></script>{{if ne .lang "en"}}<script defer src="scripts/i18n/{{.lang}}.js?v={{.v}}"></script>{{end}}
+ <script defer src="scripts/i18n/getlang.js?v={{.v}}"></script>
+ {{if .register}}<script defer src="scripts/api.js?v={{.v}}"></script><script defer src="scripts/registration.js?v={{.v}}"></script>
+ {{else}}<script defer src="scripts/login.js?v={{.v}}"></script>{{end}}
+ <script defer src="scripts/public-entry-transition.js?v={{.v}}"></script>
+</head>
+<body class="{{.dir}} public-page {{if .register}}registration-page{{else}}login-page{{end}} public-entry-pending decorative-background-enabled {{if .dark}}dark{{else}}light{{end}}">
+ {{template "public-entry.html" .}}{{template "background.html" .}}
+ <main class="content">
+  <section class="container public-auth-shell public-auth-shell-{{if .register}}registration{{else}}login{{end}}">
+   <div class="public-auth-layout">
+    <aside class="public-auth-aside">
+     <div class="public-auth-aside-inner">
+      <span class="public-auth-kicker">WALLOS // REMASTERED</span>
+      <div class="logo-image public-auth-logo" title="Wallos">{{icon "logo"}}</div>
+      <span class="public-auth-page-code">{{.overlay.page_code}}</span><h1 class="public-auth-side-title">{{.overlay.title}}</h1>
+      <div class="public-page-edition-note"><div class="public-page-edition-content">
+       <span class="public-page-edition-badge">{{.title}}</span><span>{{.subtitle}}</span>
+      </div></div>
+      <a class="button secondary-button public-page-feedback-button" href="https://github.com/KanameMadoka520/Wallos-Remastered/issues" target="_blank" rel="noreferrer"><i class="fa-solid fa-bug"></i>{{tr .lang "issues_and_requests"}}</a>
+     </div>
+    </aside>
+    <div class="public-auth-panel">
+     <div class="public-auth-panel-frame">
+      {{if .error}}<ul class="error-box" role="alert"><li><i class="fa-solid fa-triangle-exclamation"></i>{{.error}}</li></ul>{{end}}
+      {{if .info}}<ul class="success-box"><li><i class="fa-solid fa-check"></i>{{.info}}</li></ul>{{end}}
+      <form method="post" class="{{if .register}}registration-form {{end}}public-auth-form">
+       {{if and (eq .path "passwordreset") .token}}<input type="hidden" name="token" value="{{.token}}"><input type="hidden" name="email" value="{{.email}}">{{end}}
+       {{range .fields}}<div class="form-group">
+        <label for="{{.key}}">{{.label}}</label>
+        <div class="public-auth-input-wrap">
+         <span class="public-auth-input-icon" aria-hidden="true"><i class="fa-solid fa-{{.icon}}"></i></span>
+         <input type="{{.type}}" id="{{.key}}" name="{{.key}}" autocomplete="{{.auto}}" {{if .required}}required{{end}} {{if eq .auto "new-password"}}minlength="8" maxlength="72"{{end}}>
+        </div>
+       </div>{{end}}
+       {{if .register}}<input type="hidden" id="registration-language" name="language" value="{{.lang}}">
+       <div class="form-group"><label for="currency">{{tr .lang "currency"}}</label><select name="main_currency" id="currency">
+        {{range .currencies}}<option value="{{.code}}" {{if and $.zh (eq .code "CNY")}}selected{{end}}>{{.name}} ({{.code}})</option>{{end}}
+       </select></div>{{end}}
+       {{if and (eq .path "login") .hasPassword}}<div class="form-group-inline"><input type="checkbox" id="remember" name="remember"><label for="remember">{{tr .lang "stay_logged_in"}}</label></div>{{end}}
+       {{if .fields}}<div class="form-group"><input type="submit" value="{{.overlay.title}}"></div>{{end}}
+       <div class="public-auth-form-footer">
+        <div class="public-auth-inline-actions">
+         <div class="public-page-language-switcher public-page-language-switcher-inline">
+          <span class="public-page-language-icon" aria-hidden="true"><i class="fa-solid fa-earth-asia"></i></span>
+          <label for="public-page-language{{if not .register}}-login{{end}}">{{tr .lang "language"}}</label>
+          <select id="public-page-language{{if not .register}}-login{{end}}">{{range .langs}}<option value="{{.id}}" {{if eq .id $.lang}}selected{{end}}>{{.name}}</option>{{end}}</select>
+         </div>
+         {{if eq .path "login"}}{{if and .hasPassword .allowRegistration}}<a class="button secondary-button public-auth-inline-action-button" href="registration.php">{{tr .lang "register"}}</a>{{end}}
+         {{else if not .fresh}}<a class="button secondary-button public-auth-inline-action-button" href="login.php">{{tr .lang "login"}}</a>{{end}}
+        </div>
+        {{if eq .path "login"}}
+         {{if .oidc}}<div class="form-group"><a href="includes/oidc/oidc_login.php" data-provider="{{.providerURL}}" class="button secondary-button">{{tr .lang "login_with"}} {{.oidc}}</a></div>{{end}}
+         {{if .hasPassword}}<div class="login-form-link"><a href="passwordreset.php">{{tr .lang "forgot_password"}}</a></div>{{end}}
+        {{end}}
+        {{if and .register .fresh .setupToken}}<input type="hidden" id="setupToken" value="{{.setupToken}}"><button type="button" class="button secondary-button" id="restoreDB" onclick="openRestoreDBFileSelect()">{{tr .lang "restore_database"}}</button>
+        <input type="file" id="restoreDBFile" hidden accept=".zip" onchange="restoreDB()">{{end}}
+       </div>
+      </form>
+     </div>
+    </div>
+   </div>
+  </section>
+ </main>
+ {{template "toasts.html" .}}
+</body>
+</html>

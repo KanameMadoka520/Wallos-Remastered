@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Real HTTP AI checks. Requires the disposable upstream fixture and local mock provider.
 
-Serve tests/fixtures/ai_provider_router.php on the fixture's 127.0.0.1:18191
-(PHP_CLI_SERVER_WORKERS=4). WALLOS_TEST_CONTAINER must name that disposable
-container for real weekly/monthly CLI cron checks. Never use a real AI service or production DB.
+Serve tests/fixtures/model_provider.py on loopback. Never use a real AI service or production DB.
 """
 import concurrent.futures
 import json
@@ -20,10 +18,7 @@ base = os.environ.get('WALLOS_UPSTREAM_TEST_URL', 'http://127.0.0.1:18284').rstr
 with open(os.environ['WALLOS_UPSTREAM_FIXTURE_FILE']) as stream:
     fixture = json.load(stream)
 path = os.environ['WALLOS_FEATURE_TEST_DB']
-container = os.environ['WALLOS_TEST_CONTAINER']
-assert container and all(character.isalnum() or character in '_.-' for character in container), 'Invalid fixture container name'
-identity = subprocess.run(['docker', 'exec', container, 'php', '-r', '$d=new SQLite3("/var/www/html/db/wallos.db"); echo $d->querySingle("SELECT username FROM user WHERE id=1");'], check=True, capture_output=True, text=True).stdout
-assert identity == 'agent-ui-test', 'Refuse CLI execution outside the disposable fixture container'
+binary = os.environ["WALLOS_TEST_BINARY"]
 assert fixture['username'] == 'agent-ui-test', 'Refuse non-fixture credentials'
 db = sqlite3.connect(path, timeout=15)
 db.row_factory = sqlite3.Row
@@ -67,7 +62,7 @@ def save(model='success', provider_type='openai-compatible', account=1, schedule
 
 
 def cron(schedule):
-    completed = subprocess.run(['docker', 'exec', container, 'php', '/var/www/html/endpoints/cronjobs/generaterecommendations.php', schedule], capture_output=True, text=True, timeout=30)
+    completed = subprocess.run([binary, '-root', os.path.dirname(os.path.dirname(path)), 'job', 'ai-' + schedule], capture_output=True, text=True, timeout=30)
     assert completed.returncode == 0, 'Fixture cron process failed'
     assert secret not in completed.stdout + completed.stderr, 'Cron diagnostics leaked a key'
     return json.loads(completed.stdout)
@@ -146,7 +141,7 @@ try:
     status, body = request('/endpoints/ai/fetch_models.php', {'type': 'openai-compatible', 'api_key': secret, 'ollama_host': provider})
     check(body.get('success') and body['models'][0]['id'] == 'fixture-ai', 'model discovery uses shared pinned bounded transport')
     status, body = request('/endpoints/ai/fetch_models.php', {'type': 'openai-compatible', 'api_key': secret, 'ollama_host': provider + '/badmodels'})
-    check(body.get('success') and len(body['models']) == 1 and body['models'][0]['id'] == 'fixture-ai', 'malformed external model IDs/names are discarded without PHP warnings')
+    check(body.get('success') and len(body['models']) == 1 and body['models'][0]['id'] == 'fixture-ai', 'malformed external model IDs/names are discarded without a server error')
     status, body = generate()
     check(status == 200 and body.get('success') and body['recommendations'][0]['title'] == 'Fixture recommendation', 'real HTTP multipart OpenAI-compatible completion persists valid recommendations')
     check(rows('ai_settings')[0]['last_successful_run'] is not None, 'manual successful generation updates schedule timestamp')

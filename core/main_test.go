@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
+
 	"errors"
-	"net/http/httptest"
+
 	"os"
 	"path/filepath"
 	"slices"
@@ -108,6 +108,7 @@ func fixture(t *testing.T, path string) {
 	defer db.Close()
 	_, err = db.Exec(string(schema) + `
  ALTER TABLE user ADD COLUMN session_version TEXT;
+ ALTER TABLE subscriptions ADD COLUMN anchor_date TEXT;
  CREATE TABLE subscription_categories(subscription_id INTEGER,category_id INTEGER,position INTEGER);
  CREATE TABLE subscription_payers(subscription_id INTEGER,payer_id INTEGER,position INTEGER);
  CREATE TABLE subscription_uploaded_images(id INTEGER PRIMARY KEY,user_id INTEGER,subscription_id INTEGER,sort_order INTEGER);
@@ -135,10 +136,14 @@ func fixture(t *testing.T, path string) {
 func TestSnapshots(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "example.db")
 	fixture(t, path)
-	svc := server{path, make(chan struct{}, 2)}
+	db, e := sqlitePool(path, "ro", false)
+	if e != nil {
+		t.Fatal(e)
+	}
+	svc := database{read: db}
 	ctx := context.Background()
 	q := request{Account: 1, Version: testVersion, Today: "2026-02-14", Month: "2026-02", Years: 1, PeriodEnd: "2026-02-28", Filter: filters{Members: []int{21}, Categories: []int{11}}}
-	value, err := svc.read(ctx, "/v1/list", q)
+	value, err := svc.snapshot(ctx, "/v1/list", q)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +155,7 @@ func TestSnapshots(t *testing.T) {
 	if first["next_payment"] != "2026-02-28" || !slices.Equal(first["payer_ids"].([]int), []int{20, 21}) || !slices.Equal(first["category_ids"].([]int), []int{10, 11}) {
 		t.Fatal(first)
 	}
-	value, err = svc.read(ctx, "/v1/calendar", q)
+	value, err = svc.snapshot(ctx, "/v1/calendar", q)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +163,7 @@ func TestSnapshots(t *testing.T) {
 	if !cal["paid"].(map[int]map[string]bool)[1]["2026-02-28"] || len(cal["dates"].(map[int][]string)[1]) != 1 {
 		t.Fatal("paid date/calendar missing")
 	}
-	value, err = svc.read(ctx, "/v1/analytics", q)
+	value, err = svc.snapshot(ctx, "/v1/analytics", q)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,18 +172,15 @@ func TestSnapshots(t *testing.T) {
 		t.Fatal(stats)
 	}
 	q.Filter.Members = []int{22}
-	value, err = svc.read(ctx, "/v1/list", q)
+	value, err = svc.snapshot(ctx, "/v1/list", q)
 	if err != nil || len(value.(*listResult).Subscriptions) != 0 {
 		t.Fatal("foreign relationship matched")
 	}
 	q.Version = strings.Repeat("x", 32)
-	if _, err = svc.read(ctx, "/v1/list", q); !errors.Is(err, errSession) {
+	if _, err = svc.snapshot(ctx, "/v1/list", q); !errors.Is(err, errSession) {
 		t.Fatalf("invalid session accepted: %v", err)
 	}
-	db, err := svc.open(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+
 	if _, err := db.Exec("UPDATE subscriptions SET name='changed'"); err == nil {
 		t.Fatal("database must be read only")
 	}
@@ -194,32 +196,13 @@ func TestSnapshots(t *testing.T) {
 	if err = os.Rename(replacement, path); err != nil {
 		t.Fatal(err)
 	}
-	q.Version = testVersion
-	if _, err = svc.read(ctx, "/v1/list", q); !errors.Is(err, errSession) {
-		t.Fatalf("restore reopened stale file: %v", err)
+	svc.read, e = sqlitePool(path, "ro", false)
+	if e != nil {
+		t.Fatal(e)
 	}
-}
-
-func TestHTTPContract(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "example.db")
-	fixture(t, path)
-	svc := server{path, make(chan struct{}, 2)}
-	data, _ := json.Marshal(request{Account: 1, Version: testVersion, Today: "2026-02-14"})
-	for _, tc := range []struct {
-		path, method, body string
-		status             int
-	}{
-		{"/health", "GET", "", 200}, {"/v1/list", "POST", string(data), 200},
-		{"/v1/list", "GET", "", 400}, {"/v1/list", "POST", "{}", 400}, {"/v1/list", "POST", string(data) + "{}", 400},
-		{"/v1/list", "POST", strings.Repeat(" ", 33000) + string(data), 400},
-		{"/v1/list", "POST", strings.Replace(string(data), testVersion, strings.Repeat("a", 32), 1), 403},
-	} {
-		r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
-		r.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-		svc.ServeHTTP(w, r)
-		if w.Code != tc.status || strings.Contains(w.Body.String(), testVersion) || strings.Contains(w.Body.String(), "Not visible") {
-			t.Fatalf("%s %d expected %d", tc.path, w.Code, tc.status)
-		}
+	defer svc.read.Close()
+	q.Version = testVersion
+	if _, err = svc.snapshot(ctx, "/v1/list", q); !errors.Is(err, errSession) {
+		t.Fatalf("restore reopened stale file: %v", err)
 	}
 }

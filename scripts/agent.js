@@ -2,6 +2,33 @@
   const root = document.querySelector('[data-agent-settings]');
   if (!root) return;
   const labels = JSON.parse(document.getElementById('agent-labels').textContent);
+  const catalog = JSON.parse(document.getElementById('agent-tool-info').textContent);
+  const scopeLabel = scope => {
+    const [resource, verb] = scope.split(':');
+    return scope === 'audit:read' ? labels.audit_read : [labels[resource] || resource, labels[verb] || verb].join(' · ');
+  };
+  const showTools = (target, grants) => {
+    const tools = catalog.filter(tool => tool.grants.every(required => grants.has(required)));
+    const details = document.createElement('details');
+    details.className = 'agent-tool-list';
+    const summary = document.createElement('summary');
+    summary.textContent = labels.tools_count.replace('{count}', tools.length).replace('{total}', catalog.length);
+    details.append(summary);
+    const list = document.createElement('ul');
+    for (const tool of tools) {
+      const row = document.createElement('li');
+      const code = document.createElement('code');
+      code.textContent = tool.name;
+      const scope = document.createElement('span');
+      scope.textContent = scopeLabel(tool.grants[0]);
+      row.append(code, scope);
+      list.append(row);
+    }
+    details.append(list);
+    details.open = Boolean(target.querySelector('details.agent-tool-list[open]'));
+    target.querySelector('details.agent-tool-list')?.remove();
+    target.append(details);
+  };
   const feedback = root.querySelector('[data-agent-feedback]');
   const form = root.querySelector('[data-agent-create]');
   const secret = root.querySelector('[data-agent-secret]');
@@ -11,6 +38,17 @@
   const matchesPreset = (scope, preset) => preset === 'all' || (preset === 'write' ? !scope.endsWith(':delete') : scope.endsWith(':read'));
   const updateScopes = () => {
     const selected = scopes.filter(input => input.checked).map(input => input.value);
+    const effective = new Set(selected);
+    for (const scope of selected) {
+      const [resource] = scope.split(':');
+      effective.add(resource + ':read');
+      if (resource === 'payments') effective.add('subscriptions:read');
+    }
+    const implied = [...effective].filter(scope => !selected.includes(scope));
+    const message = root.querySelector('[data-agent-implied]');
+    message.hidden = !implied.length;
+    message.textContent = labels.implied.replace('{scopes}', implied.map(scopeLabel).join(', '));
+    showTools(root.querySelector('[data-agent-preview]'), effective);
     const has = verb => selected.some(scope => scope.endsWith(`:${verb}`));
     root.querySelector('[data-agent-scope-summary]').textContent = !selected.length ? labels.scope_none : has('delete') ? labels.scope_delete : has('write') ? labels.scope_write : labels.scope_read;
     for (const button of presets) {
@@ -27,6 +65,23 @@
   updateScopes();
   root.querySelector('[data-agent-mcp]').textContent = new URL('api/agent/mcp.php', location.href).href;
   root.querySelector('[data-agent-http]').textContent = new URL('api/agent/v1/index.php', location.href).href;
+  for (const button of root.querySelectorAll('[data-copy-url]')) {
+    button.addEventListener('click', async () => {
+      const field = root.querySelector(button.dataset.copyUrl === 'mcp' ? '[data-agent-mcp]' : '[data-agent-http]');
+      const status = root.querySelector('[data-copy-status]');
+      try {
+        await navigator.clipboard.writeText(field.textContent);
+        status.textContent = labels.url_copied;
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(field);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = labels.url_selected;
+      }
+    });
+  }
   const clearSecret = () => { secret.value = ''; panel.hidden = true; };
   window.addEventListener('pagehide', clearSecret);
   root.querySelector('[data-agent-hide]').addEventListener('click', clearSecret);
@@ -49,13 +104,11 @@
       const status = key.revoked_at ? labels.revoked : key.expires_at <= Date.now() / 1000 ? labels.expired : labels.active;
       card.append(element('strong', `${key.name} · ${key.token_prefix}… · ${status}`));
       const permissions = JSON.parse(key.scopes);
-      card.append(element('p', permissions.map(scope => {
-        const [resource, verb] = scope.split(':');
-        return scope === 'audit:read' ? labels.audit_read : `${labels[resource] || resource}：${labels[verb] || verb}`;
-      }).join(' · ')));
+      card.append(element('p', permissions.map(scopeLabel).join(' / ')));
       if (permissions.every(scope => scope.endsWith(':read'))) card.append(element('p', labels.key_readonly));
       card.append(element('p', `${labels.expires}: ${date(key.expires_at)} · ${labels.used}: ${date(key.last_used_at)}`));
       if (!key.revoked_at && key.expires_at > Date.now() / 1000) {
+        showTools(card, new Set(permissions));
         const button = element('button', labels.revoke);
         button.type = 'button'; button.className = 'button thin';
         button.addEventListener('click', async () => {

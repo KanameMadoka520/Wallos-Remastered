@@ -1,164 +1,105 @@
-function statsDisplayDataPoints(container, dataPoints, currency) {
-    const normalizedPoints = Array.isArray(dataPoints) ? dataPoints : [];
-    return window.WallosScreenshotPrivacy?.sanitizeChartData?.(
-        normalizedPoints,
-        container,
-        currency,
-    ) || normalizedPoints;
-}
-
-function loadGraph(container, dataPoints, currency, run) {
-    if (run) {
-        dataPoints = statsDisplayDataPoints(container, dataPoints, currency);
-        var ctx = document.getElementById(container).getContext('2d');
-
-        var chart = new Chart(ctx, {
-            type: 'pie',
-            data: {
-                datasets: [{
-                    data: dataPoints.map(point => point.y),
-                }],
-                labels: dataPoints.map(point => {
-                    if (currency) {
-                        return `${point.label} (${new Intl.NumberFormat(navigator.language, { style: 'currency', currency }).format(point.y)})`;
-                    } else {
-                        return `${point.label} (${new Intl.NumberFormat(navigator.language).format(point.y)})`;
-                    }
-                }),
-            },
-            options: {
-                animation: {
-                    animateRotate: true,
-                    animateScale: true,
-                },
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: 'top',
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                let label = " ";
-                                if (currency) {
-                                    label += new Intl.NumberFormat(navigator.language, { style: 'currency', currency }).format(context.raw);
-                                } else {
-                                    label += new Intl.NumberFormat(navigator.language).format(context.raw);
-                                }
-                                return label;
-                            }
-                        }
-                    }
-                }
-            },
-        });
-    }
-}
-
-function loadLineGraph(container, dataPoints, currency, run) {
-    if (run) {
-        dataPoints = statsDisplayDataPoints(container, dataPoints, currency);
-        var ctx = document.getElementById(container).getContext('2d');
-
-        var chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                datasets: [{
-                    label: '',
-                    data: dataPoints.map(point => point.y),
-                }],
-                labels: dataPoints.map(point => {
-                    return `${point.label}`;
-                }),
-            },
-            options: {
-                animation: {
-                    animateRotate: true,
-                    animateScale: true,
-                },
-                scales: {
-                    y: {
-                        beginAtZero: false,
-                        ticks: {
-                            callback: function(value, index, values) {
-                                if (currency) {
-                                    return new Intl.NumberFormat(navigator.language, { style: 'currency', currency }).format(value);
-                                } else {
-                                    return new Intl.NumberFormat(navigator.language).format(value);
-                                }
-                            }
-                        }
-                    }
-                },
-                plugins: {
-                    legend: {
-                        display: false
-                    }
-                }
-            }
-        });
-    }
-}
-
-function loadBudgetBreakdownGraph(container, dataPoints, currency, run) {
-    if (!run) {
-        return;
-    }
-
-    dataPoints = statsDisplayDataPoints(container, dataPoints, currency);
-
-    const canvas = document.getElementById(container);
-    if (!canvas || !Array.isArray(dataPoints) || dataPoints.length === 0) {
-        return;
-    }
-
-    const ctx = canvas.getContext('2d');
-    new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-            datasets: [{
-                data: dataPoints.map(point => point.y),
-                backgroundColor: dataPoints.map(point => point.color || 'rgba(43, 112, 255, 0.85)'),
-                borderColor: dataPoints.map(point => point.borderColor || point.color || 'rgba(43, 112, 255, 1)'),
-                borderWidth: 1,
-                hoverOffset: 8,
-            }],
-            labels: dataPoints.map(point => {
-                if (currency) {
-                    return `${point.label} (${new Intl.NumberFormat(navigator.language, { style: 'currency', currency }).format(point.y)})`;
-                }
-                return `${point.label} (${new Intl.NumberFormat(navigator.language).format(point.y)})`;
-            }),
+// Charts are a progressive enhancement to the server-rendered values table.
+// Avoid creating every canvas and observer before the first viewport paints.
+function mountStatsCharts(graphs, currency) {
+  if (!window.Chart || window.WallosScreenshotPrivacy?.isEnabled?.()) return;
+  const labels = new Map(graphs.map(graph => [graph.id, graph]));
+  const formatter = new Intl.NumberFormat(navigator.language, /^[A-Z]{3}$/.test(currency)
+    ? { style: 'currency', currency } : { maximumFractionDigits: 2 });
+  const integer = new Intl.NumberFormat(navigator.language, { maximumFractionDigits: 0 });
+  const colors = ['#7b72df', '#259b8c', '#ea9358', '#498bd4', '#d46991', '#86ac46', '#9777af', '#a16c51'];
+  const shorten = (label, length = 25) => {
+    const chars = Array.from(String(label));
+    return chars.length <= length ? label : chars.slice(0, length-1).join('') + '…';
+  };
+  function render(canvas) {
+    const graph = labels.get(canvas.id);
+    if (!graph || !canvas.isConnected || window.Chart.getChart(canvas)) return;
+    if (window.WallosScreenshotPrivacy?.isEnabled?.()) return;
+    const compact = canvas.parentElement.clientWidth < 430;
+    const points = graph.points;
+    const {kind} = graph;
+    const pie = kind === 'pie' || kind === 'budget';
+    const rank = kind === 'rank';
+    const line = kind === 'line';
+    const format = graph.counts ? integer : formatter;
+    const text = getComputedStyle(canvas.closest('.graph').querySelector('header')).color;
+    const grid = document.body.classList.contains('dark') ? '#ffffff1a' : '#1f233515';
+    const valueScale = {
+      beginAtZero: !line,
+      grid: { color: grid },
+      ticks: {
+        color: text,
+        maxTicksLimit: compact ? 4 : 7,
+        precision: graph.counts ? 0 : undefined,
+        callback: value => format.format(value),
+      },
+    };
+    const labelScale = {
+      grid: { display: false },
+      ticks: {
+        color: text, autoSkip: !rank, maxRotation: 45, maxTicksLimit: compact ? 6 : 12,
+        callback(value) {
+          return shorten(this.getLabelForValue(value), compact ? 12 : 26);
         },
-        options: {
-            animation: {
-                animateRotate: true,
-                animateScale: true,
+      },
+    };
+    new Chart(canvas, {
+      type: line ? 'line' : kind === 'budget' ? 'doughnut' : pie ? 'pie' : 'bar',
+      data: {
+        labels: points.map(point => point.label),
+        datasets: [{
+          label: graph.title,
+          data: points.map(point => point.y),
+          borderWidth: line ? 2 : 0,
+          borderColor: colors[0],
+          backgroundColor: pie ? points.map((point, i) => point.color || colors[i % colors.length]) : colors[0],
+          borderRadius: pie || line ? 0 : 5,
+          maxBarThickness: 64,
+          pointRadius: points.length > 50 ? 0 : 3,
+          pointHitRadius: 8,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: false,
+        indexAxis: rank ? 'y' : 'x',
+        scales: pie ? {} : rank ? {x: valueScale, y: labelScale} : {x: labelScale, y: valueScale},
+        plugins: {
+          legend: {
+            display: pie, position: 'bottom', maxHeight: compact ? 107 : 126,
+            labels: {
+              color: text, usePointStyle: true, boxWidth: 9, boxHeight: 9,
+              generateLabels(chart) {
+                return Chart.overrides.pie.plugins.legend.labels.generateLabels(chart).map(item => {
+                  const value = points[item.index];
+                  item.text = shorten(value.label, compact ? 12 : 24) + ' · ' + format.format(value.y);
+                  return item;
+                });
+              },
             },
-            cutout: '58%',
-            plugins: {
-                legend: {
-                    display: true,
-                    position: 'bottom',
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            let label = context.label ? `${context.label}: ` : '';
-                            if (currency) {
-                                label += new Intl.NumberFormat(navigator.language, { style: 'currency', currency }).format(context.raw);
-                            } else {
-                                label += new Intl.NumberFormat(navigator.language).format(context.raw);
-                            }
-                            return label;
-                        }
-                    }
-                }
-            }
+          },
+          tooltip: {
+            callbacks: {
+              label: context => (pie ? context.label+' · ' : '') + format.format(context.raw),
+            },
+          },
         },
+      },
     });
+  }
+  const lazy = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      lazy.unobserve(entry.target);
+      render(entry.target);
+    }
+  }, {rootMargin:'380px 0px'}) : null;
+  for (const graph of graphs) {
+    const canvas = document.getElementById(graph.id);
+    if (canvas) lazy ? lazy.observe(canvas) : render(canvas);
+  }
+  if (lazy) window.addEventListener('pagehide', event => { if (!event.persisted) lazy.disconnect(); });
 }
-
 
 function closeSubMenus() {
     var subMenus = document.querySelectorAll('.filtermenu-submenu-content');

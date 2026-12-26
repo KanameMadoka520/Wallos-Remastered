@@ -171,15 +171,11 @@ async function clickFirst(selector, label) {
   throw new Error(`${label} has no visible match: ${selector}`);
 }
 
-async function clickAndWaitForNavigation(locator, label) {
-  const navigation = page.waitForEvent("framenavigated", { timeout: 15000 }).catch(() => null);
+async function saveDisplayPreference(locator) {
+  const request = page.waitForResponse(r => r.url().endsWith("/subscription_preferences.php") && r.request().method() === "POST");
   await locator.click();
-  const frame = await navigation;
-  await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => null);
-
-  if (!frame) {
-    throw new Error(`${label} did not trigger a page navigation or reload`);
-  }
+  const response = await request;
+  if (!response.ok() || !(await response.json()).success) throw new Error("display preference was not saved");
 }
 
 async function waitForSubscriptionsShell() {
@@ -1120,18 +1116,27 @@ try {
     await closeModal("#subscription-image-viewer", '#subscription-image-viewer [data-subscription-action="close-image-viewer"]', "image viewer");
   });
 
-  await step("display and value preference toggles persist by reload instead of half-rendering", async () => {
+  await step("layout updates in place and survives a later reload", async () => {
     const columnButton = page.locator('[data-subscription-action="set-display-columns"][data-columns="2"]').first();
-    if (await columnButton.count()) {
-      await clickAndWaitForNavigation(columnButton, "two-column preference toggle");
-      await waitForSubscriptionsShell();
-    }
-
     const metricButton = page.locator('[data-subscription-action="toggle-value-metric"][data-metric="metrics"]').first();
-    if (await metricButton.count()) {
-      await clickAndWaitForNavigation(metricButton, "cost/value metric preference toggle");
-      await waitForSubscriptionsShell();
-    }
+    const expected = (await metricButton.getAttribute("aria-pressed")) !== "true";
+    const origin = await page.evaluate(() => performance.timeOrigin);
+    await saveDisplayPreference(columnButton);
+    await saveDisplayPreference(metricButton);
+    if (await page.evaluate(() => performance.timeOrigin) !== origin) throw new Error("preference change reloaded the page");
+    const verify = async () => {
+      if (!await page.locator("#subscriptions.subscription-columns-2").count()
+        || (await metricButton.getAttribute("aria-pressed")) !== String(expected)
+        || (await page.locator("#subscriptions.hide-cost-value-metrics").count()) !== Number(!expected)) {
+        throw new Error("displayed and saved preferences differ");
+      }
+      const health = await readSubscriptionCardLayoutHealth();
+      if (health.overlaps.length) throw new Error("preference change left overlapping cards");
+    };
+    await verify();
+    await page.reload();
+    await waitForSubscriptionsShell();
+    await verify();
   });
 
   await step("dynamic wallpaper mode keeps immersive toggle clickable", async () => {

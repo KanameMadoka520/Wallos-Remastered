@@ -1,0 +1,60 @@
+<!doctype html>
+<html {{if .googleConfigured}}data-google-configured="true"{{end}} lang="{{.lang}}" dir="{{.dir}}" class="{{if .privacy}}wallos-screenshot-privacy-enabled{{end}}" data-page-transition-style="{{.transitionStyle}}" data-page-transition-scene="{{.transitionCurrentScene}}">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+ <title>{{.pageTitle}} · Wallos {{.title}}</title>
+ <meta name="apple-mobile-web-app-title" content="Wallos">
+ <meta name="theme-color" content="{{if .dark}}#222222{{else}}#8458C9{{end}}" id="theme-color">
+ <meta name="referrer" content="same-origin">
+ {{template "transition-start.html" .}}
+ <link rel="icon" href="images/icon/favicon.ico">
+ <link rel="apple-touch-icon" href="images/icon/apple-touch-icon.png">
+ <link rel="manifest" href="manifest.php" crossorigin="use-credentials">
+ {{range opts "theme" "decorative-background" "dynamic-wallpaper" "page-transitions" "styles"}}<link rel="stylesheet" href="styles/{{.}}.css?v={{$.v}}">{{end}}
+ <link rel="stylesheet" href="styles/dark-theme.css?v={{.v}}" id="dark-theme" {{if not .dark}}disabled{{end}}>
+ {{range opts "red" "green" "yellow" "purple"}}<link rel="stylesheet" href="styles/themes/{{.}}.css?v={{$.v}}" id="{{.}}-theme" {{if ne $.color .}}disabled{{end}}>{{end}}
+ <link rel="stylesheet" href="styles/barlow.css?v={{.v}}">
+ <link rel="stylesheet" href="styles/font-awesome.min.css?v={{.v}}">
+ <link rel="stylesheet" href="custom.css" id="custom_theme_colors">
+ <link rel="stylesheet" href="styles/screenshot-privacy.css?v={{.v}}">
+ <script>
+  window.WallosServiceWorkerUrl = {{print "service-worker.js?v=" .v}};
+  window.theme = {{if .dark}}"dark"{{else}}"light"{{end}};
+  window.update_theme_settings = {{.themeAuto}};
+  window.colorTheme = {{.color}};
+  window.lang = {{.lang}};
+  window.mobileNavigation = {{if .mobile}}"1"{{else}}""{{end}};
+  window.dynamicWallpaperEnabled = {{.wallpaper}};
+  window.dynamicWallpaperBlurEnabled = {{.blur}};
+  window.WallosScreenshotPrivacyConfig = {enabled:{{.privacy}},seed:{{.privacySeed}},blockedMessage:{{tr .lang "screenshot_privacy_mode_blocked"}}};
+  window.WallosDynamicWallpaperConfig = {breakpoint:768,desktopIndex:3,mobileIndex:1,sources:{{.wallpaperSources}}};
+  window.WallosCacheRefresh = {{.marker}};
+  window.csrfToken = {{.csrf}};
+ </script>
+ <script defer src="scripts/i18n/en.js?v={{.v}}"></script>
+ {{if ne .lang "en"}}<script defer src="scripts/i18n/{{.lang}}.js?v={{.v}}"></script>{{end}}
+ <script defer src="scripts/i18n/getlang.js?v={{.v}}"></script>
+ {{range opts "api" "all" "common" "decorative-background" "dynamic-wallpaper" "page-transitions" "screenshot-privacy"}}
+ <script defer src="scripts/{{.}}.js?v={{$.v}}"></script>{{end}}
+ {{if .paidTools}}<script defer src="scripts/paid-actions.js?v={{.v}}"></script>{{end}}
+</head>
+<body class="{{if .dark}}dark{{else}}light{{end}} {{.dir}} {{if .mobile}}mobile-navigation{{end}} decorative-background-{{if .decor}}enabled{{else}}disabled{{end}} dynamic-wallpaper-{{if .wallpaper}}enabled{{else}}disabled{{end}} dynamic-wallpaper-blur-{{if .blur}}enabled{{else}}disabled{{end}}">
+ <div class="wallos-dynamic-wallpaper" aria-hidden="true">
+  <video class="wallos-dynamic-wallpaper-video" muted loop playsinline preload="none"></video>
+  <div class="wallos-dynamic-wallpaper-overlay"></div>
+ </div>
+ {{template "background.html" .}}
+ {{template "transition.html" .}}
+ {{template "nav.html" .}}
+ <main>{{if eq .path "index"}}{{template "index.html" .}}
+{{else if eq .path "admin"}}{{template "admin.html" .}}
+{{else if eq .path "settings"}}{{template "settings.html" .}}
+{{else if eq .path "profile"}}{{template "profile.html" .}}
+{{else if eq .path "calendar"}}{{template "calendar.html" .}}
+{{else if eq .path "stats"}}{{template "stats.html" .}}
+{{else if eq .path "agent"}}{{template "agent.html" .}}
+{{else if eq .path "subscriptions"}}{{template "subscriptions.html" .}}
+{{else if eq .path "about"}}{{template "about.html" .}}
+{{else if eq .path "logos"}}{{template "logos.html" .}}{{end}}
+ {{template "footer.html" .}}

@@ -1,0 +1,15 @@
+<nav class="card-pager" aria-label="{{tr .lang "subscription_paging"}}" {{if not .pager.Enabled}}hidden{{end}}>
+  <span data-card-range dir="ltr" aria-live="polite">{{.pager.First}}–{{.pager.Last}} / {{.pager.Total}}</span>
+  <div class="card-pager-controls" {{if not .pager.Paged}}hidden{{end}}>
+    <button type="button" data-card-nav="prev" aria-label="{{tr .lang "subscription_previous_batch"}}" {{if le .pager.Current 1}}disabled{{end}}>
+      <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+    </button>
+    <span data-card-position dir="ltr">{{.pager.Current}} / {{.pager.Pages}}</span>
+    <button type="button" data-card-nav="next" aria-label="{{tr .lang "subscription_next_batch"}}" {{if ge .pager.Current .pager.Pages}}disabled{{end}}>
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+    </button>
+  </div>
+  <button type="button" data-card-nav="mode" data-expand="{{tr .lang "subscription_show_all"}}" data-collapse="{{tr .lang "subscription_paging"}}">
+    {{if .pager.Paged}}{{tr .lang "subscription_show_all"}}{{else}}{{tr .lang "subscription_paging"}}{{end}}
+  </button>
+</nav>

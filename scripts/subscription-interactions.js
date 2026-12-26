@@ -7,7 +7,8 @@
       || activeFilters['members'].length > 0
       || activeFilters['payments'].length > 0
       || activeFilters['state'] !== ""
-      || activeFilters['renewalType'] !== "";
+      || activeFilters['renewalType'] !== ""
+      || Boolean(activeFilters.paidStatus);
   }
 
   function searchSubscriptions(activeFilters, updateSubscriptionReorderState, scheduleSubscriptionMasonryLayout) {
@@ -70,6 +71,7 @@
     activeFilters['payments'] = [];
     activeFilters['state'] = "";
     activeFilters['renewalType'] = "";
+    activeFilters.paidStatus = "";
 
     document.querySelectorAll('.filter-item').forEach(function (item) {
       item.classList.remove('selected');
@@ -179,6 +181,12 @@
             activeFilters['state'] = state;
             Array.from(this.parentNode.children).forEach(sibling => sibling.classList.remove('selected'));
             this.classList.add('selected');
+          }
+        } else if (this.hasAttribute('data-paidstatus')) {
+          const value = this.dataset.paidstatus;
+          activeFilters.paidStatus = activeFilters.paidStatus === value ? "" : value;
+          for (const option of this.parentElement.querySelectorAll('[data-paidstatus]')) {
+            option.classList.toggle('selected', activeFilters.paidStatus === option.dataset.paidstatus);
           }
         } else if (this.hasAttribute('data-renewaltype')) {
           const renewalType = this.getAttribute('data-renewaltype');
@@ -294,6 +302,7 @@
     }
 
     bindFilterItems(activeFilters, fetchSubscriptions);
+    document.querySelector("#clear-filters")?.classList.toggle("hide", !hasActiveFilters(activeFilters));
     bindExpandActionButtons();
 
     if (!interactionsInitialized) {

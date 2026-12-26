@@ -1,0 +1,39 @@
+</main>
+<aside id="session-notice" hidden role="alert">
+  <span>{{tr .lang "session_expired"}}{{if .zh}}。当前填写的内容已保留在本页。{{else}}. Your unsaved entries are still on this page.{{end}}</span>
+  <a href="login.php" target="_blank" rel="noopener">{{tr .lang "login"}} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+  <button type="button" class="close-form" aria-label="{{tr .lang "close"}}" onclick="this.parentElement.hidden=true"><i class="fa-solid fa-xmark"></i></button>
+</aside>
+
+<section class="page-edition-footer" data-page-ui-hide-target>
+  <div class="contain">
+    <span class="custom-edition-badge">{{.title}}</span>
+    <span class="custom-edition-text">{{.subtitle}}</span>
+  </div>
+</section>
+
+<div class="toast" id="errorToast">
+  <div class="toast-content">
+    <i class="fas fa-solid fa-x toast-icon error"></i>
+    <div class="message">
+      <span class="text text-1">{{tr $.lang "error"}}</span>
+      <span class="text text-2 errorMessage"></span>
+    </div>
+  </div>
+  <i class="fa-solid fa-xmark close close-error"></i>
+  <div class="progress error"></div>
+</div>
+
+<div class="toast" id="successToast">
+  <div class="toast-content">
+    <i class="fas fa-solid fa-check toast-icon success"></i>
+    <div class="message">
+      <span class="text text-1">{{tr $.lang "success"}}</span>
+      <span class="text text-2 successMessage"></span>
+    </div>
+  </div>
+  <i class="fa-solid fa-xmark close close-success"></i>
+  <div class="progress success"></div>
+</div>
+
+</body></html>

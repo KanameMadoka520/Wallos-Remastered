@@ -225,7 +225,7 @@
       .catch((error) => {
         console.error(error);
         if (window.WallosApi?.isSessionFailureError?.(error)) {
-          window.location.reload();
+          window.dispatchEvent(new CustomEvent("wallos:session-expired"));
           return;
         }
         if (typeof showErrorMessage === "function") showErrorMessage(detailsTranslate("failed_to_load_subscription", "Failed to load subscription"));
@@ -280,7 +280,7 @@
       .catch((error) => {
         console.error(error);
         if (window.WallosApi?.isSessionFailureError?.(error)) {
-          window.location.reload();
+          window.dispatchEvent(new CustomEvent("wallos:session-expired"));
           return;
         }
         if (typeof showErrorMessage === "function") showErrorMessage(error.message || detailsTranslate("error", "Error"));

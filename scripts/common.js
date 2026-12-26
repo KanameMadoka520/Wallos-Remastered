@@ -1151,10 +1151,9 @@ window.addEventListener("wallos:session-expired", () => {
     return;
   }
 
-  showErrorMessage(translate("session_expired"));
-  window.setTimeout(() => {
-    window.location.reload();
-  }, 180);
+  const notice = document.getElementById("session-notice");
+  if (notice) notice.hidden = false;
+  else showErrorMessage(translate("session_expired"));
 });
 
 window.addEventListener("wallos:csrf-invalid", () => {

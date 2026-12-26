@@ -1,0 +1,104 @@
+{
+    "scenes": {
+        "index.php": "overview",
+        "subscriptions.php": "subscriptions",
+        "calendar.php": "timeline",
+        "stats.php": "analytics",
+        "settings.php": "controls",
+        "profile.php": "identity",
+        "admin.php": "command",
+        "about.php": "archive"
+    },
+    "sources": [
+        {
+            "src": "https://b2.akz.moe/awesome-pictures/ffv76cb_x264.mp4",
+            "poster": "https://b2.akz.moe/awesome-pictures/ffv76cb_frame_1.webp"
+        },
+        {
+            "src": "https://b2.akz.moe/awesome-pictures/jfhcdfd5_x264_1080p_crf24.mp4",
+            "poster": "https://b2.akz.moe/awesome-pictures/jfhcdfd5_frame_1.webp"
+        },
+        {
+            "src": "https://b2.akz.moe/awesome-pictures/蓝莓雪糕/1080p_60fps_crf25_x265_an.mp4",
+            "poster": "https://b2.akz.moe/awesome-pictures/蓝莓雪糕/poster.webp"
+        },
+        {
+            "src": "https://b2.akz.moe/awesome-pictures/snare/7jmgdh.mp4",
+            "poster": "https://b2.akz.moe/awesome-pictures/snare/poster.webp"
+        }
+    ],
+    "en": {
+        "transition": {
+            "kicker": "WALLOS // REMASTERED",
+            "title": "",
+            "subtitle": "Loading the next scene",
+            "status": "Initializing dynamic scene",
+            "accent": "Visual Sync / Background Render / Scene Wipe",
+            "bluearchive_kicker": "SCHALE // BLUE ARCHIVE",
+            "bluearchive_system": "Archive terminal handshake",
+            "bluearchive_channel": "Link / Tactical UI / Academy Terminal"
+        },
+        "transitions": {
+            "section_title": "Page Transition Animation",
+            "enable_label": "Enable page transition animation",
+            "enable_info": "Use a cinematic transition overlay for page entry and internal navigation. Disable it to return to instant page switches.",
+            "style_label": "Animation Style",
+            "style_info": "Shutter keeps the current generic scene-wipe. Blue Archive uses a fixed light blue HUD language, while Blue Archive - Theme Driven keeps the same structure but follows your active theme colors.",
+            "styles": {
+                "shutter": {
+                    "name": "Shutter",
+                    "description": "Layered diagonal gates and a sweeping light beam"
+                },
+                "bluearchive": {
+                    "name": "Blue Archive",
+                    "description": "Light blue HUD panels with an academy terminal feel"
+                },
+                "bluearchive_theme": {
+                    "name": "Blue Archive - Theme Driven",
+                    "description": "Keeps the archive terminal structure but follows the active theme colors"
+                }
+            }
+        },
+        "immersive": {
+            "hide": "Hide UI",
+            "show": "Show UI"
+        }
+    },
+    "zh_cn": {
+        "transition": {
+            "kicker": "WALLOS // REMASTERED",
+            "title": "",
+            "subtitle": "正在载入下一页，请稍候",
+            "status": "初始化动态场景",
+            "accent": "视觉同步 / 背景演算 / 页面切幕",
+            "bluearchive_kicker": "SCHALE // BLUE ARCHIVE",
+            "bluearchive_system": "档案终端接入中",
+            "bluearchive_channel": "通信链路 / 战术界面 / 学园终端"
+        },
+        "transitions": {
+            "section_title": "页面切换动画",
+            "enable_label": "启用页面切换动画",
+            "enable_info": "进入页面和点击站内跳转时使用带过场的切页动画。关闭后恢复普通即时切页。",
+            "style_label": "动画方案",
+            "style_info": "切幕为当前通用方案；蔚蓝档案为固定浅蓝白 HUD 风格；蔚蓝档案-跟随主题配色会保留同样的终端结构，但配色跟随当前主题。",
+            "styles": {
+                "shutter": {
+                    "name": "切幕",
+                    "description": "多层斜切门板与光束掠过，偏舞台式换场"
+                },
+                "bluearchive": {
+                    "name": "蔚蓝档案",
+                    "description": "浅蓝白 HUD 面板、档案终端与学园战术界面感"
+                },
+                "bluearchive_theme": {
+                    "name": "蔚蓝档案-跟随主题配色",
+                    "description": "沿用档案终端结构，但会跟随当前主题主配色变化"
+                }
+            }
+        },
+        "immersive": {
+            "hide": "隐藏界面",
+            "show": "显示界面"
+        }
+    }
+}

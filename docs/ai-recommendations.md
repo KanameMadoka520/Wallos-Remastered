@@ -48,23 +48,14 @@
 - **预览过期或数据变化：** 保存需要保留的编辑，刷新页面，再生成预览。
 - **截图脱敏模式已开启：** 先关闭模式。脱敏模式用于安全展示，不能通过翻译接口取得真实分类名称。
 
-## 维护与验证
+## 配置切换与验证
 
-本功能不需要数据库迁移，也不会修改现有 MCP 字段约定。共享 AI 客户端位于 `includes/ai_client.php`；分类翻译校验与事务位于 `includes/ai_category_translation.php`；浏览器端点位于 `endpoints/ai/translate_categories.php`。端点要求已认证账户、POST 与有效浏览器 CSRF 令牌，不是匿名接口，也不是新的 MCP 工具。
+每个账户可保存多套服务商和模型设置。切换活动配置后，建议与分类预览读取新配置。更换服务商或地址时请重新输入密钥。不要将密钥写入模型地址，也不要提交包含密钥的截图、导出文件或请求日志。
 
-开发者可以在独立 fixture 上运行 `tests/ai_category_translation_test.php`、`tests/ai_category_translation_http_test.py` 和 `tests/e2e/ai_category_translation_smoke.mjs`。它们覆盖精确响应集合、账号隔离、并发冲突、事务回滚、文本转义、预览确认和截图隐私。HTTP 专项同时验证 ntfy 测试通知的 2xx/错误/超时结果；ntfy 连接时限为 5 秒，总时限为 15 秒，非 2xx 返回不会显示发送成功。所有写入检查必须使用临时数据库和测试账户，不能针对生产账本运行。
+`core/ai.go` 处理配置与请求，`core/ai_generation.go` 负责建议和翻译校验。`POST /endpoints/ai/translate_categories.php` 需要登录会话及有效的 CSRF 令牌。分类翻译要先预览再确认，服务商无法借此获得 MCP 写入权限。
 
-完整复现时，先按现有测试约定建立 `agent-ui-test` / `upstream-test-2` 两账户 fixture，并把测试目录只读挂载为容器内 `/wallos-tests`。在该容器回环地址启动专用 mock（与建议生成专项的 `18191` 端口独立）：
+在仓库根目录运行以下命令。测试框架会创建单独的临时数据库和本地模型服务，覆盖输入集合、跨账户访问、并发冲突、事务回滚、转义、预览与截图隐私。
 
 ```bash
-docker exec -d -e PHP_CLI_SERVER_WORKERS=4 wallos-ai-fixture \
-  php -S 127.0.0.1:18192 /wallos-tests/fixtures/ai_category_provider_router.php
-
-export WALLOS_UPSTREAM_TEST_URL=http://127.0.0.1:18284
-export WALLOS_UPSTREAM_FIXTURE_FILE=/path/to/private-fixture/upstream-fixture.json
-export WALLOS_FEATURE_TEST_DB=/path/to/private-fixture/wallos.db
-python3 tests/ai_category_translation_http_test.py
-npm run e2e:ai-categories
+python3 tests/run.py ai_category_translation_http_test ai_recommendations_http_test ai_category_translation_smoke
 ```
-
-端口、容器名和挂载路径按实际 fixture 调整。两个专项会临时配置当前 fixture 的 AI 设置及外发允许列表，使用测试名称，最后恢复原设置与分类名称；应按顺序运行，避免与同一测试账户的其他偏好测试并行。它们不调用真实付费模型服务。PHP 纯逻辑测试使用内存数据库，可单独在带 SQLite3、mbstring 的 PHP 容器中执行。

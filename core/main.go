@@ -1,200 +1,209 @@
-// wallos-core serves the authenticated PHP gateway over a private Unix socket.
-// It has no public TCP listener, write routes or background jobs.
+// Wallos serves the UI, scoped automation API and scheduled jobs in one process.
 package main
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
+	"github.com/coreos/go-oidc/v3/oidc"
 	"log"
-	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
-
-	_ "modernc.org/sqlite"
+	_ "time/tzdata"
 )
 
-type server struct {
-	path  string
-	slots chan struct{}
+const release = "6.2.1-remastered.1"
+
+type application struct {
+	issuer         *oidc.Provider
+	oidcManaged    row
+	backup         backupState
+	searchCache    imageQueryCache
+	managed        row
+	files          map[string]assetFile
+	db             *database
+	root           string
+	publicURL      string
+	trustedProxies []string
 }
 
-type request struct {
-	PeriodEnd string  `json:"period_end"`
-	Account   int64   `json:"account"`
-	Version   string  `json:"version"`
-	Today     string  `json:"today"`
-	Filter    filters `json:"filter"`
-	Month     string  `json:"month"`
-	Years     int     `json:"years"`
+func env(name, def string) string {
+	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+		return v
+	}
+	return def
 }
-
-var errInvalid = errors.New("invalid request")
-var errSession = errors.New("session invalid")
-
-// A restore can atomically exchange the database file. By scoping connections
-// to one request we never read from a previous inode after the restore lock is
-// released. The gateway holds the shared Wallos runtime lock during each call.
-func (s server) open(ctx context.Context) (*sql.DB, error) {
-	uri := url.URL{Scheme: "file", Path: s.path, RawQuery: "mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(500)&_pragma=trusted_schema(0)"}
-	db, err := sql.Open("sqlite", uri.String())
-	if err != nil {
-		return nil, err
+func enabled(name string, def bool) bool {
+	switch strings.ToLower(env(name, "")) {
+	case "1", "true", "on", "yes":
+		return true
+	case "0", "false", "off", "no":
+		return false
 	}
-	db.SetMaxOpenConns(1)
-	if err = db.PingContext(ctx); err != nil {
-		db.Close()
-		return nil, err
-	}
-	return db, nil
-}
-
-func (s server) read(ctx context.Context, route string, q request) (any, error) {
-	if q.Account <= 0 || len(q.Version) != 32 || !validDate(q.Today) || !q.Filter.valid() {
-		return nil, errInvalid
-	}
-	db, err := s.open(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer db.Close()
-	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	var mainID int64
-	err = tx.QueryRowContext(ctx, `SELECT main_currency FROM user
- WHERE id=? AND session_version=? AND coalesce(account_status,'active')='active'`, q.Account, q.Version).Scan(&mainID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errSession
-	}
-	if err != nil {
-		return nil, err
-	}
-	snap := snapshot{ctx, tx, q, mainID}
-	switch route {
-	case "/v1/analytics":
-		return snap.analytics()
-	case "/v1/list":
-		return snap.list()
-	case "/v1/calendar":
-		return snap.calendar()
-	default:
-		return nil, errInvalid
-	}
-}
-
-func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", "application/json")
-	if r.Method == http.MethodGet && r.URL.Path == "/health" {
-		w.Write([]byte(`{"ok":true,"schema":87}`))
-		return
-	}
-	if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-	select {
-	case s.slots <- struct{}{}:
-		defer func() { <-s.slots }()
-	default:
-		w.WriteHeader(http.StatusServiceUnavailable)
-		return
-	}
-	var q request
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10))
-	dec.DisallowUnknownFields()
-	if dec.Decode(&q) != nil || dec.Decode(new(any)) != io.EOF {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-	defer cancel()
-	result, err := s.read(ctx, r.URL.Path, q)
-	switch {
-	case errors.Is(err, errSession):
-		w.WriteHeader(http.StatusForbidden)
-		return
-	case errors.Is(err, errInvalid):
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	case err != nil:
-		// Never log a query, subscription data, account or credential.
-		log.Printf("read failed (%T)", err)
-		w.WriteHeader(http.StatusServiceUnavailable)
-		return
-	}
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	if err = enc.Encode(result); err != nil {
-		log.Print("response interrupted")
-	}
+	return def
 }
 
 func run() error {
-	path := flag.String("db", "/var/www/html/db/wallos.db", "existing Wallos database")
-	sock := flag.String("socket", "/run/wallos/core/service.sock", "private Unix socket")
+	root := flag.String("root", env("WALLOS_ROOT", "/var/www/html"), "application root")
+	dbPath := flag.String("db", env("WALLOS_DB_PATH", ""), "SQLite path (default <root>/db/wallos.db)")
+	bind := flag.String("listen", env("WALLOS_LISTEN", ":8282"), "HTTP address")
+	requireDB := flag.Bool("existing", enabled("WALLOS_REQUIRE_EXISTING_DB", false), "fail if the database is missing")
+	cron := flag.Bool("cron", enabled("WALLOS_CRON_ENABLED", true), "run scheduled jobs")
 	flag.Parse()
-	if os.Geteuid() == 0 || !filepath.IsAbs(*path) || !filepath.IsAbs(*sock) {
-		return fmt.Errorf("run as the application user with absolute paths")
-	}
-	debug.SetMemoryLimit(192 << 20)
-	svc := server{*path, make(chan struct{}, 8)}
-	db, err := svc.open(context.Background())
-	if err != nil {
-		return err
-	}
-	var ok int
-	err = db.QueryRow("SELECT 1 FROM pragma_table_info('user') WHERE name='session_version'").Scan(&ok)
-	db.Close()
-	if err != nil {
-		return fmt.Errorf("database migration required")
-	}
-	if info, err := os.Lstat(*sock); err == nil {
-		if info.Mode()&os.ModeSocket == 0 {
-			return fmt.Errorf("socket path in use")
+	command := flag.Arg(0)
+	switch command {
+	case "version":
+		fmt.Println(release)
+		return nil
+	case "health":
+		c := http.Client{Timeout: 4 * time.Second}
+		addr := *bind
+		if strings.HasPrefix(addr, ":") {
+			addr = "127.0.0.1" + addr
 		}
-		if err = os.Remove(*sock); err != nil {
-			return err
+		res, e := c.Get("http://" + addr + "/health.php")
+		if e != nil {
+			return e
 		}
+		defer res.Body.Close()
+		if res.StatusCode != 200 {
+			return errors.New("unhealthy")
+		}
+		return nil
+	case "preflight", "migrate", "verify", "job", "serve", "agent-key", "":
+	default:
+		return errors.New("commands: serve, preflight [--keep], migrate, verify, job <name>, agent-key, version, health")
 	}
 	syscall.Umask(0077)
-	l, err := net.Listen("unix", *sock)
-	if err != nil {
-		return err
+	if *dbPath == "" {
+		*dbPath = filepath.Join(*root, "db", "wallos.db")
 	}
-	defer l.Close()
-	if err = os.Chmod(*sock, 0600); err != nil {
-		return err
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT, syscall.SIGQUIT)
+	defer cancel()
+	if command == "preflight" {
+		if flag.NArg() > 2 || flag.NArg() == 2 && flag.Arg(1) != "--keep" {
+			return errors.New("usage: preflight [--keep]")
+		}
+		return preflight(ctx, *dbPath, filepath.Join(*root, "backups"), flag.Arg(1) == "--keep", os.Stdout)
 	}
-	h := &http.Server{Handler: svc, ReadTimeout: 3 * time.Second, WriteTimeout: 4 * time.Second, IdleTimeout: 5 * time.Second, MaxHeaderBytes: 4096}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT, syscall.SIGQUIT)
-	defer stop()
+	if (command == "migrate" || command == "verify") && flag.NArg() != 1 {
+		return errors.New("pass global flags before the database command")
+	}
+	if command == "verify" {
+		p, e := filepath.Abs(*dbPath)
+		if e != nil {
+			return e
+		}
+		conn, e := sqlitePool(p, "ro", false)
+		if e != nil {
+			return e
+		}
+		defer conn.Close()
+		if e = integrity(ctx, conn); e != nil {
+			return e
+		}
+		n, e := migrationVersion(ctx, conn)
+		if e != nil {
+			return e
+		}
+		if e = verifyStructure(ctx, conn, false); e != nil {
+			return e
+		}
+		var count int
+		if e = conn.QueryRow("SELECT count(*) FROM sqlite_master WHERE name='native_migrations'").Scan(&count); e != nil {
+			return e
+		}
+		if count > 0 {
+			if e = verifyStructure(ctx, conn, true); e != nil {
+				return e
+			}
+		}
+		fmt.Printf("Verified schema %d, native %t, integrity and foreign keys OK\n", n, count > 0)
+		return nil
+	}
+	db, e := openDatabase(ctx, *dbPath, *requireDB || command == "migrate" || command == "job" || command == "agent-key")
+	if e != nil {
+		return e
+	}
+	defer db.close()
+	app := &application{db: db, root: *root, publicURL: strings.TrimSuffix(env("WALLOS_BASE_URL", ""), "/"), trustedProxies: strings.Split(env("WALLOS_TRUSTED_PROXIES", ""), ",")}
+	if e = app.recoverRestore(ctx); e != nil {
+		return fmt.Errorf("restore recovery failed: %w", e)
+	}
+	if command == "migrate" {
+		fmt.Println("Schema 87, native 1, integrity and foreign keys OK")
+		return nil
+	}
+	if command == "agent-key" {
+		if enabled("DEMO_MODE", false) {
+			return errors.New("agent-key is unavailable in demo mode")
+		}
+		return db.agentKeyCLI(ctx, flag.Args()[1:], os.Stdout)
+	}
+	// A bare executable or empty volume may start without either directory.
+	// Do this before accepting traffic or dispatching a scheduled backup.
+	if e = app.prepareStorage(); e != nil {
+		return e
+	}
+	if e = app.loadInstance(); e != nil {
+		return e
+	}
+	if e = app.loadProvider(ctx); e != nil {
+		return e
+	}
+	if command == "job" {
+		return app.runJob(ctx, flag.Arg(1))
+	}
+	if e = app.prepare(); e != nil {
+		return e
+	}
+	srv := &http.Server{Addr: *bind, Handler: app, ReadHeaderTimeout: 8 * time.Second, ReadTimeout: 120 * time.Second, WriteTimeout: 240 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
 	done := make(chan error, 1)
-	go func() { done <- h.Serve(l) }()
+	go func() { done <- srv.ListenAndServe() }()
+	if *cron {
+		schedulerDone := make(chan struct{})
+		go func() { defer close(schedulerDone); app.schedule(ctx) }()
+		defer func() { cancel(); <-schedulerDone }()
+	}
+	log.Printf("Wallos %s running on %s (scheduled jobs %t)", release, *bind, *cron)
 	select {
 	case <-ctx.Done():
-		shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		return h.Shutdown(shutdown)
-	case err := <-done:
-		return err
+		c, stop := context.WithTimeout(context.Background(), 25*time.Second)
+		defer stop()
+		return srv.Shutdown(c)
+	case e = <-done:
+		return e
 	}
 }
 func main() {
-	if err := run(); err != nil {
-		log.Fatal(err)
+	if e := run(); e != nil {
+		log.Fatal(e)
 	}
+}
+func (a *application) prepareStorage() error {
+	for _, dir := range []string{a.mediaDir(), a.backupDir()} {
+		if e := os.MkdirAll(dir, 0700); e != nil {
+			return e
+		}
+		info, e := os.Lstat(dir)
+		if e != nil {
+			return e
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("expected directory at %s", dir)
+		}
+	}
+	return nil
+}
+func (a *application) prepare() error {
+	if e := parseViews(); e != nil {
+		return e
+	}
+	return a.prepareAssets()
 }

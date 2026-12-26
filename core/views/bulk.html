@@ -1,0 +1,45 @@
+{{if .privacy}}<p class="subscription-bulk-hint">{{tr .lang "screenshot_privacy_mode_blocked"}}</p>{{else}}
+<details id="subscription-bulk-toolbar" class="subscription-bulk-toolbar" data-page-ui-hide-target>
+  <summary class="button secondary-button tiny subscription-bulk-trigger" aria-controls="subscription-bulk-panel"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>{{$.bulk.title}}</span><i class="fa-solid fa-chevron-down subscription-bulk-chevron" aria-hidden="true"></i></summary>
+</details>
+  <div id="subscription-bulk-panel" class="subscription-bulk-panel" hidden>
+  <p class="subscription-bulk-hint">{{$.bulk.hint}}</p>
+  <div class="subscription-bulk-controls">
+    <button type="button" id="subscription-bulk-select-page" class="button secondary-button thin">{{$.bulk.selectPage}}</button>
+    <button type="button" id="subscription-bulk-clear" class="button secondary-button thin">{{$.bulk.clear}}</button>
+    <span id="subscription-bulk-count" aria-live="polite"></span>
+    <select id="subscription-bulk-action" aria-label="{{$.bulk.choose}}">
+      <option value="">{{$.bulk.choose}}</option>
+      {{range $action := opts "notifyOn" "notifyOff" "days" "categories" "payment" "trash"}}
+        <option value="{{$action}}">{{index $.bulk $action}}</option>
+      {{end}}
+    </select>
+    <input id="subscription-bulk-days" type="number" min="0" max="365" step="1" value="3" hidden aria-label="{{$.bulk.days}}">
+    <select id="subscription-bulk-categories" data-empty-category="{{.noCategory}}" multiple hidden data-subscription-relation-picker aria-label="{{$.bulk.categories}}">
+      {{range .categories}}
+        <option value="{{.id}}">{{.name}}</option>
+      {{end}}
+    </select>
+    <select id="subscription-bulk-payment" hidden aria-label="{{$.bulk.payment}}">
+      {{range .paymentMethods}}
+        <option value="{{.id}}">{{.name}}</option>
+      {{end}}
+    </select>
+    <button type="button" id="subscription-bulk-preview-button" class="button thin">{{$.bulk.preview}}</button>
+  </div>
+  <p id="subscription-bulk-error" class="subscription-bulk-error" role="alert" hidden></p>
+  <div id="subscription-bulk-preview" class="subscription-bulk-preview" hidden>
+    <strong>{{$.bulk.previewTitle}}</strong>
+    <p id="subscription-bulk-preview-action"></p>
+    <ul id="subscription-bulk-targets"></ul>
+    <p class="subscription-bulk-hint">{{$.bulk.previewHint}}</p>
+    <p id="subscription-bulk-retry-hint" class="subscription-bulk-hint" hidden>{{$.bulk.retryHint}}</p>
+    <div class="subscription-bulk-preview-actions">
+    <button type="button" id="subscription-bulk-apply" class="button thin">{{$.bulk.apply}}</button>
+    <button type="button" id="subscription-bulk-cancel" class="button secondary-button thin">{{$.bulk.cancel}}</button>
+    </div>
+  </div>
+  </div>
+<script>window.subscriptionBulkStrings = {{.bulk}};</script>
+
+{{end}}

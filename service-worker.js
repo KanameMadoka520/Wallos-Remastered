@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'static-cache-v22';
-const LOGOS_CACHE = 'logos-cache-v22';
+const STATIC_CACHE = 'static-cache-v23';
+const LOGOS_CACHE = 'logos-cache-v23';
 
 // Keep the retired pages-cache prefix only so upgrades can delete legacy private-page caches.
 const WALLOS_CACHE_PREFIXES = ['static-cache-', 'pages-cache-', 'logos-cache-'];

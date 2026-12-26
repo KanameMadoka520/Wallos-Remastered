@@ -35,10 +35,22 @@
     source.dataset.logoCatalogSource = config.kind;
     const providers = [
       ['web', text('logo_source_web', 'Web search (DuckDuckGo / Brave)')],
+      ['duckduckgo', 'DuckDuckGo'], ['brave', 'Brave'],
+      ['icons', 'selfh.st + Dashboard Icons'],
       ['selfhst', 'selfh.st'],
       ['dashboardicons', 'Dashboard Icons'],
     ];
     providers.forEach(([value, name]) => source.add(new Option(name, value)));
+    const syncGoogle = () => {
+      if (document.documentElement.dataset.googleConfigured === 'true') {
+        if (!source.querySelector('[value="google"]')) source.add(new Option('Google · SerpAPI', 'google'));
+      } else {
+        source.querySelector('[value="google"]')?.remove();
+      }
+    };
+    syncGoogle();
+    window.addEventListener('wallos:image-search-change', syncGoogle);
+    const isCatalog = key => ['icons', 'selfhst', 'dashboardicons'].includes(key);
     label.appendChild(source);
     const queryLabel = document.createElement('label');
     queryLabel.textContent = text('logo_catalog_query', 'Icon name');
@@ -119,7 +131,7 @@
       }
     });
     function updatePagination() {
-      pagination.hidden = state.source === 'web';
+      pagination.hidden = !isCatalog(state.source);
       const current = state.renderedSource === state.source && state.renderedQuery === query.value.trim();
       previous.disabled = !current || state.page <= 1;
       next.disabled = !current || !state.hasMore;
@@ -145,7 +157,7 @@
         // Directory labels remain data, even if an upstream name contains markup.
         caption.textContent = String(result.name || query.value);
         const attribution = document.createElement('small');
-        attribution.textContent = providers.find(provider => provider[0] === state.source)?.[1] || '';
+        attribution.textContent = source.selectedOptions[0]?.textContent || '';
         card.append(image, caption, attribution);
         card.addEventListener('click', () => window[config.select](imageUrl));
         fragment.appendChild(card);
@@ -184,7 +196,7 @@
         if (!data || data.success === false || data.error) throw new Error('Icon search unavailable');
         const results = Array.isArray(data.results) ? data.results
           : Array.isArray(data.imageUrls) ? data.imageUrls.map(url => ({ image: url })) : [];
-        render(results, provider !== 'web');
+        render(results, isCatalog(provider));
         state.page = page;
         state.renderedSource = provider;
         state.renderedQuery = term;
@@ -263,3 +275,45 @@
   install({ kind: 'payment', popup: 'icon-search-results', images: 'icon-search-images', name: 'paymentname',
     open: 'searchPaymentIcon', close: 'closeIconSearch', select: 'selectWebIcon', web: 'endpoints/payments/search.php' });
 })(window, document);
+
+(function () {
+  'use strict';
+  const form = document.getElementById('image-provider-form');
+  if (!form) return;
+  const key = form.querySelector('#image-provider-key');
+  const status = form.querySelector('output');
+  const check = form.querySelector('#image-provider-check');
+  const remove = form.querySelector('#image-provider-remove');
+  const run = async action => {
+    const buttons = form.querySelectorAll('button');
+    try {
+      buttons.forEach(button => button.disabled = true);
+      status.textContent = '…';
+      if (action === 'check') {
+        const result = await window.WallosApi.postForm('endpoints/settings/google_search_usage.php', {});
+        status.textContent = result.used + ' / ' + result.total;
+        return;
+      }
+      const result = await window.WallosApi.postForm('endpoints/settings/google_search.php', {
+        api_key: action === 'remove' ? '' : key.value.trim()
+      });
+      const configured = result.google_configured === true;
+      status.textContent = result.message;
+      key.value = '';
+      key.placeholder = configured ? key.dataset.hint : '';
+      check.hidden = remove.hidden = !configured;
+      document.documentElement.dataset.googleConfigured = String(configured);
+      window.dispatchEvent(new Event('wallos:image-search-change'));
+    } catch (error) {
+      status.textContent = window.WallosApi.getErrorMessage(error, window.translate('unknown_error'));
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+    }
+  };
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    run('save');
+  });
+  check.addEventListener('click', () => run('check'));
+  remove.addEventListener('click', () => run('remove'));
+})();

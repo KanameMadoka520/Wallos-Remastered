@@ -1,0 +1,68 @@
+<div class="filtermenu-content">
+{{if gt (len .members) 1}}
+   <div class="filtermenu-submenu">
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="member">{{tr .lang "member"}}</div>
+    <div class="filtermenu-submenu-content" id="filter-member">
+    {{range .members}}{{if .count}}
+     <div class="filter-item {{if selected $.filters.Members .id}}selected{{end}}" data-memberid="{{.id}}">{{.name}}</div>
+    {{end}}{{end}}
+    </div>
+   </div>
+   {{end}}
+{{if gt (len .categories) 1}}
+   <div class="filtermenu-submenu">
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="category">{{tr .lang "category"}}</div>
+    <div class="filtermenu-submenu-content" id="filter-category">
+    {{range .categories}}{{if .count}}
+     <div class="filter-item {{if selected $.filters.Categories .id}}selected{{end}}" data-categoryid="{{.id}}">{{.name}}</div>
+    {{end}}{{end}}
+    </div>
+   </div>
+   {{end}}
+{{if gt (len .paymentMethods) 1}}
+   <div class="filtermenu-submenu">
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="payment">{{tr .lang "payment_method"}}</div>
+    <div class="filtermenu-submenu-content" id="filter-payment">
+    {{range .paymentMethods}}{{if .count}}
+     <div class="filter-item {{if selected $.filters.Methods .id}}selected{{end}}" data-paymentid="{{.id}}">{{.name}}</div>
+    {{end}}{{end}}
+    </div>
+   </div>
+   {{end}}
+{{if not (truth .settings.hide_disabled)}}
+    <div class="filtermenu-submenu">
+      <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="state">{{tr $.lang "state"}}</div>
+      <div class="filtermenu-submenu-content" id="filter-state">
+        <div class="filter-item capitalize{{if eq .filters.State "0"}} selected{{end}}" data-state="0">{{tr $.lang "enabled"}}</div>
+        <div class="filter-item capitalize{{if eq .filters.State "1"}} selected{{end}}" data-state="1">{{tr $.lang "disabled"}}</div>
+      </div>
+    </div>
+    {{end}}
+
+  <div class="filtermenu-submenu">
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="renewal_type">{{tr $.lang "renewal_type"}}</div>
+    <div class="filtermenu-submenu-content" id="filter-renewal_type">
+      <div class="filter-item capitalize{{if eq .filters.Renewal "1"}} selected{{end}}" data-renewaltype="1">{{tr $.lang "auto_renewal"}}</div>
+      <div class="filter-item capitalize{{if eq .filters.Renewal "0"}} selected{{end}}" data-renewaltype="0">{{tr $.lang "manual_renewal"}}</div>
+      <div class="filter-item capitalize{{if eq .filters.Renewal "onetime"}} selected{{end}}" data-renewaltype="onetime">{{tr .lang "One-time"}}</div>
+    </div>
+  </div>
+
+  {{if not .privacy}}
+  <div class="filtermenu-submenu">
+    <div class="filter-title" data-subscription-action="toggle-filter-submenu" data-filter-submenu="paid_status">{{tr .lang "payment_status"}}</div>
+    <div class="filtermenu-submenu-content" id="filter-paid_status">
+      <small class="filter-due-caption">{{tr .lang "subscription_payment_due_date"}}</small>
+      {{range $value := opts "paid" "unpaid"}}
+      <div class="filter-item capitalize{{if eq $.filters.Paid $value}} selected{{end}}" data-paidstatus="{{$value}}">{{tr $.lang $value}}</div>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+
+  <div class="filtermenu-submenu hide" id="clear-filters">
+    <div class="filter-title filter-clear" data-subscription-action="clear-filters">
+      <i class="fa-solid fa-times-circle"></i> {{tr $.lang "clear"}}
+    </div>
+  </div>
+</div>

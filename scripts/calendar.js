@@ -108,7 +108,7 @@ function openSubscriptionModal(subscriptionId, selectedDay) {
       })
       .catch(error => {
         if (window.WallosApi?.isSessionFailureError?.(error)) {
-          window.location.reload();
+          window.dispatchEvent(new CustomEvent("wallos:session-expired"));
           return;
         }
 
@@ -143,7 +143,7 @@ function exportCalendar(subscriptionId) {
   })
   .catch(error => {
     if (window.WallosApi?.isSessionFailureError?.(error)) {
-      window.location.reload();
+      window.dispatchEvent(new CustomEvent("wallos:session-expired"));
       return;
     }
 

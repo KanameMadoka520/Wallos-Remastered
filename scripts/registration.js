@@ -52,8 +52,6 @@ function storeFormFields() {
   storeFormFieldValue('firstname');
   storeFormFieldValue('lastname');
   storeFormFieldValue('email');
-  storeFormFieldValue('password');
-  storeFormFieldValue('confirm_password');
   storeFormFieldValue('currency');
 }
 
@@ -69,8 +67,6 @@ function restoreFormFields() {
   restoreFormFieldValue('firstname');
   restoreFormFieldValue('lastname');
   restoreFormFieldValue('email');
-  restoreFormFieldValue('password');
-  restoreFormFieldValue('confirm_password');
   restoreFormFieldValue('currency');
 }
 
@@ -221,6 +217,7 @@ function restoreDB() {
 
   const formData = new FormData();
   formData.append('file', file);
+  formData.append('setup_token', document.getElementById('setupToken')?.value || '');
 
   if (!window.WallosApi || typeof window.WallosApi.postForm !== 'function') {
     showErrorMessage(registrationTranslate('unknown_error', 'Unknown error, please try again.'));

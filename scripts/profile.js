@@ -299,18 +299,22 @@ function confirmAccountIdentity() {
     });
 }
 
-async function regenerateApiKey() {
+async function regenerateApiKey(disable = false) {
   const credential = await confirmAccountIdentity();
   if (credential === null) return;
   const regenerateButton = document.getElementById("regenerateApiKey");
   regenerateButton.disabled = true;
 
-  profilePostJson("endpoints/user/regenerateapikey.php", {current_password: credential})
+  profilePostJson("endpoints/user/regenerateapikey.php", {current_password: credential, disable})
     .then(data => {
       regenerateButton.disabled = false;
       if (data.success) {
         const newApiKey = data.apiKey;
         document.getElementById("apikey").value = newApiKey;
+        document.getElementById("disable-api-key").hidden = !newApiKey;
+        document.getElementById("legacy-key-info")?.remove();
+        document.querySelectorAll('#profile-devices .app-device').forEach(item => item.remove());
+        document.querySelector('[data-empty-devices]')?.removeAttribute('hidden');
         showSuccessMessage(data.message);
       } else {
         showErrorMessage(data.message || translate("failed_regenerate_api_key"));
@@ -349,7 +353,9 @@ function exportAsJson() {
 }
 
 function csvField(value) {
-    const stringValue = String(value ?? '');
+    let stringValue = String(value ?? '');
+    // Preserve literal text when the exported file is opened in a spreadsheet.
+    if (/^[\s\uFEFF]*[=+@\-]/u.test(stringValue)) stringValue = "'" + stringValue;
     // Notes can now be multi-paragraph Markdown, so a field with an embedded
     // newline is common, not an edge case - quote (RFC 4180) whenever a
     // comma, quote, or newline would otherwise corrupt the row structure.
@@ -366,11 +372,13 @@ function exportAsCsv() {
         .then(data => {
             if (data.success) {
                 const subscriptions = data.subscriptions;
-                const header = Object.keys(subscriptions[0]).map(csvField).join(',');
+                const header = Object.keys(subscriptions[0] || {}).map(csvField).join(',');
                 const csv = subscriptions.map(subscription => Object.values(subscription).map(csvField).join(',')).join('\n');
                 const csvWithHeader = header + '\n' + csv;
                 const element = document.createElement('a');
-                element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(csvWithHeader));
+                const file = URL.createObjectURL(new Blob(['\uFEFF', csvWithHeader], { type: 'text/csv;charset=utf-8' }));
+                element.setAttribute('href', file);
+                setTimeout(() => URL.revokeObjectURL(file), 60000);
                 element.setAttribute('download', 'subscriptions.csv');
                 element.style.display = 'none';
                 document.body.appendChild(element);
@@ -468,3 +476,79 @@ async function deleteAccount(userId) {
         });
 }
 
+
+document.getElementById('export-data')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+        const response = await fetch('endpoints/user/export_data.php', {
+            method: 'POST',
+            headers: { 'X-CSRF-Token': window.csrfToken, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ download: true }),
+        });
+        if (!response.ok || !response.headers.get('Content-Disposition')?.includes('attachment')) {
+            throw new Error((await response.json()).message || translate('error'));
+        }
+        const file = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.download = 'wallos-' + new Date().toISOString().slice(0, 10) + '.json';
+        link.href = file;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(file), 60000);
+    } catch (error) {
+        showErrorMessage(profileNormalizeError(error));
+    } finally {
+        button.disabled = false;
+    }
+});
+
+const accountImport = document.getElementById('import-data');
+const accountFile = document.getElementById('import-data-file');
+accountImport?.addEventListener('click', () => accountFile.click());
+accountFile?.addEventListener('change', async () => {
+    const file = accountFile.files?.[0];
+    accountFile.value = '';
+    if (!file || accountImport.disabled) return;
+    if (file.size > 112 * 1024 * 1024) {
+        showErrorMessage(translate('import_data_failed') + ' (112 MiB)');
+        return;
+    }
+    if (!window.confirm(accountFile.dataset.confirm)) return;
+    const password = await confirmAccountIdentity();
+    if (password === null) return;
+    const form = new FormData();
+    form.set('file', file);
+    form.set('current_password', password);
+    accountImport.disabled = true;
+    try {
+        const result = await window.WallosApi.postForm('endpoints/user/import_data.php', form);
+        if (!result.success) throw new Error(result.message || translate('import_data_failed'));
+        showSuccessMessage(result.message);
+        setTimeout(() => location.reload(), 1200);
+    } catch (error) {
+        showErrorMessage(profileNormalizeError(error));
+        accountImport.disabled = false;
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('disable-api-key')?.addEventListener('click', () => regenerateApiKey(true));
+    document.querySelectorAll('button[data-revoke-device]').forEach(button => {
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                const result = await profilePostJson('endpoints/user/revoke_device.php', {id: Number(button.dataset.revokeDevice)});
+                button.closest('.app-device').remove();
+                if (!document.querySelector('[data-revoke-device]')) {
+                    document.querySelector('[data-empty-devices]').hidden = false;
+                }
+                showSuccessMessage(result.message);
+            } catch (error) {
+                button.disabled = false;
+                showErrorMessage(profileNormalizeError(error));
+            }
+        });
+    });
+});

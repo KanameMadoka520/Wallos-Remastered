@@ -1,0 +1,61 @@
+<section class="contain dashboard" data-page-ui-hide-target>
+ <div class="dashboard-intro">
+  <h1>{{tr .lang "hello"}} {{.greeting}}</h1>
+  <details class="subscription-upload-policy-banner">
+   <summary>{{tr .lang "homepage_upload_policy_title"}} <span class="user-group-badge {{.group}}">{{.groupName}}</span></summary>
+   <p>{{tr .lang "homepage_upload_policy_summary"}}</p><p>{{.policy}}</p>
+  </details>
+ </div>
+ {{range .cards}}
+ <div class="{{.class}}-subscriptions">
+  <h2>{{.title}}</h2><div class="dashboard-subscriptions-container"><div class="dashboard-subscriptions-list dashboard-payments">
+  {{range .items}}
+   <div class="subscription-item dashboard-subscription-trigger" data-subscription-id="{{.id}}" role="button" tabindex="0" aria-label="{{.name}}">
+    <div class="dashboard-payment-heading">
+     {{if .logo}}<img class="subscription-item-logo{{if .variant}} logo-theme-original{{end}}" data-native-theme="{{.native}}" src="{{.logo}}" loading="lazy" alt="">
+     {{if .variant}}<img class="subscription-item-logo logo-theme-variant" data-native-theme="{{.native}}" src="{{.variant}}" loading="lazy" alt="">{{end}}{{end}}
+     <p class="subscription-item-title" title="{{.name}}">{{.name}}</p>
+    </div>
+    <div class="subscription-item-info"><p class="subscription-item-date">{{.date}}</p><p class="subscription-item-price">{{.price}}</p></div>
+   </div>
+  {{else}}<p>{{tr $.lang "no_upcoming_payments"}}</p>{{end}}
+  </div></div>
+ </div>
+ {{end}}
+ {{if .recommendations}}<div class="ai-recommendations"><h2>{{tr .lang "ai_recommendations"}}</h2>
+  <div class="ai-recommendations-container"><ul class="ai-recommendations-list">
+  {{range $n,$rec:=.recommendations}}
+   <li class="ai-recommendation-item" data-id="{{$rec.id}}">
+    <div class="ai-recommendation-header"><h3><span>{{plus $n 1}}. </span>{{$rec.title}}</h3><span class="item-arrow-down fa fa-caret-down"></span></div>
+    <p class="collapsible">{{$rec.description}}</p><p class="ai-recommendation-savings">{{$rec.savings}}
+     <span><a href="#" class="delete-ai-recommendation" title="{{tr $.lang "delete"}}"><i class="fa-solid fa-trash-can"></i></a></span></p>
+   </li>
+  {{end}}</ul></div></div>{{end}}
+ {{range .metricGroups}}
+ <div class="{{.class}}-subscriptions">
+  <h2>{{.title}}</h2>
+  <div class="dashboard-subscriptions-container">
+   {{if and (eq .class "budget") $.segments}}
+   <section class="budget-visualizer">
+    <div class="budget-visualizer-header"><h3>{{tr $.lang "yearly_budget_breakdown"}}</h3><div class="budget-visualizer-figures"><strong>{{$.projected}}</strong><span> / {{$.yearly}}</span></div></div>
+    <div class="budget-visualizer-bar">{{range $.segments}}<span class="budget-visualizer-segment" style="{{.style}}"></span>{{end}}</div>
+    <div class="budget-visualizer-legend">{{range $.segments}}<div class="budget-visualizer-legend-item"><span class="budget-visualizer-swatch" style="{{.swatch}}"></span><span class="budget-visualizer-label">{{.label}}</span><strong>{{.value}}</strong></div>{{end}}</div>
+   </section>
+   {{end}}
+   <div class="dashboard-subscriptions-list dashboard-metrics">
+    {{range .items}}
+    <div class="subscription-item thin">
+     <p class="subscription-item-title">{{.title}}</p>
+     <div class="subscription-item-info"><p class="subscription-item-value">{{.display}}
+      <button type="button" class="metric-explanation-trigger" data-metric-explanation="{{.payload}}" aria-label="{{.title}}"><i class="fa-solid fa-circle-info"></i></button>
+     </p></div>
+    </div>
+    {{end}}
+   </div>
+  </div>
+ </div>
+ {{end}}
+</section>
+{{template "popup.html" .}}
+{{template "metrics.html" .}}
+<script defer src="scripts/dashboard.js?v={{.v}}"></script>

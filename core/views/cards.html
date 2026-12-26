@@ -1,0 +1,312 @@
+{{range $card := .cards}}
+{{range .titles}}<div class="subscription-list-title">{{.}}</div>{{end}}
+<div class="subscription-container" data-id="{{.id}}">
+    {{if $.mobile}}
+        <div class="mobile-actions" data-id="{{.id}}">
+
+            <button class="mobile-action-clone" data-subscription-action="clone-subscription" data-subscription-id="{{.id}}">
+                {{icon "mobile-menu/clone"}}
+                {{tr $.lang "clone"}}
+            </button>
+            <button class="mobile-action-delete" data-subscription-action="delete-subscription" data-subscription-id="{{.id}}">
+                {{icon "mobile-menu/delete"}}
+                {{tr $.lang "delete"}}
+            </button>
+            {{if .renew}}
+                <button class="mobile-action-renew" data-subscription-action="renew-subscription" data-subscription-id="{{.id}}"
+                    data-expected-due-date="{{.due_date}}">
+                    {{icon "mobile-menu/renew"}}
+                    {{tr $.lang "renew"}}
+                </button>
+                {{end}}
+            <button class="mobile-action-edit" data-subscription-action="open-edit-subscription" data-subscription-id="{{.id}}">
+                {{icon "mobile-menu/edit"}}
+                {{tr $.lang "edit"}}
+            </button>
+        </div>
+        {{end}}
+
+    <div class="subscription{{.extra}}" data-subscription-action="toggle-open-subscription"
+        data-subscription-id="{{.id}}" data-id="{{.id}}"
+        data-name="{{.name}}">
+        <div class="subscription-main">
+            <button type="button" class="subscription-drag-handle"
+                title="{{tr $.lang "subscription_reorder_handle_title"}}"
+                aria-label="{{tr $.lang "subscription_reorder_handle_title"}}"
+                data-subscription-action="prevent-subscription-toggle">
+                <i class="fa-solid fa-grip-vertical"></i>
+            </button>
+            <span class="logo {{if not .logo}}hideOnMobile{{end}}">
+                {{if .logo}}
+                    <img loading="lazy" decoding="async" alt="" src="{{.logo}}"
+                        class="{{if .logo_variant}}logo-theme-original{{end}}"
+                        {{if .logo_variant}}data-native-theme="{{.native}}"{{end}}>
+                    {{if .logo_variant}}
+                        <img loading="lazy" decoding="async" alt="" src="{{.logo_variant}}"
+                            class="logo-theme-variant"
+                            data-native-theme="{{.native}}">
+                    {{end}}
+                    {{else}}{{icon "logo"}}{{end}}
+            </span>
+            <span class="name {{if .logo}}hideOnMobile{{end}}">{{.name}}</span>
+            {{if truth .exclude_from_stats}}
+                <span class="subscription-inline-flag no-stats" title="{{tr $.lang "subscription_exclude_from_stats_help"}}">
+                    <i class="fa-solid fa-chart-line"></i>
+                    {{tr $.lang "subscription_excluded_from_stats_badge"}}
+                </span>
+            {{end}}
+            <span class="cycle"
+                title="{{.renewalTitle}}">
+                {{if not .once}}{{if truth .auto_renew}}{{icon "automatic"}}{{else}}{{icon "manual"}}{{end}}{{end}}
+                {{.billing_cycle}}
+            </span>
+            <span class="next" title="{{tr $.lang "theoretical_renewal_date"}}">
+                <span class="next-label">{{tr $.lang "theoretical_renewal_date"}}</span>
+                <span class="next-value">{{.displayDate}}</span>
+            </span>
+            <span class="price">
+                <span class="value">
+                    {{.displayPrice}}
+                    {{if .original}}
+                        <span
+                            class="original_price">({{.original}})</span>
+                        {{end}}
+                </span>
+
+            </span>
+            <span class="payment_method">
+                {{if .payment_method_icon}}
+                <img src="{{.payment_method_icon}}" alt="{{.payment_method_name}}" loading="lazy" decoding="async"
+                    title="{{tr $.lang "payment_method"}}: {{.payment_method_name}}" />
+                {{end}}
+            </span>
+
+            <button type="button" aria-label="{{tr $.lang "edit_subscription"}} · {{.name}}" class="actions-expand {{if $.mobile}}mobileNavigationHideOnMobile{{end}}"
+                data-subscription-action="expand-subscription-actions" data-subscription-id="{{.id}}">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            <ul class="actions">
+                <li class="edit" title="{{tr $.lang "edit_subscription"}}" data-subscription-action="open-edit-subscription"
+                    data-subscription-id="{{.id}}">
+                    {{icon "edit"}}
+                    {{tr $.lang "edit_subscription"}}
+                </li>
+                <li class="delete" title="{{tr $.lang "delete"}}" data-subscription-action="delete-subscription"
+                    data-subscription-id="{{.id}}">
+                    {{icon "delete"}}
+                    {{tr $.lang "delete"}}
+                </li>
+                <li class="clone" title="{{tr $.lang "clone"}}" data-subscription-action="clone-subscription"
+                    data-subscription-id="{{.id}}">
+                    {{icon "clone"}}
+                    {{tr $.lang "clone"}}
+                </li>
+                {{if .renew}}
+                    <li class="renew" title="{{tr $.lang "renew"}}" data-subscription-action="renew-subscription"
+                        data-subscription-id="{{.id}}"
+                        data-expected-due-date="{{.due_date}}">
+                        {{icon "renew"}}
+                        {{tr $.lang "renew"}}
+                    </li>
+                    {{end}}
+            </ul>
+        </div>
+        <div class="subscription-secondary">
+            <span
+                class="name">{{icon "subscription"}}{{.name}}</span>
+            <span class="payer_user"
+                title="{{tr $.lang "paid_by"}}">{{icon "payment"}}{{.payers}}</span>
+            <span class="category"
+                title="{{tr $.lang "category"}}">{{icon "category"}}{{.categories}}</span>
+            {{if .url}}
+                <span class="url" title="{{tr $.lang "external_url"}}"><a href="{{.url}}" target="_blank"
+                        rel="noreferrer">{{icon "web"}}</a></span>
+                {{end}}
+        </div>
+        {{if .notes}}
+            <div class="subscription-notes">
+                <div class="subscription-notes-marker">
+                    {{icon "notes"}}
+                </div>
+                <div class="subscription-markdown subscription-notes-content">
+                    {{.rendered}}
+                </div>
+            </div>
+            {{end}}{{if .rules}}
+            <div class="subscription-price-rules">
+                <div class="subscription-price-rules-header">
+                    <span class="subscription-price-rules-title">
+                        <i class="fa-solid fa-tags"></i>
+                        {{tr $.lang "subscription_price_rules"}}
+                    </span>
+                    <span class="subscription-price-rules-count">
+                        {{.ruleCount}}
+                    </span>
+                </div>
+                <div class="subscription-price-rules-summary-list">
+                    {{range .rules}}
+                        <article class="subscription-price-rule-summary-card">
+                            <div class="subscription-price-rule-summary-headline">
+                                <strong>{{.label}}</strong>
+                            </div>
+                            {{if .note}}
+                                <div class="subscription-markdown subscription-price-rule-summary-note">
+                                    {{.note}}
+                                </div>
+                            {{end}}
+                        </article>
+                    {{end}}
+                </div>
+            </div>
+            {{end}}{{if .mediaCount}}
+            <div class="subscription-media">
+                <div class="subscription-media-header">
+                    <span class="subscription-media-title">
+                        <i class="fa-regular fa-image"></i>
+                        {{tr $.lang "subscription_images"}}
+                    </span>
+                    <div class="subscription-media-header-actions">
+                        <span class="subscription-media-hint">{{tr $.lang "subscription_image_click_to_enlarge"}}</span>
+                        <div class="media-layout-toggle" data-image-layout-scope="detail">
+                            <button type="button" class="media-layout-button" data-mode="focus"
+                                title="{{tr $.lang "subscription_image_layout_focus"}}"
+                                data-subscription-action="set-image-layout" data-layout-scope="detail" data-layout-mode="focus">
+                                <i class="fa-solid fa-images"></i>
+                                <span>{{tr $.lang "subscription_image_layout_focus"}}</span>
+                            </button>
+                            <button type="button" class="media-layout-button" data-mode="grid"
+                                title="{{tr $.lang "subscription_image_layout_grid"}}"
+                                data-subscription-action="set-image-layout" data-layout-scope="detail" data-layout-mode="grid">
+                                <i class="fa-solid fa-table-cells"></i>
+                                <span>{{tr $.lang "subscription_image_layout_grid"}}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="subscription-media-gallery{{if gt .mediaCount 1}} has-multiple{{end}}"
+                    data-subscription-id="{{.id}}">
+                    {{range .uploads}}
+                        <button type="button" class="subscription-media-item"
+                            data-uploaded-image-id="{{.id}}"
+                            title="{{tr $.lang "subscription_image_click_to_enlarge"}}"
+                            data-viewer-src="{{.preview_url}}"
+                            data-viewer-original="{{.original_url}}"
+                            data-viewer-download="{{.download_url}}"
+                            data-viewer-label="{{.original_name}}"
+                            data-viewer-size-thumbnail="{{.thumbnail_size_label}}"
+                            data-viewer-size-preview="{{.preview_size_label}}"
+                            data-viewer-size-original="{{.original_size_label}}"
+                            data-viewer-preview-reused-original="{{int .preview_reused_original}}"
+                            data-viewer-thumbnail-reused-original="{{int .thumbnail_reused_original}}"
+                            data-subscription-action="open-subscription-image-viewer">
+                            <img src="{{.thumbnail_url}}"
+                                alt="{{.original_name}}"
+                                loading="lazy" decoding="async" />
+                            <span class="subscription-media-badge server">{{tr $.lang "subscription_image_source_server"}}</span>
+                            <span class="subscription-media-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
+                        </button>
+                        {{end}}{{range .external}}
+                        <button type="button" class="subscription-media-item"
+                            title="{{tr $.lang "subscription_image_click_to_enlarge"}}"
+                            data-viewer-src="{{.}}"
+                            data-viewer-original="{{.}}"
+                            data-viewer-download="{{.}}"
+                            data-viewer-label="{{$card.name}}"
+                            data-subscription-action="open-subscription-image-viewer">
+                            <img src="{{.}}"
+                                alt="{{$card.name}}"
+                                loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                            <span class="subscription-media-badge external">{{tr $.lang "subscription_image_source_external"}}</span>
+                            <span class="subscription-media-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
+                        </button>
+                        {{end}}
+                </div>
+            </div>
+            {{end}}
+        <div class="subscription-payment-records">
+            <div class="subscription-payment-records-header">
+                <span class="subscription-payment-records-title">
+                    <i class="fa-solid fa-receipt"></i>
+                    {{tr $.lang "subscription_payment_history"}}
+                    {{if .paid}}<span class="subscription-due-paid"><i class="fa-solid fa-circle-check"></i> {{tr $.lang "paid"}}</span>{{end}}
+                </span>
+                <div class="subscription-payment-record-actions">
+                {{if .canPay}}{{if not .paid}}
+                    <button type="button" class="button secondary-button thin subscription-payment-record-button"
+                        data-paid-action="mark" data-subscription-id="{{.id}}"
+                        data-expected-due-date="{{.due_date}}">
+                        <i class="fa-solid fa-circle-check"></i><span>{{tr $.lang "paid_mark"}}</span>
+                    </button>
+                    {{end}}{{if .undo}}
+                    <button type="button" class="button secondary-button thin subscription-payment-record-button"
+                        data-paid-action="undo" data-subscription-id="{{.id}}" data-payment-id="{{.undo}}"
+                        data-expected-due-date="{{.due_date}}">
+                        <i class="fa-solid fa-rotate-left"></i><span>{{tr $.lang "paid_undo"}}</span>
+                    </button>
+                    {{end}}{{end}}
+                <button type="button" class="button secondary-button thin subscription-payment-record-button"
+                    data-subscription-action="open-payment-history" data-subscription-id="{{.id}}">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>{{tr $.lang "subscription_view_payment_history"}}</span>
+                </button>
+                <button type="button" class="button secondary-button thin subscription-payment-record-button"
+                    data-subscription-action="open-payment-modal" data-subscription-id="{{.id}}">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>{{tr $.lang "subscription_record_payment"}}</span>
+                </button>
+                </div>
+            </div>
+        {{if .paymentCount}}
+                <div class="subscription-payment-record-summary">
+                    <span>{{.paymentCount}}</span>
+                    {{if .latest}}
+                        <span>{{tr $.lang "subscription_payment_latest_record"}}:
+                            {{.latest.paid_at}}
+                            /
+                            {{.latestLabel}}
+                        </span>
+                    {{end}}
+                </div>
+            {{else}}
+                <div class="subscription-payment-record-empty">
+                    {{tr $.lang "subscription_payment_history_empty"}}
+                </div>
+            {{end}}
+        </div>
+
+        <div class="subscription-value-metrics">
+            <article class="subscription-value-metric-card metric-invested">
+                <span class="subscription-value-metric-label">{{tr $.lang "subscription_invested_total"}}</span>
+                <strong>{{.total}}</strong>
+            </article>
+            {{if .remaining}}
+                <article class="subscription-value-metric-card emphasis metric-remaining">
+                    <span class="subscription-value-metric-label">{{tr $.lang "subscription_remaining_value"}}</span>
+                    <strong>{{.remaining}}</strong>
+                    <div class="subscription-value-metric-meta">
+                        <span>{{.days}}</span>
+                        <span>{{.source}}</span>
+                        <span>{{.mode}}</span>
+                    </div>
+                </article>
+            {{end}}
+            {{if .used}}
+                <article class="subscription-value-metric-card metric-used">
+                    <span class="subscription-value-metric-label">{{tr $.lang "subscription_manual_used_value"}}</span>
+                    <strong>{{.used}}</strong>
+                    <div class="subscription-value-metric-meta">
+                        <span>{{tr $.lang "subscription_manual_used_value_manual_badge"}}</span>
+                        <span>{{.unused}} {{tr $.lang "subscription_manual_unused_value_suffix"}}</span>
+                    </div>
+                </article>
+            {{end}}
+        </div>
+
+    </div>
+    {{if truth $.settings.show_subscription_progress}}
+        <div class="subscription-progress-container">
+            <span class="subscription-progress" style="width: {{.progress}}%;"></span>
+        </div>
+        {{end}}
+</div>
+{{end}}

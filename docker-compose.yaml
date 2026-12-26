@@ -1,16 +1,20 @@
+# Existing installations only. Fresh installs use docker/compose.new.yaml.
 services:
   wallos:
     build:
       context: .
-      dockerfile: Dockerfile
-    image: wallos-remastered:v5.7.1-remastered.1
-    container_name: wallos-remastered
+      args:
+        RELEASE_ID: v6.2.1-remastered.1
+    image: wallos-remastered:v6.2.1-remastered.1
+    user: "${PUID:-82}:${PGID:-82}"
     ports:
-      - "18282:80/tcp"
+      - "${WALLOS_BIND:-127.0.0.1}:${WALLOS_PORT:-18282}:8282"
     environment:
-      TZ: 'Asia/Shanghai'
-      WALLOS_REQUIRE_EXISTING_DB: '1'
-      WALLOS_CRON_ENABLED: '1'
+      TZ: "${TZ:-Asia/Shanghai}"
+      WALLOS_REQUIRE_EXISTING_DB: "1"
+      WALLOS_CRON_ENABLED: "${WALLOS_CRON_ENABLED:-1}"
+      WALLOS_BASE_URL: "${WALLOS_BASE_URL:-}"
+      WALLOS_TRUSTED_PROXIES: "${WALLOS_TRUSTED_PROXIES:-}"
     volumes:
       - type: bind
         source: ./db
@@ -27,4 +31,10 @@ services:
         target: /var/www/html/backups
         bind:
           create_host_path: false
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777
+    stop_grace_period: 45s
     restart: unless-stopped

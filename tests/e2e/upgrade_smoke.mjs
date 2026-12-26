@@ -51,6 +51,31 @@ try {
   };
   await goto('subscriptions.php?subscription_page=' + pageRef);
   check(await locator(`[data-page-filter="${pageRef}"] .page-color-dot`).count() === 1, 'MCP page color is visible on the web');
+  const folderTotal = locator(`[data-page-filter="${pageRef}"] .page-monthly`);
+  check((await folderTotal.innerText()).includes("18.65"), "full folder total is shown before filtering");
+  await testWidth(320);
+  const tabList = locator('#subscription-page-tabs');
+  const endTab = tabList.locator('[data-page-filter="unassigned"]');
+  const arrows = locator('.folder-scroll');
+  check(await arrows.last().isVisible(), 'narrow folder strip exposes scroll buttons');
+  const visibleTab = tab => tab.evaluate(e => {
+    const rect = e.getBoundingClientRect();
+    const parent = e.parentElement.getBoundingClientRect();
+    return rect.left >= parent.left - 1 && rect.right <= parent.right + 1;
+  });
+  const activeTab = tabList.locator('.is-active');
+  check(await visibleTab(activeTab), 'selected folder scrolls into view after resizing');
+  await activeTab.focus();
+  await page.keyboard.press('End');
+  check(await visibleTab(endTab) && await endTab.evaluate(e => e === document.activeElement),
+    'End key reveals last folder without changing the filter');
+  await page.keyboard.press('Home');
+  check(await visibleTab(tabList.locator('[data-page-filter="all"]')) && await arrows.first().isDisabled(),
+    'Home key exposes first folder');
+  await arrows.last().click();
+  check(await tabList.evaluate(e => e.scrollLeft > 0) && await activeTab.getAttribute('data-page-filter') === String(pageRef),
+    'scrolling the strip preserves the selected folder');
+  await testWidth(1440);
   await locator('[data-subscription-action="open-pages-manager"]').click();
   const picker = locator(`[data-page-id="${pageRef}"] .page-color-picker`);
   check(await picker.getAttribute('data-color') === '#427ebd', 'manager loads the existing color');
@@ -101,6 +126,29 @@ try {
   await preview(locator('#details-paid-actions [data-paid-action="mark"]'));
   await locator('dialog.paid-confirm [value="cancel"]').click();
   check((await payments()).length === 0, 'dashboard preview is non-mutating');
+  // A payment recorded without advancing the schedule is complete for this
+  // due date. A subsequent filter or page switch must retain folder totals.
+  const current = (await tool('wallos_subscriptions_get', {id:sub.id})).subscription;
+  await tool('wallos_payments_create', {
+    subscription_id:sub.id, expected_version:current.version, request_id:requestId(),
+    data:{due_date:today,paid_at:today,amount_original:18.65,currency_id:100,payment_method_id:100},
+  });
+  const marked = await tool('wallos_subscriptions_overview', {payment_status:'paid',subscription_page_id:pageRef});
+  check(marked.subscriptions.length === 1 && marked.subscriptions[0].id === sub.id,'MCP filters payments by exact due date');
+  await goto('index.php');
+  check(await locator('.upcoming-subscriptions [data-subscription-id="'+sub.id+'"]').count()===0, 'dashboard hides paid due date');
+  await goto('subscriptions.php?subscription_page='+pageRef+'&paidStatus=paid');
+  const currentCard = locator('#subscriptions .subscription[data-id="'+sub.id+'"]');
+  check(await currentCard.locator('.subscription-due-paid').isVisible(), 'full page shows the current paid status');
+  await locator('#filtermenu-button').click();
+  await locator('[data-filter-submenu="paid_status"]').click();
+  check(await locator('[data-paidstatus="paid"].selected').isVisible(), 'filter reflects the URL selection');
+  await locator('[data-paidstatus="unpaid"]').click();
+  await currentCard.waitFor({state:'detached'});
+  check((await folderTotal.innerText()).includes("18.65"), 'AJAX keeps the full folder amount with no matching subscription');
+  await locator('#clear-filters .filter-clear').click();
+  await currentCard.locator('.subscription-due-paid').waitFor();
+  check(await currentCard.count()===1, 'clearing payment filter restores one card');
   await goto('settings.php#settings-ai');
   await locator('#ai_profile').selectOption('0');
   await locator('#ai_profile_name').fill('Local mock profile');

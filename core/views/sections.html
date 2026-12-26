@@ -1,0 +1,10 @@
+{{if .sections}}
+ <aside class="page-nav-shell">
+  <nav class="page-nav" aria-label="{{.pageTitle}}">
+    <div class="page-nav-title">{{.pageTitle}}</div>
+    {{range .sections}}
+    <a class="page-nav-link" href="#{{.id}}" data-page-nav-link="{{.id}}"><span class="page-nav-link-title">{{.label}}</span></a>
+    {{end}}
+  </nav>
+ </aside>
+{{end}}

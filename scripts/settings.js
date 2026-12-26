@@ -18,6 +18,10 @@ const editSvgContent = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" view
   </g>
 </svg>`;
 
+document.querySelector('#budget_period_type')?.addEventListener('change', event => {
+  document.getElementById('second-day-field').hidden = event.target.value !== 'semimonthly';
+});
+
 function saveBudget() {
   const button = document.getElementById("saveBudget");
   button.disabled = true;
@@ -35,6 +39,8 @@ function saveBudget() {
     period_budget: periodBudgetInput ? periodBudgetInput.value : 0,
     budget_period_type: periodTypeInput ? periodTypeInput.value : 'monthly',
     budget_period_anchor_date: periodAnchorInput ? periodAnchorInput.value : '',
+    budget_period_second_day: document.getElementById('budget_period_second_day')?.value || 16,
+    use_custom_period: !!document.getElementById('use_custom_period')?.checked,
   })
     .then(data => {
       if (data.success) {
@@ -665,7 +671,7 @@ function reloadPaymentMethods() {
     })
     .catch((error) => {
       if (window.WallosApi?.isSessionFailureError?.(error)) {
-        window.location.reload();
+        window.dispatchEvent(new CustomEvent("wallos:session-expired"));
         return;
       }
 
@@ -852,44 +858,60 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
-function addFixerKeyButton() {
-  const addButton = document.getElementById("addFixerKey");
-  addButton.disabled = true;
-
-  const apiKeyInput = document.querySelector("#fixerKey");
-  const apiKey = apiKeyInput.value.trim();
-  const provider = document.querySelector("#fixerProvider").value;
-  const convertCurrencyCheckbox = document.querySelector("#convertcurrency");
-
-  settingsPostForm("endpoints/currency/fixer_api_key.php", {
-      api_key: apiKey,
-      provider: provider,
-    }, {
-      fallbackErrorMessage: translate("unknown_error"),
-    })
-    .then(data => {
-      if (data.success) {
-        showSuccessMessage(data.message);
-        addButton.disabled = false;
-        convertCurrencyCheckbox.disabled = false;
-
-        settingsPostForm("endpoints/currency/update_exchange.php", { force: "true" }, {
-          fallbackErrorMessage: translate("unknown_error"),
-        }).catch(console.error);
-      } else {
-        showErrorMessage(data.message);
-        addButton.disabled = false;
-      }
-    })
-    .catch(error => {
-      console.error(error);
-      showErrorMessage(getSettingsRequestErrorMessage(error, translate("unknown_error")));
-    })
-    .finally(() => {
-      addButton.disabled = false;
-    });
+function showCurrencyProvider() {
+  const selector = document.querySelector('#fixerProvider');
+  const field = document.querySelector('#fixerKey');
+  if (!selector || !field) return;
+  const keyless = Number(selector.value) >= 2;
+  field.disabled = keyless;
+  field.closest('.form-group').hidden = keyless;
+  field.placeholder = field.dataset.configured === 'true' && field.dataset.provider === selector.value
+    ? field.dataset.savedHint : field.getAttribute('aria-label');
 }
 
+document.querySelector('#fixerProvider')?.addEventListener('change', () => {
+  document.querySelector('#fixerKey').value = '';
+  showCurrencyProvider();
+});
+showCurrencyProvider();
+
+document.querySelector('#removeFixerKey')?.addEventListener('click', async () => {
+  if (!confirm(document.documentElement.lang.startsWith('zh') ? '停用自动汇率并删除储存的密钥？' : 'Disable automatic rates and delete the stored key?')) return;
+  try {
+    await settingsPostForm('endpoints/currency/fixer_api_key.php', { provider: 0, clear: 1 });
+    location.reload();
+  } catch (error) {
+    showErrorMessage(getSettingsRequestErrorMessage(error, translate('unknown_error')));
+  }
+});
+
+async function addFixerKeyButton() {
+  const button = document.getElementById('addFixerKey');
+  const input = document.getElementById('fixerKey');
+  const provider = document.getElementById('fixerProvider').value;
+  button.disabled = true;
+  try {
+    const data = await settingsPostForm('endpoints/currency/fixer_api_key.php', {
+      provider, api_key: input.disabled ? '' : input.value.trim(),
+    });
+    if (!data.success) throw new Error(data.message);
+    input.value = '';
+    input.dataset.configured = String(Number(provider) < 2);
+    input.dataset.provider = provider;
+    showCurrencyProvider();
+    document.getElementById('removeFixerKey').hidden = false;
+    document.getElementById('convertcurrency').disabled = false;
+    const result = data.date ? data : await settingsPostForm('endpoints/currency/update_exchange.php', { force: 'true' });
+    if (!result.success) throw new Error(result.message);
+    document.getElementById('lastExchangeDate').textContent = result.date;
+    const skipped = result.skipped?.length ? ' · ' + (document.documentElement.lang.startsWith('zh') ? '保留旧汇率 ' : 'Unchanged ') + result.skipped.join(', ') : '';
+    showSuccessMessage(data.message + skipped);
+  } catch (error) {
+    showErrorMessage(getSettingsRequestErrorMessage(error, translate('unknown_error')));
+  } finally {
+    button.disabled = false;
+  }
+}
 
 function storeSettingsOnDB(endpoint, value) {
   settingsPostJson('endpoints/settings/' + endpoint + '.php', { value: value }, {

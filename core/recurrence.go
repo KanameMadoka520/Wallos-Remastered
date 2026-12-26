@@ -36,6 +36,9 @@ func recurrence(r row) schedule {
 	if s.hasStart && s.occurrence(s.due) > 0 {
 		s.anchor = s.start
 	}
+	if anchor, ok := parseDate(str(r["anchor_date"])); ok && (s.cycle == 3 || s.cycle == 4) && s.at(s.due, anchor, 0).Equal(s.due) {
+		s.anchor = anchor
+	}
 	return s
 }
 

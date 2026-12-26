@@ -1,0 +1,18 @@
+{{if .cards}}{{template "cards.html" .}}{{else}}<div class="no-matching-subscriptions">
+        <p>
+          {{tr $.lang "no_matching_subscriptions"}}
+        </p>
+        {{if ne .filter "all"}}
+          <button class="button" data-subscription-action="select-page-filter" data-filter="all">
+            <span class="fa-solid fa-table-list"></span>
+            {{tr $.lang "subscription_page_all" "All"}}
+          </button>
+        {{else}}
+          <button class="button" data-subscription-action="clear-filters">
+            <span class="fa-solid fa-minus-circle"></span>
+            {{tr $.lang "clear_filters"}}
+          </button>
+        {{end}}
+        <img src="images/siteimages/empty.png" alt="{{tr $.lang "empty_page"}}" />
+      </div>
+      {{end}}

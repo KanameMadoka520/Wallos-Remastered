@@ -28,6 +28,9 @@ try {
  await page.goto(base+'/subscriptions.php',{waitUntil:'networkidle'});
  await page.evaluate(()=>addSubscription());
  await page.locator('#name').fill(name);await page.locator('#price').fill('120');await page.locator('#next_payment').fill(new Date().toISOString().slice(0,10));
+ // Initial payment is opt-in. The allocation below needs a real payment in the ledger.
+ await page.locator('#start_date').fill(new Date().toISOString().slice(0,10));
+ await page.locator('label[for=record-initial-payment]').click();
  const chooseRelations=async(id, rows)=>{
   const toggle=page.locator(`#${id}-picker-toggle`);
   await toggle.click();

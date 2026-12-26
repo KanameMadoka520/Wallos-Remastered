@@ -444,7 +444,7 @@ try {
   });
 
   await step("backup settings save and manual backup flow complete", async () => {
-    const backupNameBefore = (await page.locator(".backup-card code").first().textContent().catch(() => ""))?.trim() || "";
+    const backupNameBefore = (await page.locator(".backup-card code").allTextContents())[0]?.trim() || "";
     await page.locator("#saveBackupSettingsButton").click();
     await waitForButtonEnabled("#saveBackupSettingsButton");
 

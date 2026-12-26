@@ -100,6 +100,12 @@
           optionLabel.append(checkbox, text);
           panel.append(optionLabel);
           checkbox.addEventListener('change', () => {
+            const emptyCategory = select.dataset.emptyCategory;
+            if (checkbox.checked && emptyCategory && emptyCategory !== '0') {
+              for (const other of select.options) {
+                if (option.value === emptyCategory || other.value === emptyCategory) other.selected = false;
+              }
+            }
             option.selected = checkbox.checked;
             select.dispatchEvent(new Event('input', { bubbles: true }));
             select.dispatchEvent(new Event('change', { bubbles: true }));
