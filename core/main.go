@@ -18,7 +18,7 @@ import (
 	_ "time/tzdata"
 )
 
-const release = "6.2.1-remastered.3"
+const release = "6.2.1-remastered.4"
 
 type application struct {
 	issuer         *oidc.Provider

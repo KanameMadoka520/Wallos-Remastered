@@ -18,6 +18,16 @@
  <link rel="stylesheet" href="styles/font-awesome.min.css?v={{.v}}">
  <link rel="stylesheet" href="custom.css" id="custom_theme_colors">
  <link rel="stylesheet" href="styles/screenshot-privacy.css?v={{.v}}">
+ {{/* These must precede the cards. A late stylesheet paints the desktop
+       layout first on mobile and can move a focused control mid-load. */}}
+ {{if eq .path "subscriptions"}}{{template "subscription-styles" .}}
+ {{else if eq .path "settings"}}
+ <link rel="stylesheet" href="styles/ai-category-translation.css?v={{.v}}">
+ <link rel="stylesheet" href="styles/webpush-settings.css?v={{.v}}">
+ <link rel="stylesheet" href="styles/logo-catalog-search.css?v={{.v}}">
+ {{else if eq .path "agent"}}
+ <link rel="stylesheet" href="styles/agent.css?v={{.v}}">
+ {{end}}
  <script>
   window.WallosServiceWorkerUrl = {{print "service-worker.js?v=" .v}};
   window.theme = {{if .dark}}"dark"{{else}}"light"{{end}};

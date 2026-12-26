@@ -1,6 +1,6 @@
 # 迁移到 Wallos-Remastered Go 版
 
-适用于 `v6.2.1-remastered.3`。请先确定**分支、迁移序列和实际卷路径**，再选择安装方式。升级会写入必要的结构变更。预检只在副本上运行迁移。
+适用于 `v6.2.1-remastered.4`。请先确定**分支、迁移序列和实际卷路径**，再选择安装方式。升级会写入必要的结构变更。预检只在副本上运行迁移。
 
 ## 支持的输入
 
@@ -18,7 +18,7 @@
 
 ## 从 Go 版更新补丁
 
-从 `v6.2.1-remastered.1` 或 `v6.2.1-remastered.2` 更新到 `v6.2.1-remastered.3` 时，先确认有可恢复的备份。按 [README](../README.md#全新安装) 下载三个附件并校验，**只执行到 `docker load`**。在原部署目录将原 Compose 配置的 `image` 改为 `wallos-remastered:v6.2.1-remastered.3`，如果使用环境变量指定镜像，更新对应的变量。保留原项目名、端口、环境、数据卷和 `WALLOS_REQUIRE_EXISTING_DB=1`。用原来的 Compose 参数重建服务，例如以下命令使用默认文件名。
+从 `v6.2.1-remastered.1` 或 `v6.2.1-remastered.2` 更新到 `v6.2.1-remastered.4` 时，先确认有可恢复的备份。按 [README](../README.md#全新安装) 下载三个附件并校验，**只执行到 `docker load`**。在原部署目录将原 Compose 配置的 `image` 改为 `wallos-remastered:v6.2.1-remastered.4`，如果使用环境变量指定镜像，更新对应的变量。保留原项目名、端口、环境、数据卷和 `WALLOS_REQUIRE_EXISTING_DB=1`。用原来的 Compose 参数重建服务，例如以下命令使用默认文件名。
 
 ```bash
 docker compose up -d --no-build --pull never wallos
@@ -34,7 +34,7 @@ docker compose ps
 
 1. 记下当前镜像 ID、配置、Compose 项目名、服务名、端口、网络、代理地址和三处数据挂载。`docker inspect --format '{{json .Mounts}}' <容器名>` 可以在本机查看实际路径。不要公开配置或容器环境变量。
 2. 在旧版管理页创建完整备份并验证。把归档与服务配置保存在独立的受限存储。保留旧镜像。确有需要时可用 `docker image save` 另存。
-3. 下载[对应 Release](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.3)的镜像、`compose.new.yaml` 和 `SHA256SUMS` 到单独目录，执行 `sha256sum -c SHA256SUMS` 与 `docker load -i wallos-remastered-v6.2.1-remastered.3-linux-amd64.tar.gz`。已有实例只需加载镜像。
+3. 下载[对应 Release](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.4)的镜像、`compose.new.yaml` 和 `SHA256SUMS` 到单独目录，执行 `sha256sum -c SHA256SUMS` 与 `docker load -i wallos-remastered-v6.2.1-remastered.4-linux-amd64.tar.gz`。已有实例只需加载镜像。
 4. 另存旧 Compose 配置，参考[已有实例模板](../docker-compose.yaml)调整原项目。确保有充足磁盘空间，可同时容纳原库、预检的两份数据库副本、WAL、备份归档与解压后的媒体。
 5. 建议先把数据和媒体的完整副本挂到一个与公网和生产网络隔离的测试容器，配置 `WALLOS_CRON_ENABLED=0`，避免发送提醒或重复续期。真实备份包含敏感信息，限制访问并在验收后安全清理。
 

@@ -35,11 +35,30 @@ try {
     });
     assert(count >= 9 && visibleWidth && !overlap && toolbar && first < 465, JSON.stringify({label, count, visibleWidth, overlap, toolbar, first}));
   };
+  const sheetsByPage = {
+    subscriptions: ['subscription-management', 'logo-catalog-search'],
+    settings: ['ai-category-translation', 'webpush-settings', 'logo-catalog-search'],
+    agent: ['agent'],
+  };
+  const measureStyles = async path => {
+    const actual = await page.evaluate(names => {
+      const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
+      const result = [];
+      for (const link of links) {
+        const name = new URL(link.href).pathname.split('/').pop().replace(/\.css$/, '');
+        if (names.includes(name)) result.push([name, document.head.contains(link)]);
+      }
+      return result;
+    }, Object.values(sheetsByPage).flat());
+    assert.deepEqual(actual, (sheetsByPage[path] || []).map(name => [name, true]),
+      path + ' loads its page styles once, in cascade order, before rendering the body');
+  };
   let checks = 0;
   for (const language of ['zh_cn','en']) {
     await page.setViewportSize({width:1366, height:768});
     await page.goto(base + '/subscriptions.php?set_language=' + language);
     await page.waitForFunction(() => window.WallosSubscriptionsReady);
+    await measureStyles('subscriptions');
     await page.locator('[data-subscription-columns="3"]').click();
     await settle();
     // Load the HTML before the layout script. This exercises the fallback grid
@@ -67,6 +86,7 @@ try {
     for (const path of ['admin','settings','profile','calendar','stats','agent','logos']) {
       await page.setViewportSize({width:320,height:844});
       await page.goto(base + '/' + path + '.php?set_language=' + language);
+      await measureStyles(path);
       await settle();
       const overflow = await page.evaluate(() => {
         if (document.documentElement.scrollWidth <= innerWidth + 1) return null;

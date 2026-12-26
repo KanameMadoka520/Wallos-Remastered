@@ -1,3 +1,4 @@
+{{define "subscription-styles"}}
 <style>
   .logo-preview:after {
     content: '{{tr $.lang "upload_logo"}}';
@@ -332,6 +333,9 @@
     min-width: min(100%, 280px);
   }
 </style>
+<link rel="stylesheet" href="styles/subscription-management.css?v={{$.v}}">
+<link rel="stylesheet" href="styles/logo-catalog-search.css?v={{$.v}}">
+{{end}}
 
 <section class="contain contain-wide subscriptions-page-layout" data-page-ui-hide-target>
   <header class="main-actions{{if not (or .counts.all .pages)}} hidden{{end}}" id="main-actions">
@@ -1185,9 +1189,7 @@
 <script defer src="scripts/subscription-interactions.js?v={{$.v}}"></script>
 <script defer src="scripts/subscription-card-pages.js?v={{$.v}}"></script>
 <script defer src="scripts/subscriptions.js?v={{$.v}}"></script>
-<link rel="stylesheet" href="styles/subscription-management.css?v={{$.v}}">
 <script defer src="scripts/subscription-relations-picker.js?v={{$.v}}"></script>
-<link rel="stylesheet" href="styles/logo-catalog-search.css?v={{$.v}}">
 <script defer src="scripts/logo-catalog-search.js?v={{$.v}}"></script>
 <script defer src="scripts/subscription_bulk.js?v={{$.v}}"></script>
 {{if .add}}
