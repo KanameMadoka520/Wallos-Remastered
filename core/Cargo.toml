@@ -1,6 +1,6 @@
 [package]
 name = "wallos"
-version = "6.2.1-remastered.5"
+version = "6.2.1-remastered.6"
 edition = "2024"
 rust-version = "1.100"
 publish = false

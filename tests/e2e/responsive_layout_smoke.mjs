@@ -61,6 +61,54 @@ try {
     assert((await response.text()) === files.join('\n'), path + ' page styles retain exact source and cascade order');
     verified.add(path);
   };
+  // Observe the actual response while the parser is still inside the mobile
+  // toolbar. Its last DOM child is the first visual row. Rendering the earlier
+  // children mid-parse can move a visible button out from under a pointer.
+  const interrupted = await ctx.newPage();
+  await interrupted.setViewportSize({width:390, height:844});
+  let unblock;
+  const gate = new Promise(resolve => { unblock = resolve; });
+  try {
+    interrupted.on('pageerror', e => errors.push(e.name));
+    await interrupted.route('**/subscriptions.php', async route => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const marker = '<div class="top-actions">';
+      const probe = 'window.__partialToolbar = getComputedStyle(document.querySelector("#main-actions > .inline-row")).visibility;';
+      await route.fulfill({response, body:html.replace(marker, '<script>' + probe + '</script>' + marker)});
+    });
+    await interrupted.route(/\/(?:webfonts\/|scripts\/ledger\.js)/, async route => {
+      await gate;
+      await route.continue();
+    });
+    await interrupted.goto(base + '/subscriptions.php', {waitUntil:'commit'});
+    await interrupted.locator('#subscriptions .subscription-container').first().waitFor({state:'visible'});
+    const paint = await interrupted.evaluate(() => {
+      const visible = q => {
+        const node = document.querySelector(q);
+        return node.getBoundingClientRect().height > 0 && getComputedStyle(node).visibility === 'visible';
+      };
+      return {
+        partial:window.__partialToolbar,
+        controls:visible('#main-actions > .inline-row') && visible('#search'),
+        ready:!!window.WallosSubscriptionsReady,
+        preloads:[...document.querySelectorAll('link[rel="preload"][as="font"]')].map(e => e.parentNode.nodeName),
+        style:!!document.head.querySelector('link[href*="styles/subscriptions.css?"]')?.sheet,
+        strings:!!window.subscriptionBulkStrings?.title,
+      };
+    });
+    assert.deepEqual(paint, {
+      partial:'hidden',controls:true,ready:false,preloads:['BODY','BODY'],style:true,strings:true,
+    }, 'the complete toolbar and styled cards render before deferred code and fonts');
+    unblock();
+    await interrupted.waitForFunction(() => window.WallosSubscriptionsReady);
+    await interrupted.evaluate(() => document.fonts.ready);
+    await interrupted.locator('#subscription-bulk-toolbar summary').click();
+    await interrupted.locator('#subscription-bulk-panel').waitFor({state:'visible'});
+  } finally {
+    unblock();
+    await interrupted.close();
+  }
   let checks = 0;
   for (const language of ['zh_cn','en']) {
     await page.setViewportSize({width:1366, height:768});
@@ -106,7 +154,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  console.log('PASS:', checks, 'responsive layout checks plus slow load and late card resizing.');
+  console.log('PASS:', checks, 'responsive layout checks plus partial toolbar, delayed fonts, slow load and late card resizing.');
 } finally {
   await browser.close();
 }

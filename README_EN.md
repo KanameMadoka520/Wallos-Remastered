@@ -1,12 +1,12 @@
 # Wallos-Remastered
 
-[简体中文](README.md) · [Download the image](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.5) · [Migration guide](docs/upgrade-rust.md) · [Agent tools](docs/tool-catalog.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Download the image](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.6) · [Migration guide](docs/upgrade-rust.md) · [Agent tools](docs/tool-catalog.md) · [Changelog](CHANGELOG.md)
 
 A self-hosted subscription ledger. See what you actually spent, what will renew next and how much of your budget remains. Use the web app, a mobile client or an agent with access to the parts of your account you choose.
 
-**v6.2.1-remastered.5** moves the entire application backend to Rust. A single statically linked executable serves the web UI, API and MCP, manages backups and runs scheduled jobs. SQLite stores the data. The container runs without PHP, Go, a separate web server or a cron daemon. Rust handles existing `.php` URLs directly.
+**v6.2.1-remastered.6** runs entirely on a Rust backend. A single statically linked executable serves the web UI, API and MCP, manages backups and runs scheduled jobs. SQLite stores the data. The container runs without PHP, Go, a separate web server or a cron daemon. Rust handles existing `.php` URLs directly.
 
-**Upgrading from Go?** Keep the same database, media, configuration and MCP credentials. Follow [the upgrade instructions](#upgrading-safely) for backups and a migration rehearsal before switching images.
+**Upgrading from Go or the first Rust release?** Keep the same database, media, configuration and MCP credentials. Follow [the upgrade instructions](#upgrading-safely) for backups and a migration rehearsal before switching images.
 
 ![Dashboard with upcoming payments and yearly budget in dark mode. All data is fictional.](screenshots/rust-dashboard-en.png)
 
@@ -23,7 +23,7 @@ Linux AMD64 images are distributed as Docker archives through GitHub Releases. D
 
 ```bash
 mkdir wallos-remastered && cd wallos-remastered
-version=v6.2.1-remastered.5
+version=v6.2.1-remastered.6
 base=https://github.com/KanameMadoka520/Wallos-Remastered/releases/download/$version
 image=wallos-remastered-$version-linux-amd64.tar.gz
 for file in "$image" compose.new.yaml SHA256SUMS
@@ -43,7 +43,7 @@ The supplied file for new installations creates three named volumes. Keep the Co
 
 ## How the app stays responsive
 
-- The server sends rendered HTML and page-specific styles. Deferred scripts add interactions to the page. Shared static resources support Brotli and gzip. Private pages and subscription attachments stay outside the shared cache.
+- The server sends rendered HTML and page-specific styles. The browser can paint the page while fonts and deferred scripts load. On mobile, the toolbar waits for the search field so its buttons stay in place. Shared static resources support Brotli and gzip. Private pages and subscription attachments stay outside the shared cache.
 - Long subscription grids can skip painting offscreen content. The layout measures nearby cards in advance. Rich notes and attachment previews become active when you expand a card. You can still drag, select in bulk, navigate by keyboard or switch to a single column.
 - The server reads related records in batches, shares ledger calculations between views, and allows concurrent SQLite readers while serializing writes. The admin overview starts with recent activity.
 - Background video pauses while the tab is hidden. Themes, decorative backgrounds, transitions, screenshot privacy and custom CSS remain available.
@@ -119,9 +119,9 @@ docker compose up -d --no-build --pull never wallos
 Build on the target architecture. Docker fetches the base image and the dependencies pinned in [Cargo.lock](core/Cargo.lock), then tests and compiles with networking disabled.
 
 ```bash
-git clone --branch v6.2.1-remastered.5 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
+git clone --branch v6.2.1-remastered.6 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
 cd Wallos-Remastered
-docker build --build-arg RELEASE_ID=v6.2.1-remastered.5 -t wallos-remastered:v6.2.1-remastered.5 .
+docker build --build-arg RELEASE_ID=v6.2.1-remastered.6 -t wallos-remastered:v6.2.1-remastered.6 .
 docker compose -f docker/compose.new.yaml up -d
 ```
 

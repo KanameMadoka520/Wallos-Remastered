@@ -127,6 +127,8 @@
       </div>
     </div>
   </header>
+  {# On phones the search field precedes the controls visually. Parse it before the next synchronous script. #}
+  {% if not root.privacy %}<script>window.subscriptionBulkStrings = {{ root.bulk|tojson }};</script>{% endif %}
   <div class="subscription-page-loading-overlay" id="subscription-page-loading-overlay" aria-hidden="true">
     <div class="subscription-page-loading-card">
       <span class="subscription-page-loading-spinner" aria-hidden="true"></span>

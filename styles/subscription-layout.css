@@ -378,3 +378,12 @@ body.dynamic-wallpaper-enabled .subscriptions-page-layout .top-actions>.search>.
     }
   }
 }
+
+/* On small displays the main toolbar is in reverse flex order. Wait for
+   its first visual control before showing the tools below it, even when
+   the HTML parser yields partway through this header. */
+@media (max-width: 768px) {
+  .subscriptions-page-layout .main-actions:not(:has(> .top-actions #search)) {
+    visibility: hidden;
+  }
+}

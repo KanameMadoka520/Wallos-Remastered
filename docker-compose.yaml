@@ -4,8 +4,8 @@ services:
     build:
       context: .
       args:
-        RELEASE_ID: v6.2.1-remastered.5
-    image: wallos-remastered:v6.2.1-remastered.5
+        RELEASE_ID: v6.2.1-remastered.6
+    image: wallos-remastered:v6.2.1-remastered.6
     user: "${PUID:-82}:${PGID:-82}"
     ports:
       - "${WALLOS_BIND:-127.0.0.1}:${WALLOS_PORT:-18282}:8282"

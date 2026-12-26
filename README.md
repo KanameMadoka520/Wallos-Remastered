@@ -1,12 +1,12 @@
 # Wallos-Remastered
 
-[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.5) · [升级与回退](docs/upgrade-rust.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
+[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.6) · [升级与回退](docs/upgrade-rust.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
 
 用一套自托管的订阅账本，回答三个问题。今年实际花了多少？下个月有哪些续费？哪些订阅值得调整？可以在浏览器里操作，也可以把指定范围的账本权限交给自己的 Agent。
 
-**v6.2.1-remastered.5** 将整个应用后端迁移到 Rust。一个静态编译的程序提供网页、API、MCP、备份和计划任务。数据保存在 SQLite 中。容器无需 PHP、Go、独立 Web 服务器或 cron。旧链接里的 `.php` 由 Rust 路由直接处理。
+**v6.2.1-remastered.6** 使用完整的 Rust 后端。一个静态编译的程序提供网页、API、MCP、备份和计划任务。数据保存在 SQLite 中。容器无需 PHP、Go、独立 Web 服务器或 cron。旧链接里的 `.php` 由 Rust 路由直接处理。
 
-**从 Go 版更新**可以[沿用原数据库、媒体卷和配置](docs/upgrade-rust.md#从-go-版切换到-rust-版)。先做备份和预检。MCP 客户端的地址、已签发密钥和权限范围都保持不变。
+**从 Go 版或 Rust 首版更新**可以[沿用原数据库、媒体卷和配置](docs/upgrade-rust.md#从-go-版切换到-rust-版)。先做备份和预检。MCP 客户端的地址、已签发密钥和权限范围都保持不变。
 
 ![浅色仪表盘，展示近期扣款、年度预算和实际支出，全部为演示数据](screenshots/rust-dashboard.png)
 
@@ -26,7 +26,7 @@
 
 ```bash
 mkdir wallos-remastered && cd wallos-remastered
-version=v6.2.1-remastered.5
+version=v6.2.1-remastered.6
 base=https://github.com/KanameMadoka520/Wallos-Remastered/releases/download/$version
 image=wallos-remastered-$version-linux-amd64.tar.gz
 for file in "$image" compose.new.yaml SHA256SUMS
@@ -46,7 +46,7 @@ sha256sum -c SHA256SUMS && docker load -i "$image" &&
 
 ## 这一版快在哪里
 
-- **打开页面时**，Rust 在服务端输出完整首屏。按页面组织的 CSS 和延迟执行的脚本共用静态缓存，支持 Brotli 与 gzip。私有页面和订阅附件单独鉴权。
+- **打开页面时**，Rust 在服务端输出完整首屏。样式优先加载，浏览器可以在字体和交互脚本就绪前显示内容。手机上的工具栏会等搜索框就位后再显示，减少按钮跳动。按页面组织的 CSS 和延迟执行的脚本共用静态缓存，支持 Brotli 与 gzip。私有页面和订阅附件单独鉴权。
 - **滚动长列表时**，浏览器可以略过屏幕外卡片内部的绘制。相邻卡片提前测量，展开备注和图片时才创建对应内容。拖动排序、批量选择、窄屏布局和键盘导航继续可用。
 - **查看大账本时**，同一请求按批次读取付款和关联资料，统计与日历复用账本计算。多个读连接可以并行，写入保持事务顺序。管理页优先查询近期活动。
 - **切换到后台时**，暂停动态壁纸视频。返回页面后恢复播放。主题、背景、转场、截图隐私和自定义样式仍由你控制。
@@ -109,9 +109,9 @@ sha256sum -c SHA256SUMS && docker load -i "$image" &&
 ## 从源码构建
 
 ```bash
-git clone --branch v6.2.1-remastered.5 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
+git clone --branch v6.2.1-remastered.6 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
 cd Wallos-Remastered
-docker build --build-arg RELEASE_ID=v6.2.1-remastered.5 -t wallos-remastered:v6.2.1-remastered.5 .
+docker build --build-arg RELEASE_ID=v6.2.1-remastered.6 -t wallos-remastered:v6.2.1-remastered.6 .
 docker compose -f docker/compose.new.yaml up -d
 ```
 

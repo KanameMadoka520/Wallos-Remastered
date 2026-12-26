@@ -8,6 +8,21 @@
  <meta name="theme-color" content="{% if root.dark %}#222222{% else %}#8458C9{% endif %}" id="theme-color">
  <meta name="referrer" content="same-origin">
  {% include "transition-start.html" %}
+ {# Publish configuration before blocking styles. No DOM reads here. #}
+ <script>
+  window.WallosServiceWorkerUrl = {{ ("service-worker.js?v=" ~ root.v)|tojson }};
+  window.theme = {% if root.dark %}"dark"{% else %}"light"{% endif %};
+  window.update_theme_settings = {{ root.themeAuto|tojson }};
+  window.colorTheme = {{ root.color|tojson }};
+  window.lang = {{ root.lang|tojson }};
+  window.mobileNavigation = {% if root.mobile %}"1"{% else %}""{% endif %};
+  window.dynamicWallpaperEnabled = {{ root.wallpaper|tojson }};
+  window.dynamicWallpaperBlurEnabled = {{ root.blur|tojson }};
+  window.WallosScreenshotPrivacyConfig = {enabled:{{ root.privacy|tojson }},seed:{{ root.privacySeed|tojson }},blockedMessage:{{ tr(root.lang, "screenshot_privacy_mode_blocked")|tojson }}};
+  window.WallosDynamicWallpaperConfig = {breakpoint:768,desktopIndex:3,mobileIndex:1,sources:{{ root.wallpaperSources|tojson }}};
+  window.WallosCacheRefresh = {{ root.marker|tojson }};
+  window.csrfToken = {{ root.csrf|tojson }};
+ </script>
  <link rel="icon" href="images/icon/favicon.ico">
  <link rel="apple-touch-icon" href="images/icon/apple-touch-icon.png">
  <link rel="manifest" href="manifest.php" crossorigin="use-credentials">
@@ -30,24 +45,8 @@
  {% elif (root.path == "agent") %}
  <link rel="stylesheet" href="styles/agent.css?v={{ root.v|query_escape }}">
  {% endif %}
- <link rel="preload" as="font" href="webfonts/barlow/7cHpv4kjgoGqM7E_DMs5.woff2" type="font/woff2" crossorigin>
- <link rel="preload" as="font" href="webfonts/fa-solid-900.woff2" type="font/woff2" crossorigin>
  {% if root.path == "admin" %}<link rel="preload" as="script" href="scripts/manage.js?v={{ root.v|query_escape }}">
  {% elif root.path == "settings" %}<link rel="preload" as="script" href="scripts/preferences.js?v={{ root.v|query_escape }}">{% endif %}
- <script>
-  window.WallosServiceWorkerUrl = {{ ("service-worker.js?v=" ~ root.v)|tojson }};
-  window.theme = {% if root.dark %}"dark"{% else %}"light"{% endif %};
-  window.update_theme_settings = {{ root.themeAuto|tojson }};
-  window.colorTheme = {{ root.color|tojson }};
-  window.lang = {{ root.lang|tojson }};
-  window.mobileNavigation = {% if root.mobile %}"1"{% else %}""{% endif %};
-  window.dynamicWallpaperEnabled = {{ root.wallpaper|tojson }};
-  window.dynamicWallpaperBlurEnabled = {{ root.blur|tojson }};
-  window.WallosScreenshotPrivacyConfig = {enabled:{{ root.privacy|tojson }},seed:{{ root.privacySeed|tojson }},blockedMessage:{{ tr(root.lang, "screenshot_privacy_mode_blocked")|tojson }}};
-  window.WallosDynamicWallpaperConfig = {breakpoint:768,desktopIndex:3,mobileIndex:1,sources:{{ root.wallpaperSources|tojson }}};
-  window.WallosCacheRefresh = {{ root.marker|tojson }};
-  window.csrfToken = {{ root.csrf|tojson }};
- </script>
  <script defer src="scripts/i18n/en.js?v={{ root.v|query_escape }}"></script>
  {% if (root.lang != "en") %}<script defer src="scripts/i18n/{{ root.lang|url_part }}.js?v={{ root.v|query_escape }}"></script>{% endif %}
  <script defer src="scripts/shell.js?v={{ root.v|query_escape }}"></script>
@@ -58,6 +57,9 @@
  {% endif %}
 </head>
 <body class="{% if root.dark %}dark{% else %}light{% endif %} {{ root.dir }} {% if root.mobile %}mobile-navigation{% endif %} decorative-background-{% if root.decor %}enabled{% else %}disabled{% endif %} dynamic-wallpaper-{% if root.wallpaper %}enabled{% else %}disabled{% endif %} dynamic-wallpaper-blur-{% if root.blur %}enabled{% else %}disabled{% endif %}">
+ {# Body preloads start the fonts without holding the first paint for them. #}
+ <link rel="preload" as="font" href="webfonts/barlow/7cHpv4kjgoGqM7E_DMs5.woff2" type="font/woff2" crossorigin>
+ <link rel="preload" as="font" href="webfonts/fa-solid-900.woff2" type="font/woff2" crossorigin>
  <div class="wallos-dynamic-wallpaper" aria-hidden="true">
   <video class="wallos-dynamic-wallpaper-video" muted loop playsinline preload="none"></video>
   <div class="wallos-dynamic-wallpaper-overlay"></div>
