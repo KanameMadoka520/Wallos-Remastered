@@ -1,10 +1,10 @@
 # Wallos-Remastered
 
-[简体中文](README.md) · [Download the image](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.1) · [Migration guide](docs/upgrade-go.md) · [Agent tools](docs/tool-catalog.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Download the image](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.2) · [Migration guide](docs/upgrade-go.md) · [Agent tools](docs/tool-catalog.md) · [Changelog](CHANGELOG.md)
 
 A self-hosted subscription ledger. See what you actually spent, what will renew next and how much of your budget remains. Use the web app, a mobile client or an agent with access to the parts of your account you choose.
 
-**v6.2.1-remastered.1** runs the UI, APIs, MCP, backups and scheduled jobs in one Go process. It stores data in SQLite. The container needs no PHP interpreter, web server, separate database or cron daemon. Existing HTTP routes ending in `.php` are served by Go so clients can keep their URLs.
+**v6.2.1-remastered.2** runs the UI, APIs, MCP, backups and scheduled jobs in one Go process. It stores data in SQLite. The container needs no PHP interpreter, web server, separate database or cron daemon. Existing HTTP routes ending in `.php` are served by Go so clients can keep their URLs.
 
 ![Dashboard with upcoming payments and yearly budget in dark mode. All data is fictional.](screenshots/go-dashboard-en.png)
 
@@ -21,7 +21,7 @@ Linux AMD64 images are distributed as Docker archives through GitHub Releases. D
 
 ```bash
 mkdir wallos-remastered && cd wallos-remastered
-version=v6.2.1-remastered.1
+version=v6.2.1-remastered.2
 base=https://github.com/KanameMadoka520/Wallos-Remastered/releases/download/$version
 image=wallos-remastered-$version-linux-amd64.tar.gz
 for file in "$image" compose.new.yaml SHA256SUMS
@@ -106,9 +106,9 @@ docker compose up -d --no-build --pull never wallos
 Build on the target architecture. The build downloads and verifies Go modules, then tests and compiles with networking disabled.
 
 ```bash
-git clone --branch v6.2.1-remastered.1 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
+git clone --branch v6.2.1-remastered.2 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
 cd Wallos-Remastered
-docker build --build-arg RELEASE_ID=v6.2.1-remastered.1 -t wallos-remastered:v6.2.1-remastered.1 .
+docker build --build-arg RELEASE_ID=v6.2.1-remastered.2 -t wallos-remastered:v6.2.1-remastered.2 .
 docker compose -f docker/compose.new.yaml up -d
 ```
 

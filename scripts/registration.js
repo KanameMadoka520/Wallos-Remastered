@@ -40,48 +40,50 @@ function updatePublicThemeColorMetaTag() {
   }
 }
 
-function storeFormFieldValue(fieldId) {
-  var fieldElement = document.getElementById(fieldId);
-  if (fieldElement) {
-    localStorage.setItem(fieldId, fieldElement.value);
+// A language change reloads this form. Keep a single-use draft in this tab
+// only. Credentials and invitation tokens are deliberately outside the list.
+const registrationDraft = "wallos.registration.language";
+const registrationFields = ["username", "firstname", "lastname", "email", "currency"];
+
+function storeFormFields(language) {
+  const values = {};
+  for (const id of registrationFields) {
+    const field = document.getElementById(id);
+    if (field) values[id] = field.value;
   }
-}
-
-function storeFormFields() {
-  storeFormFieldValue('username');
-  storeFormFieldValue('firstname');
-  storeFormFieldValue('lastname');
-  storeFormFieldValue('email');
-  storeFormFieldValue('currency');
-}
-
-function restoreFormFieldValue(fieldId) {
-  var fieldElement = document.getElementById(fieldId);
-  if (localStorage.getItem(fieldId)) {
-    fieldElement.value = localStorage.getItem(fieldId) || '';
+  try {
+    sessionStorage.setItem(registrationDraft, JSON.stringify({language, saved: Date.now(), values}));
+  } catch {
+    // Switching language still works when browser storage is disabled.
   }
 }
 
 function restoreFormFields() {
-  restoreFormFieldValue('username');
-  restoreFormFieldValue('firstname');
-  restoreFormFieldValue('lastname');
-  restoreFormFieldValue('email');
-  restoreFormFieldValue('currency');
-}
+  let draft;
+  try {
+    const raw = sessionStorage.getItem(registrationDraft);
+    if (!raw) return;
+    sessionStorage.removeItem(registrationDraft);
+    draft = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  const target = new URL(window.location.href).searchParams.get("set_language");
+  if (!target || draft?.language !== target ||
+      document.getElementById("public-page-language")?.value !== target ||
+      !Number.isFinite(draft.saved) || draft.saved > Date.now() || Date.now() - draft.saved > 60000) return;
 
-function removeFromStorage() {
-  localStorage.removeItem('username');
-  localStorage.removeItem('firstname');
-  localStorage.removeItem('lastname');
-  localStorage.removeItem('email');
-  localStorage.removeItem('password');
-  localStorage.removeItem('confirm_password');
-  localStorage.removeItem('currency');
+  for (const id of registrationFields) {
+    const field = document.getElementById(id);
+    const value = draft.values?.[id];
+    if (!field || typeof value !== "string") continue;
+    if (id === "currency" && !Array.from(field.options).some(option => option.value === value)) continue;
+    field.value = value;
+  }
 }
 
 function changeLanguage(selectedLanguage) {
-  storeFormFields();
+  storeFormFields(selectedLanguage);
   const url = new URL(window.location.href);
   url.searchParams.set("set_language", selectedLanguage);
   window.location.href = url.toString();
@@ -267,9 +269,8 @@ function enableGoToLoginButton() {
 }
 
 window.onload = function () {
-  cleanupLanguageQueryParam();
   restoreFormFields();
-  removeFromStorage();
+  cleanupLanguageQueryParam();
   checkThemeNeedsUpdate();
   enableGoToLoginButton();
   syncRegistrationLanguageInput();
