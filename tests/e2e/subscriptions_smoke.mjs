@@ -1142,28 +1142,30 @@ try {
     }
   });
 
-  await step("CSRF refresh warning stays visible until manually closed", async () => {
-    const didShow = await page.evaluate(() => {
-      if (window.WallosHttp?.showCsrfTokenRefreshReminder) {
-        return window.WallosHttp.showCsrfTokenRefreshReminder();
+  await step("resuming a long-lived tab preserves the current form and session", async () => {
+    const dialogs = [];
+    const intercept = dialog => { dialogs.push(dialog.type()); void dialog.dismiss(); };
+    page.on("dialog", intercept);
+    const stable = await page.evaluate(async () => {
+      const original = window.csrfToken;
+      const realNow = Date.now;
+      const hidden = Object.getOwnPropertyDescriptor(document, "hidden");
+      try {
+        Object.defineProperty(document, "hidden", {configurable: true, value: true});
+        document.dispatchEvent(new Event("visibilitychange"));
+        Date.now = () => realNow() + 3600000;
+        Object.defineProperty(document, "hidden", {configurable: true, value: false});
+        document.dispatchEvent(new Event("visibilitychange"));
+        await new Promise(resolve => setTimeout(resolve, 600));
+        return !!original && window.csrfToken === original && !document.querySelector("[data-csrf-token-remaining]");
+      } finally {
+        Date.now = realNow;
+        if (hidden) Object.defineProperty(document, "hidden", hidden);
+        else delete document.hidden;
       }
-
-      return false;
     });
-
-    if (!didShow) {
-      throw new Error("CSRF refresh reminder was not shown");
-    }
-
-    const toast = page.locator("#errorToast.toast-persistent.active");
-    await toast.waitFor({ state: "visible", timeout: 10000 });
-    await page.waitForTimeout(5500);
-    if (!await toast.isVisible()) {
-      throw new Error("CSRF refresh reminder auto-hidden before manual close");
-    }
-
-    await page.locator("#errorToast .close-error").click();
-    await toast.waitFor({ state: "hidden", timeout: 10000 }).catch(() => null);
+    page.off("dialog", intercept);
+    if (!stable || dialogs.length) throw new Error("Background tab prompted a CSRF refresh");
   });
 
   await step("cleanup temporary data and restore preferences", async () => {

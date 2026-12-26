@@ -56,6 +56,7 @@ function wallos_stats_build_item_group($title, array $items)
 }
 
 // Get categories
+$categoryCost = $memberCost = $paymentMethodsCount = [];
 $categories = array();
 $query = "SELECT * FROM categories WHERE user_id = :userId ORDER BY [order] ASC";
 $stmt = $db->prepare($query);
@@ -116,7 +117,13 @@ $projectedYearSummary = [];
 $relationShares = [];
 $actualPaidThisMonthRecords = [];
 $actualPaidThisYearRecords = [];
-$priceRulesMap = wallos_get_subscription_price_rules_map($db, $userId, true);
+$periodBudgetType = wallos_budget_period_type($userData['budget_period_type'] ?? 'monthly');
+$periodBudgetAnchorDate = wallos_budget_anchor_date($userData['budget_period_anchor_date'] ?? '');
+$periodBudgetPeriod = wallos_get_active_budget_period(
+    new DateTime('today'),
+    $periodBudgetType,
+    $periodBudgetAnchorDate
+);
 // Calculate total monthly price
 $mostExpensiveSubscription = array();
 $mostExpensiveSubscription['price'] = 0;
@@ -125,318 +132,154 @@ $totalCostPerMonth = 0;
 $totalSavingsPerMonth = 0;
 $totalCostsInReplacementsPerMonth = 0;
 
+require_once __DIR__ . '/stats_snapshot.php';
 $statsSubtitleParts = [];
-$query = "SELECT id, name, price, logo, frequency, cycle, currency_id, next_payment, start_date, auto_renew, payer_user_id, category_id, payment_method_id, inactive, replacement_subscription_id, lifecycle_status, exclude_from_stats FROM subscriptions";
-$conditions = [];
-$params = [];
-
-if (isset($_GET['member'])) {
-    $conditions[] = "(payer_user_id = :member OR EXISTS (SELECT 1 FROM subscription_payers r WHERE r.subscription_id=subscriptions.id AND r.payer_id=:member))";
-    $params[':member'] = $_GET['member'];
-    $statsSubtitleParts[] = $members[$_GET['member']]['name'];
-}
-
-if (isset($_GET['category'])) {
-    $conditions[] = "(category_id = :category OR EXISTS (SELECT 1 FROM subscription_categories r WHERE r.subscription_id=subscriptions.id AND r.category_id=:category))";
-    $params[':category'] = $_GET['category'];
-    $statsSubtitleParts[] = $categories[$_GET['category']]['name'] == "No category" ? translate("no_category", $i18n) : $categories[$_GET['category']]['name'];
-}
-
-if (isset($_GET['payment'])) {
-    $conditions[] = "payment_method_id = :payment";
-    $params[':payment'] = $_GET['payment'];
-    $statsSubtitleParts[] = $paymentMethodsCount[$_GET['payment']]['name'];
-}
-
-$conditions[] = "user_id = :userId";
-$conditions[] = "lifecycle_status = :lifecycle_status";
-$conditions[] = "exclude_from_stats = 0";
-$params[':userId'] = $userId;
-$params[':lifecycle_status'] = WALLOS_SUBSCRIPTION_STATUS_ACTIVE;
-
-if (!empty($conditions)) {
-    $query .= " WHERE " . implode(' AND ', $conditions);
-}
-
-$stmt = $db->prepare($query);
-$statsSubtitle = !empty($statsSubtitleParts) ? '(' . implode(', ', $statsSubtitleParts) . ')' : "";
-
-foreach ($params as $key => $value) {
-    $type = $key === ':lifecycle_status' ? SQLITE3_TEXT : SQLITE3_INTEGER;
-    $stmt->bindValue($key, $value, $type);
-}
-
-$result = $stmt->execute();
-$usesMultipleCurrencies = false;
-
-if ($result) {
-    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-        $subscriptions[] = $row;
+$statsFilters = [];
+foreach (['member'=>$members, 'category'=>$categories, 'payment'=>$paymentMethods] as $key => $lookup) {
+    if (!isset($_GET[$key]) || $_GET[$key] === '') continue;
+    $filterId = filter_var($_GET[$key], FILTER_VALIDATE_INT);
+    if ($filterId === false || $filterId < 0 || !isset($lookup[$filterId])) {
+        // An unknown or foreign filter must not silently expand to all data.
+        $statsFilters[$key] = PHP_INT_MAX;
+        continue;
     }
-    if (isset($subscriptions)) {
-        $hasStatsFilter = false;
-        foreach (['member', 'category', 'payment'] as $filterKey) {
-            if (isset($_GET[$filterKey]) && trim((string) $_GET[$filterKey]) !== '') {
-                $hasStatsFilter = true;
-                break;
+    $statsFilters[$key] = (int) $filterId;
+    $label = $lookup[$filterId]['name'];
+    $statsSubtitleParts[] = $key === 'category' && $label === 'No category' ? translate('no_category', $i18n) : $label;
+}
+$statsSubtitle = $statsSubtitleParts ? '(' . implode(', ', $statsSubtitleParts) . ')' : '';
+$analytics = wallos_stats_snapshot($db, (int) $userId, $statsFilters, $currentDateForPayments, $periodBudgetPeriod['end']);
+$subscriptions = $analytics['subscriptions'];
+$subscriptionsById = array_column($subscriptions, null, 'id');
+$relationShares = $analytics['shares'];
+$usesMultipleCurrencies = false;
+foreach ($analytics['actual'] as $record) {
+    if ($statsFilters) {
+        $share = $relationShares[(int) $record['subscription_id']] ?? 0.0;
+        $record['allocation_share'] = $share;
+        $record['amount_original'] = (float) $record['amount_original'] * $share;
+        if ($record['amount_main_snapshot'] !== null) $record['amount_main_snapshot'] *= $share;
+    }
+    $actualPaidThisYearRecords[] = $record;
+    $currentYearActualPaid += $record['amount_main_snapshot'] ?? 0;
+    if ($record['paid_at'] >= $currentMonthStart && $record['paid_at'] <= $currentMonthEnd) {
+        $actualPaidThisMonthRecords[] = $record;
+        $currentMonthActualPaid += $record['amount_main_snapshot'] ?? 0;
+    }
+}
+
+$replacementSubscriptions = array();
+
+foreach ($subscriptions as $subscription) {
+    $name = $subscription['name'];
+    $price = $subscription['price'];
+    $logo = $subscription['logo'];
+    $frequency = $subscription['frequency'];
+    $cycle = $subscription['cycle'];
+    $currency = $subscription['currency_id'];
+    if ($currency != $userData['main_currency']) {
+        $usesMultipleCurrencies = true;
+    }
+    $next_payment = $subscription['next_payment'];
+    $payerId = $subscription['payer_user_id'];
+    $payerIds = $subscription['payer_ids'];
+    foreach ($payerIds as $id) { if (isset($members[$id])) $members[$id]['count'] += 1; }
+    $categoryId = $subscription['category_id'];
+    $categoryIds = $subscription['category_ids'];
+    foreach ($categoryIds as $id) { if (isset($categories[$id])) $categories[$id]['count'] += 1; }
+    $paymentMethodId = $subscription['payment_method_id'];
+    if (isset($paymentMethods[$paymentMethodId])) $paymentMethods[$paymentMethodId]['count'] += 1;
+    $inactive = $subscription['inactive'];
+    $replacementSubscriptionId = $subscription['replacement_subscription_id'];
+    $subscriptionId = (int) ($subscription['id'] ?? 0);
+    $originalSubscriptionPrice = getPriceConverted($price, $currency, $db, $userId);
+    $share = $relationShares[$subscriptionId] ?? 1;
+    $originalSubscriptionPrice *= $share;
+    $price = getPricePerMonth($cycle, $frequency, $originalSubscriptionPrice);
+
+    if ($inactive == 0) {
+        if ((int) $cycle !== 5) {
+            $activeSubscriptions++;
+            $totalCostPerMonth += $price;
+            foreach ($payerIds as $id) { if (isset($memberCost[$id]) && (!isset($statsFilters['member']) || $id === $statsFilters['member'])) $memberCost[$id]['cost'] += $price / (isset($statsFilters['member']) ? 1 : max(1, count($payerIds))); }
+            foreach ($categoryIds as $id) { if (isset($categoryCost[$id]) && (!isset($statsFilters['category']) || $id === $statsFilters['category'])) $categoryCost[$id]['cost'] += $price / (isset($statsFilters['category']) ? 1 : max(1, count($categoryIds))); }
+            if (isset($paymentMethodsCount[$paymentMethodId])) $paymentMethodsCount[$paymentMethodId]['count'] += 1;
+            if ($price > $mostExpensiveSubscription['price']) {
+                $mostExpensiveSubscription['id'] = $subscriptionId;
+                $mostExpensiveSubscription['price'] = $price;
+                $mostExpensiveSubscription['name'] = $name;
+                $mostExpensiveSubscription['logo'] = $logo;
             }
-        }
-        $filteredSubscriptionIds = array_map(
-            static function ($subscription) {
-                return (int) ($subscription['id'] ?? 0);
-            },
-            $subscriptions
-        );
-        $paymentScopeIds = $hasStatsFilter ? $filteredSubscriptionIds : null;
-        $currentMonthActualPaid = wallos_get_subscription_payment_total(
-            $db,
-            $userId,
-            $currentMonthStart,
-            $currentMonthEnd,
-            true,
-            $paymentScopeIds
-        );
-        $currentYearActualPaid = wallos_get_subscription_payment_total(
-            $db,
-            $userId,
-            $currentYearStart,
-            $currentYearEnd,
-            true,
-            $paymentScopeIds
-        );
-        $paidDueDatesThisYear = wallos_get_paid_due_dates_map(
-            $db,
-            $userId,
-            $currentYearStart,
-            $currentYearEnd,
-            true,
-            $paymentScopeIds
-        );
-        $actualPaidThisMonthRecords = wallos_get_subscription_payment_records_for_period(
-            $db,
-            $userId,
-            $currentMonthStart,
-            $currentMonthEnd,
-            true,
-            $paymentScopeIds
-        );
-        $actualPaidThisYearRecords = wallos_get_subscription_payment_records_for_period(
-            $db,
-            $userId,
-            $currentYearStart,
-            $currentYearEnd,
-            true,
-            $paymentScopeIds
-        );
-        $relationShares = [];
-        foreach ($subscriptions as $row) {
-            $share = wallos_subscription_relation_filter_share($db, $row, $_GET);
-            $relationShares[(int) $row['id']] = $share;
-        }
-        if ($hasStatsFilter) {
-            // These are in-memory display copies. Original payment rows and snapshots are untouched.
-            foreach (['actualPaidThisMonthRecords', 'actualPaidThisYearRecords'] as $recordVariable) {
-                foreach ($$recordVariable as &$record) {
-                    $share = $relationShares[(int) $record['subscription_id']] ?? 1;
-                    $record['allocation_share'] = $share;
-                    $record['amount_original'] = (float) $record['amount_original'] * $share;
-                    if ($record['amount_main_snapshot'] !== null) $record['amount_main_snapshot'] = (float) $record['amount_main_snapshot'] * $share;
-                }
-                unset($record);
-            }
-            $currentMonthActualPaid = array_sum(array_column($actualPaidThisMonthRecords, 'amount_main_snapshot'));
-            $currentYearActualPaid = array_sum(array_column($actualPaidThisYearRecords, 'amount_main_snapshot'));
-        }
-        $replacementSubscriptions = array();
 
-        foreach ($subscriptions as $subscription) {
-            $name = $subscription['name'];
-            $price = $subscription['price'];
-            $logo = $subscription['logo'];
-            $frequency = $subscription['frequency'];
-            $cycle = $subscription['cycle'];
-            $currency = $subscription['currency_id'];
-            if ($currency != $userData['main_currency']) {
-                $usesMultipleCurrencies = true;
-            }
-            $next_payment = $subscription['next_payment'];
-            $payerId = $subscription['payer_user_id'];
-            $payerIds = wallos_subscription_relation_ids($db, $subscription, 'payer');
-            foreach ($payerIds as $id) { if (isset($members[$id])) $members[$id]['count'] += 1; }
-            $categoryId = $subscription['category_id'];
-            $categoryIds = wallos_subscription_relation_ids($db, $subscription, 'category');
-            foreach ($categoryIds as $id) { if (isset($categories[$id])) $categories[$id]['count'] += 1; }
-            $paymentMethodId = $subscription['payment_method_id'];
-            if (isset($paymentMethods[$paymentMethodId])) $paymentMethods[$paymentMethodId]['count'] += 1;
-            $inactive = $subscription['inactive'];
-            $replacementSubscriptionId = $subscription['replacement_subscription_id'];
-            $subscriptionId = (int) ($subscription['id'] ?? 0);
-            $priceRules = $priceRulesMap[$subscriptionId] ?? [];
-            $originalSubscriptionPrice = getPriceConverted($price, $currency, $db, $userId);
-            $share = $relationShares[$subscriptionId] ?? 1;
-            $originalSubscriptionPrice *= $share;
-            $price = getPricePerMonth($cycle, $frequency, $originalSubscriptionPrice);
-
-            if ($inactive == 0) {
-                if ((int) $cycle !== 5) {
-                    $activeSubscriptions++;
-                    $totalCostPerMonth += $price;
-                    foreach ($payerIds as $id) { if (isset($memberCost[$id]) && (!isset($_GET['member']) || $id === (int) $_GET['member'])) $memberCost[$id]['cost'] += $price / (isset($_GET['member']) ? 1 : max(1, count($payerIds))); }
-                    foreach ($categoryIds as $id) { if (isset($categoryCost[$id]) && (!isset($_GET['category']) || $id === (int) $_GET['category'])) $categoryCost[$id]['cost'] += $price / (isset($_GET['category']) ? 1 : max(1, count($categoryIds))); }
-                    if (isset($paymentMethodsCount[$paymentMethodId])) $paymentMethodsCount[$paymentMethodId]['count'] += 1;
-                    if ($price > $mostExpensiveSubscription['price']) {
-                        $mostExpensiveSubscription['id'] = $subscriptionId;
-                        $mostExpensiveSubscription['price'] = $price;
-                        $mostExpensiveSubscription['name'] = $name;
-                        $mostExpensiveSubscription['logo'] = $logo;
-                    }
-
-                    $monthlyCostBreakdown[] = [
-                        'name' => $name,
-                        'billing_cycle' => wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n),
-                        'price_per_charge' => round((float) $originalSubscriptionPrice, 2),
-                        'monthly_equivalent' => round((float) $price, 2),
-                        'next_payment' => $next_payment,
-                        'currency_code' => $mainCurrencyCode,
-                    ];
-                    $yearlyCostBreakdown[] = [
-                        'name' => $name,
-                        'billing_cycle' => wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n),
-                        'price_per_charge' => round((float) $originalSubscriptionPrice, 2),
-                        'monthly_equivalent' => round((float) $price, 2),
-                        'total_amount' => round((float) ($price * 12), 2),
-                        'next_payment' => $next_payment,
-                        'currency_code' => $mainCurrencyCode,
-                    ];
-
-                }
-
-                if (!empty($subscription['next_payment'])) {
-                    try {
-                        $todayDate = new DateTime($currentDateForPayments->format('Y-m-d'));
-                        $endOfMonth = new DateTime('last day of this month');
-                        $monthOccurrences = wallos_budget_subscription_occurrences(
-                            $subscription,
-                            $todayDate,
-                            $endOfMonth
-                        );
-
-                        foreach ($monthOccurrences as $monthOccurrence) {
-                            $dueDate = $monthOccurrence->format('Y-m-d');
-                            if (!empty($paidDueDatesThisYear[$subscriptionId][$dueDate])) {
-                                continue;
-                            }
-
-                            $effectivePrice = wallos_get_effective_subscription_price_for_due_date(
-                                $subscription,
-                                $priceRules,
-                                $dueDate,
-                                $db,
-                                $userId
-                            );
-                            $ruleSourceSummary = $effectivePrice['matched_rule']
-                                ? wallos_format_subscription_price_rule_summary($effectivePrice['matched_rule'], $currencies, $i18n)
-                                : translate('metric_explanation_regular_price_source', $i18n);
-                            $lineAmount = (float) ($effectivePrice['amount_main'] ?? 0) * $share;
-                            $amountDueThisMonth += $lineAmount;
-                            $amountDueThisMonthSummary[] = [
-                                'name' => $name,
-                                'billing_cycle' => wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n),
-                                'count' => 1,
-                                'unit_amount' => round($lineAmount, 2),
-                                'total_amount' => round($lineAmount, 2),
-                                'next_due' => $dueDate,
-                                'currency_code' => $mainCurrencyCode,
-                                'rule_summary' => $ruleSourceSummary,
-                            ];
-                        }
-
-                        $yearEndDate = new DateTime($currentYearEnd);
-                        $yearOccurrences = wallos_budget_subscription_occurrences(
-                            $subscription,
-                            $todayDate,
-                            $yearEndDate
-                        );
-
-                        foreach ($yearOccurrences as $yearOccurrence) {
-                            $dueDate = $yearOccurrence->format('Y-m-d');
-                            if (!empty($paidDueDatesThisYear[$subscriptionId][$dueDate])) {
-                                continue;
-                            }
-
-                            $effectivePrice = wallos_get_effective_subscription_price_for_due_date(
-                                $subscription,
-                                $priceRules,
-                                $dueDate,
-                                $db,
-                                $userId
-                            );
-                            $ruleSourceSummary = $effectivePrice['matched_rule']
-                                ? wallos_format_subscription_price_rule_summary($effectivePrice['matched_rule'], $currencies, $i18n)
-                                : translate('metric_explanation_regular_price_source', $i18n);
-                            $projectedRemainingYearCost += $effectivePrice['amount_main'] * $share;
-                            $projectedYearSummary[] = [
-                                'name' => $name,
-                                'billing_cycle' => wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n),
-                                'count' => 1,
-                                'unit_amount' => round((float) $effectivePrice['amount_main'] * $share, 2),
-                                'total_amount' => round((float) $effectivePrice['amount_main'] * $share, 2),
-                                'next_due' => $dueDate,
-                                'currency_code' => $mainCurrencyCode,
-                                'rule_summary' => $ruleSourceSummary,
-                            ];
-                        }
-                    } catch (Throwable $throwable) {
-                        // Ignore malformed future forecast calculations for a single subscription.
-                    }
-                }
-            } else {
-                $inactiveSubscriptions++;
-                $totalSavingsPerMonth += $price;
-
-                // Check if it has a replacement subscription and if it was not already counted
-                if ($replacementSubscriptionId && !in_array($replacementSubscriptionId, $replacementSubscriptions)) {
-                    $query = "SELECT * FROM subscriptions WHERE id = :replacementSubscriptionId AND user_id = :userId AND lifecycle_status = :lifecycle_status AND exclude_from_stats = 0";
-                    $stmt = $db->prepare($query);
-                    $stmt->bindValue(':replacementSubscriptionId', $replacementSubscriptionId, SQLITE3_INTEGER);
-                    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-                    $stmt->bindValue(':lifecycle_status', WALLOS_SUBSCRIPTION_STATUS_ACTIVE, SQLITE3_TEXT);
-                    $result = $stmt->execute();
-                    $replacementSubscription = $result->fetchArray(SQLITE3_ASSOC);
-                    if ($replacementSubscription) {
-                        $replacementSubscriptionPrice = getPriceConverted($replacementSubscription['price'], $replacementSubscription['currency_id'], $db, $userId);
-                        $replacementSubscriptionPrice = getPricePerMonth($replacementSubscription['cycle'], $replacementSubscription['frequency'], $replacementSubscriptionPrice);
-                        $replacementShare = wallos_subscription_relation_filter_share($db, $replacementSubscription, $_GET);
-                        $totalCostsInReplacementsPerMonth += $replacementSubscriptionPrice * $replacementShare;
-                    }
-                }
-
-                $replacementSubscriptions[] = $replacementSubscriptionId;
-            }
+            $monthlyCostBreakdown[] = [
+                'name' => $name,
+                'billing_cycle' => wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n),
+                'price_per_charge' => round((float) $originalSubscriptionPrice, 2),
+                'monthly_equivalent' => round((float) $price, 2),
+                'next_payment' => $next_payment,
+                'currency_code' => $mainCurrencyCode,
+            ];
+            $yearlyCostBreakdown[] = [
+                'name' => $name,
+                'billing_cycle' => wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n),
+                'price_per_charge' => round((float) $originalSubscriptionPrice, 2),
+                'monthly_equivalent' => round((float) $price, 2),
+                'total_amount' => round((float) ($price * 12), 2),
+                'next_payment' => $next_payment,
+                'currency_code' => $mainCurrencyCode,
+            ];
 
         }
 
-        // Subtract the total cost of replacement subscriptions from the total savings
-        $totalSavingsPerMonth -= $totalCostsInReplacementsPerMonth;
-
-        // Calculate yearly price
-        $totalCostPerYear = $totalCostPerMonth * 12;
-        $currentYearProjectedSpend = $currentYearActualPaid + $projectedRemainingYearCost;
-
-        // Calculate average subscription monthly cost
-        if ($activeSubscriptions > 0) {
-            $averageSubscriptionCost = $totalCostPerMonth / $activeSubscriptions;
-        } else {
-            $totalCostPerYear = 0;
-            $averageSubscriptionCost = 0;
-            $currentYearProjectedSpend = $currentYearActualPaid;
+        foreach ($analytics['year_items'][$subscriptionId] ?? [] as $event) {
+            $lineAmount = (float) $event['amount_main'] * $share;
+            $line = [
+                'name' => $name,
+                'billing_cycle' => wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n),
+                'count' => 1,
+                'unit_amount' => round($lineAmount, 2),
+                'total_amount' => round($lineAmount, 2),
+                'next_due' => $event['date'],
+                'currency_code' => $mainCurrencyCode,
+                'rule_summary' => $event['matched_rule']
+                    ? wallos_format_subscription_price_rule_summary($event['matched_rule'], $currencies, $i18n)
+                    : translate('metric_explanation_regular_price_source', $i18n),
+            ];
+            $projectedRemainingYearCost += $lineAmount;
+            $projectedYearSummary[] = $line;
+            if ($event['date'] <= $currentMonthEnd) {
+                $amountDueThisMonth += $lineAmount;
+                $amountDueThisMonthSummary[] = $line;
+            }
         }
     } else {
-        $totalCostPerYear = 0;
-        $averageSubscriptionCost = 0;
-        $currentYearProjectedSpend = $currentYearActualPaid;
+        $inactiveSubscriptions++;
+        $totalSavingsPerMonth += $price;
+
+        // Check if it has a replacement subscription and if it was not already counted
+        if ($replacementSubscriptionId && !in_array($replacementSubscriptionId, $replacementSubscriptions)) {
+            $replacementSubscription = $subscriptionsById[$replacementSubscriptionId] ?? null;
+            if ($replacementSubscription) {
+                $replacementSubscriptionPrice = getPriceConverted($replacementSubscription['price'], $replacementSubscription['currency_id'], $db, $userId);
+                $replacementSubscriptionPrice = getPricePerMonth($replacementSubscription['cycle'], $replacementSubscription['frequency'], $replacementSubscriptionPrice);
+                $replacementShare = $relationShares[$replacementSubscriptionId] ?? 0;
+                $totalCostsInReplacementsPerMonth += $replacementSubscriptionPrice * $replacementShare;
+            }
+        }
+
+        $replacementSubscriptions[] = $replacementSubscriptionId;
     }
+
 }
+
+// Subtract the total cost of replacement subscriptions from the total savings
+$totalSavingsPerMonth -= $totalCostsInReplacementsPerMonth;
+
+// Calculate yearly price
+$totalCostPerYear = $totalCostPerMonth * 12;
+$currentYearProjectedSpend = $currentYearActualPaid + $projectedRemainingYearCost;
+
+$averageSubscriptionCost = $activeSubscriptions > 0 ? $totalCostPerMonth / $activeSubscriptions : 0;
 
 function wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n)
 {
@@ -450,6 +293,8 @@ function wallos_stats_get_billing_cycle_label($cycle, $frequency, $i18n)
             return $frequency === 1 ? translate('Weekly', $i18n) : $frequency . ' ' . translate('weeks', $i18n);
         case 3:
             return $frequency === 1 ? translate('Monthly', $i18n) : $frequency . ' ' . translate('months', $i18n);
+        case 5:
+            return translate('One-time', $i18n);
         default:
             return $frequency === 1 ? translate('Yearly', $i18n) : $frequency . ' ' . translate('years', $i18n);
     }
@@ -466,25 +311,7 @@ $periodBudget = 0.0;
 $periodBudgetUsed = null;
 $periodBudgetLeft = null;
 $periodOverBudgetAmount = null;
-$periodBudgetType = wallos_budget_period_type($userData['budget_period_type'] ?? 'monthly');
-$periodBudgetAnchorDate = wallos_budget_anchor_date($userData['budget_period_anchor_date'] ?? '');
-$periodBudgetPeriod = wallos_get_active_budget_period(
-    new DateTime('today'),
-    $periodBudgetType,
-    $periodBudgetAnchorDate
-);
-$periodBudgetReferenceDate = new DateTime('today');
-if ($periodBudgetReferenceDate < $periodBudgetPeriod['start']) {
-    $periodBudgetReferenceDate = clone $periodBudgetPeriod['start'];
-}
-$periodBudgetAmount = wallos_budget_period_amount(
-    array_map(static function ($subscription) use ($relationShares) { $subscription['_allocation_share'] = $relationShares[(int) $subscription['id']] ?? 1; return $subscription; }, $subscriptions ?? []),
-    $periodBudgetReferenceDate,
-    $periodBudgetPeriod['end'],
-    $db,
-    $userId,
-    $priceRulesMap ?? []
-);
+$periodBudgetAmount = (float) $analytics['period_amount'];
 if (isset($userData['period_budget']) && (float) $userData['period_budget'] > 0) {
     $periodBudgetMetrics = wallos_calculate_budget_metrics($userData['period_budget'], $periodBudgetAmount);
     $periodBudget = $periodBudgetMetrics['budget'];
@@ -615,55 +442,8 @@ for ($projectionIndex = 0; $projectionIndex < 12; $projectionIndex++) {
     ];
 }
 
-$projectionRangeEnd = (clone $projectionEnd)->modify('-1 day');
-$projectionPaidDueDates = wallos_get_paid_due_dates_map(
-    $db,
-    $userId,
-    $projectionStart->format('Y-m-d'),
-    $projectionRangeEnd->format('Y-m-d'),
-    true,
-    isset($filteredSubscriptionIds) ? $filteredSubscriptionIds : null
-);
-
-foreach (($subscriptions ?? []) as $subscription) {
-    if ((int) ($subscription['inactive'] ?? 0) !== 0
-        || ((string) ($subscription['lifecycle_status'] ?? 'active') !== 'active')
-        || (int) ($subscription['exclude_from_stats'] ?? 0) === 1) {
-        continue;
-    }
-
-    $subscriptionId = (int) ($subscription['id'] ?? 0);
-    $rules = $priceRulesMap[$subscriptionId] ?? [];
-    $occurrences = wallos_budget_subscription_occurrences($subscription, $projectionStart, $projectionRangeEnd);
-    foreach ($occurrences as $occurrence) {
-        $dueDate = $occurrence->format('Y-m-d');
-        if (!empty($projectionPaidDueDates[$subscriptionId][$dueDate])) {
-            continue;
-        }
-
-        if ($rules) {
-            $effectivePrice = wallos_get_effective_subscription_price_for_due_date(
-                $subscription,
-                $rules,
-                $dueDate,
-                $db,
-                $userId
-            );
-            $amountMain = (float) ($effectivePrice['amount_main'] ?? 0);
-        } else {
-            $amountMain = wallos_convert_price(
-                $subscription['price'] ?? 0,
-                $subscription['currency_id'] ?? 0,
-                $db,
-                $userId
-            );
-        }
-
-        $bucketKey = $occurrence->format('Y-m');
-        if (isset($projectionBuckets[$bucketKey])) {
-            $projectionBuckets[$bucketKey]['total'] += $amountMain * ($relationShares[$subscriptionId] ?? 1);
-        }
-    }
+foreach ($analytics['projection'] as $bucketKey => $amount) {
+    if (isset($projectionBuckets[$bucketKey])) $projectionBuckets[$bucketKey]['total'] = $amount;
 }
 
 foreach ($projectionBuckets as $bucket) {

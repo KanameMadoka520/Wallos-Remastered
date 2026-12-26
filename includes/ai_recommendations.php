@@ -143,7 +143,7 @@ function ai_replace_recommendations($db, $userId, $snapshot, $recommendations, $
             foreach ($row as $key => $value) $insert->bindValue(':' . $key, $value, SQLITE3_TEXT);
             $insert->execute();
         }
-        $update = $db->prepare('UPDATE ai_settings SET last_successful_run=CURRENT_TIMESTAMP WHERE user_id=:uid');
+        $update = $db->prepare('UPDATE ai_settings SET last_successful_run=CURRENT_TIMESTAMP WHERE user_id=:uid AND is_active=1');
         $update->bindValue(':uid', (int) $userId, SQLITE3_INTEGER);
         $update->execute();
         $db->exec('COMMIT');

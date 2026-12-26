@@ -30,6 +30,6 @@ file_put_contents($keyFile, json_encode($key));
 chmod($keyFile, 0600);
 session_id('wallos-agent-ui-fixture');
 session_start();
-$_SESSION = ['loggedin' => true, 'userId' => 1, 'username' => 'agent-ui-test', 'main_currency' => 100];
+$_SESSION = ['session_version' => $db->querySingle('SELECT session_version FROM user WHERE id=1'), 'loggedin' => true, 'userId' => 1, 'username' => 'agent-ui-test', 'main_currency' => 100];
 session_write_close();
 echo "Disposable fixture ready. Test credential was written privately to db/test-key.json.\n";

@@ -6,6 +6,7 @@ require_once 'includes/i18n/languages.php';
 require_once 'includes/i18n/getlang.php';
 require_once 'includes/i18n/' . $lang . '.php';
 require_once 'includes/request_security.php';
+require_once 'includes/auth_session.php';
 require_once 'includes/theme_resolver.php';
 require_once 'includes/theme_cookie_sync.php';
 
@@ -27,7 +28,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     exit();
 }
 
-if (!isset($_SESSION['totp_user_id'])) {
+if (!isset($_SESSION['totp_user_id']) || ($_SESSION['totp_expires_at'] ?? 0) < time()) {
     $db->close();
     header("Location: login.php");
     exit();
@@ -143,31 +144,14 @@ if (isset($_POST['one-time-code'])) {
     }
 
     if ($valid) {
-        $query = "SELECT id, username, main_currency, language FROM user WHERE id = :id";
-        $stmt = $db->prepare($query);
-        $stmt->bindValue(':id', $_SESSION['totp_user_id'], SQLITE3_INTEGER);
-        $result = $stmt->execute();
-        $user = $result->fetchArray(SQLITE3_ASSOC);
-
-        session_regenerate_id(true);
-
-        $_SESSION['username'] = $user['username'];
-        $_SESSION['loggedin'] = true;
-        $_SESSION['main_currency'] = $user['main_currency'];
-        $_SESSION['userId'] = $user['id'];
-
-        if (!empty($_SESSION['pending_remember_me'])) {
-            $token = bin2hex(random_bytes(32));
-            $addLoginTokens = "INSERT INTO login_tokens (user_id, token) VALUES (:userId, :token)";
-            $addLoginTokensStmt = $db->prepare($addLoginTokens);
-            $addLoginTokensStmt->bindParam(':userId', $user['id'], SQLITE3_INTEGER);
-            $addLoginTokensStmt->bindParam(':token', $token, SQLITE3_TEXT);
-            $addLoginTokensStmt->execute();
-            $cookieExpire = time() + (30 * 24 * 60 * 60);
-            $cookieValue = $user['username'] . "|" . $token . "|" . $user['main_currency'];
-            setcookie('wallos_login', $cookieValue, wallos_build_cookie_options($cookieExpire, ['httponly' => true]));
-            unset($_SESSION['pending_remember_me']);
+        $user = wallos_auth_fetch_user_by_id($db, $_SESSION['totp_user_id']);
+        if (!$user || empty($user['totp_enabled'])
+            || !hash_equals($user['session_version'], (string) ($_SESSION['totp_version'] ?? ''))) {
+            wallos_auth_reset_login_state();
+            header('Location: login.php');
+            exit();
         }
+        wallos_auth_sign_in($db, $user, !empty($_SESSION['pending_remember_me']));
 
         setcookie('language', $user['language'], wallos_build_cookie_options($cookieExpire));
 
@@ -175,7 +159,7 @@ if (isset($_POST['one-time-code'])) {
             setcookie('sortOrder', 'manual_order', wallos_build_cookie_options($cookieExpire));
         }
 
-        wallos_sync_theme_cookies_for_user($db, $_SESSION['totp_user_id'], $cookieExpire);
+        wallos_sync_theme_cookies_for_user($db, $user['id'], $cookieExpire);
 
         unset($_SESSION['totp_user_id']);
 

@@ -259,6 +259,9 @@ setcookie('wallosScreenshotPrivacy', $screenshotPrivacyEnabled ? '1' : '0', [
     window.WallosServiceWorkerUrl = "service-worker.js?v=<?= $serviceWorkerJsVersion ?>";
   </script>
   <script defer type="text/javascript" src="scripts/all.js?v=<?= $allJsVersion ?>"></script>
+  <?php if (!$screenshotPrivacyEnabled && in_array($currentPage, ['index.php', 'calendar.php', 'subscriptions.php'], true)) { ?>
+  <script defer src="scripts/paid-actions.js?v=<?= $version . '.' . filemtime(__DIR__ . '/../scripts/paid-actions.js') ?>"></script>
+  <?php } ?>
   <script defer type="text/javascript" src="scripts/common.js?v=<?= $commonJsVersion ?>"></script>
   <script defer type="text/javascript" src="scripts/decorative-background.js?v=<?= $decorativeBackgroundJsVersion ?>"></script>
   <script defer type="text/javascript" src="scripts/dynamic-wallpaper.js?v=<?= $dynamicWallpaperJsVersion ?>"></script>
@@ -341,6 +344,7 @@ setcookie('wallosScreenshotPrivacy', $screenshotPrivacyEnabled ? '1' : '0', [
 </head>
 
 <body class="<?= $theme ?> <?= $languages[$lang]['dir'] ?> <?= $mobileNavigation ?> <?= $decorativeBackgroundClass ?> <?= $dynamicWallpaperClass ?> <?= $dynamicWallpaperBlurClass ?>">
+  <?php require_once __DIR__ . '/icon_sprite.php'; wallos_render_icon_sprite($currentPage); ?>
   <?php wallos_render_dynamic_wallpaper(); ?>
   <?php wallos_render_decorative_background('app'); ?>
   <?php wallos_render_page_transition_overlay($lang, $pageTransitionTitle); ?>
@@ -350,7 +354,7 @@ setcookie('wallosScreenshotPrivacy', $screenshotPrivacyEnabled ? '1' : '0', [
         <a href="." class="wallos-header-brand" aria-label="Wallos Remastered"
           data-transition-label="<?= htmlspecialchars(translate('dashboard', $i18n), ENT_QUOTES, 'UTF-8') ?>">
           <div class="logo-image" title="Wallos - Subscription Tracker">
-            <?php include "images/siteicons/svg/logo.php"; ?>
+            <?php wallos_icon('logo'); ?>
           </div>
           <span class="wallos-header-edition" lang="en" dir="ltr" aria-hidden="true">[Remastered]</span>
         </a>
@@ -359,7 +363,7 @@ setcookie('wallosScreenshotPrivacy', $screenshotPrivacyEnabled ? '1' : '0', [
         <div class="dropdown">
           <button class="dropbtn" onClick="toggleDropdown()">
             <img src="<?= htmlspecialchars($userData['avatar'], ENT_QUOTES, 'UTF-8') ?>" alt="me" id="avatar">
-            <span id="user" class="mobileNavigationHideOnMobile"><?= $userData['username'] ?></span>
+            <span id="user" class="mobileNavigationHideOnMobile"><?= htmlspecialchars(html_entity_decode((string) $userData['username'], ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
           </button>
           <div class="dropdown-content">
             <a href="." class="mobileNavigationHideOnMobile">

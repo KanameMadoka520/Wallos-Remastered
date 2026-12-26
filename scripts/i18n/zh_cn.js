@@ -1,4 +1,9 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  csrf_session_changed: "登录会话已切换，未提交本次更改。请确认当前账号后再试。",
+  paid_mark: "标记已付",
+  paid_undo: "撤销上次标记",
+  paid_mark_hint: "仅在 Wallos 账本中登记，不会实际扣款。",
+  paid_undo_hint: "移除上次标记生成的付款，并恢复原到期日。",
   close: "关闭",
   screenshot_privacy_mode_blocked: "截图脱敏模式已开启，请先关闭该模式再使用此功能。",
   ai_categories_title: "使用 AI 翻译分类",

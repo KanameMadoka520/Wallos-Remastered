@@ -4,6 +4,8 @@ require_once '../../includes/validate_endpoint.php';
 
 $postData = file_get_contents("php://input");
 $data = json_decode($postData, true);
+require_once '../../includes/account_confirmation.php';
+wallos_require_account_confirmation($db, (int) $userId, $data['current_password'] ?? '', $i18n);
 
 $apiKey = bin2hex(random_bytes(32));
 

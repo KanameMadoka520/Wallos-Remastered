@@ -98,6 +98,12 @@ function wallos_get_safe_request_headers()
     $blockedHeaders = [
         'cookie',
         'authorization',
+        'x-api-key',
+        'api-key',
+        'x-auth-token',
+        'x-original-url',
+        'x-rewrite-url',
+        'referer',
         'x-csrf-token',
         'proxy-authorization',
     ];
@@ -105,7 +111,8 @@ function wallos_get_safe_request_headers()
     $safeHeaders = [];
     foreach ($headers as $name => $value) {
         $normalizedName = strtolower((string) $name);
-        if (in_array($normalizedName, $blockedHeaders, true)) {
+        if (in_array($normalizedName, $blockedHeaders, true)
+            || preg_match('/(?:^|[-_])(?:key|token|password|secret|signature|authorization)(?:$|[-_])/', $normalizedName)) {
             continue;
         }
 
@@ -156,7 +163,7 @@ function wallos_log_request($db, $userId = 0, $username = '')
     $stmt->bindValue(':forwarded_for', wallos_get_forwarded_for_value(), SQLITE3_TEXT);
     $stmt->bindValue(':user_agent', substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 1000), SQLITE3_TEXT);
     $stmt->bindValue(':headers_json', substr($headersJson, 0, 20000), SQLITE3_TEXT);
-    @$stmt->execute();
+    if (!@$stmt->execute()) return;
 
     $requestLogged = true;
 
@@ -196,6 +203,12 @@ function wallos_register_request_log_completion_update($logId, $requestStartedAt
             $statusCode = 200;
         }
 
+        // Send the completed response and release the browser's session lock
+        // before waiting for a second SQLite writer for best-effort telemetry.
+        if (function_exists('fastcgi_finish_request')) {
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+            fastcgi_finish_request();
+        }
         $completionDb = null;
         $completionLock = null;
         $databasePath = wallos_request_log_database_path();
@@ -219,6 +232,7 @@ function wallos_register_request_log_completion_update($logId, $requestStartedAt
 
             $completionDb = new SQLite3($databasePath, SQLITE3_OPEN_READWRITE);
             $completionDb->busyTimeout(1000);
+            $completionDb->exec('PRAGMA synchronous = NORMAL');
             $stmt = @$completionDb->prepare('
                 UPDATE request_logs
                 SET duration_ms = :duration_ms,

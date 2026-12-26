@@ -13,6 +13,18 @@ function wallos_metric_explanation_decode_item_names(array $items)
     }, $items);
 }
 
+// Several budget cards use the exact same payment history and forecast.
+// Keep one redacted copy per distinct list and parse it only on first open.
+function wallos_metric_items_reference(array &$container): void
+{
+    if (count($container['items'] ?? []) < 5) return;
+    $items = $container['items'];
+    $key = hash('sha256', serialize($items));
+    $GLOBALS['wallosMetricSets'][$key] = $items;
+    $container['items_ref'] = $key;
+    unset($container['items']);
+}
+
 function wallos_render_metric_explanation_trigger($metricKey, array $metricExplanations, $label = '')
 {
     if (!isset($metricExplanations[$metricKey])) {
@@ -42,6 +54,10 @@ function wallos_render_metric_explanation_trigger($metricKey, array $metricExpla
         );
     }
 
+    wallos_metric_items_reference($payloadData);
+    foreach (array_keys($payloadData['item_groups'] ?? []) as $index) {
+        wallos_metric_items_reference($payloadData['item_groups'][$index]);
+    }
     $payload = htmlspecialchars(json_encode($payloadData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8');
     $ariaLabel = htmlspecialchars($label !== '' ? $label : $metricKey, ENT_QUOTES, 'UTF-8');
     ?>
@@ -55,6 +71,11 @@ function wallos_render_metric_explanation_trigger($metricKey, array $metricExpla
 function wallos_render_metric_explanation_modal($i18n)
 {
     ?>
+    <?php if (!empty($GLOBALS['wallosMetricSets'])): ?>
+      <script type="application/json" id="wallos-metric-sets"><?= json_encode($GLOBALS['wallosMetricSets'],
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+      <?php unset($GLOBALS['wallosMetricSets']); ?>
+    <?php endif; ?>
     <section class="subscription-modal metric-explanation-modal" id="metric-explanation-modal">
       <header>
         <h3 id="metric-explanation-title"><?= translate('metric_explanation_title', $i18n) ?></h3>

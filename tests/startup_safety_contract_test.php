@@ -83,17 +83,19 @@ try {
 
     $dockerfile = wallos_startup_contract_source('Dockerfile');
     wallos_startup_contract_assert(
-        strpos($dockerfile, 'FROM wallos-php-base:8.3.36-fpm-alpine3.24') !== false
-            && strpos($dockerfile, 'FROM nginx:1.30.6-alpine AS security_nginx') !== false
-            && strpos($dockerfile, 'COPY --from=security_nginx /usr/sbin/nginx /usr/sbin/nginx') !== false
-            && strpos($dockerfile, 'imagick-3.8.1') !== false,
-        'Production build inputs must preserve the locally patched PHP/NGINX security bases and pinned PECL version.'
+        strpos($dockerfile, 'FROM php:8.3.38-fpm-alpine3.24@sha256:') !== false
+            && strpos($dockerfile, "'nginx>=1.30.9'") !== false
+            && strpos($dockerfile, 'imagick-3.8.1') !== false
+            && strpos($dockerfile, 'sha256sum -c -') !== false
+            && strpos($dockerfile, 'go mod verify') !== false
+            && strpos($dockerfile, 'COPY --from=go-core /out/wallos-core /usr/local/bin/wallos-core') !== false,
+        'Production build inputs must preserve patched runtimes and verify external dependencies.'
     );
     wallos_startup_contract_assert(
-        strpos($dockerfile, 'COPY cronjobs /tmp/wallos-cronjobs') !== false
-            && strpos($dockerfile, '/usr/bin/crontab /tmp/wallos-cronjobs') !== false
-            && strpos($dockerfile, 'rm -f /tmp/wallos-cronjobs') !== false
-            && strpos($dockerfile, 'COPY cronjobs /etc/cron.d/cronjobs') === false,
+        strpos($dockerfile, 'COPY cronjobs /tmp/release-cron') !== false
+            && substr_count($dockerfile, ' /etc/crontabs/root' . PHP_EOL) === 1
+            && strpos($dockerfile, 'COPY --from=cron --chmod=0600 /tmp/release-cron /etc/crontabs/root') !== false
+            && strpos($dockerfile, '/etc/cron.d/') === false,
         'Cron jobs must be installed once instead of being loaded as both system and user schedules.'
     );
 
@@ -110,12 +112,19 @@ try {
     }
 
     $dockerIgnore = wallos_startup_contract_source('.dockerignore');
-    foreach (['node_modules/', 'tests/', 'screenshots/', '.planning/', 'db/', 'backups/', 'logos/', 'images/uploads/logos/'] as $ignoredPath) {
+    foreach (['**/node_modules', 'tests/**', 'screenshots/', '.planning/', 'db/', 'backups/', 'logos/', 'images/uploads/logos/'] as $ignoredPath) {
         wallos_startup_contract_assert(
             strpos($dockerIgnore, $ignoredPath) !== false,
             'Production image context must exclude ' . $ignoredPath
         );
     }
+
+    wallos_startup_contract_assert(
+        str_starts_with($dockerIgnore, "**\n")
+            && strpos($dockerfile, 'COPY . ') === false
+            && strpos($dockerfile, 'COPY tests/fixtures/agent_schema.sql /tests/fixtures/') < strpos($dockerfile, 'FROM scratch AS runtime'),
+        'The application image must only copy allowlisted code and exclude test data.'
+    );
 
     $gitIgnore = wallos_startup_contract_source('.gitignore');
     wallos_startup_contract_assert(

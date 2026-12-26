@@ -65,7 +65,7 @@ if (
         ]));
     }
 
-    $smtpTarget = wallos_resolve_smtp_target($smtpAddress, $smtpPort, $db);
+    $smtpTarget = wallos_resolve_smtp_target($smtpAddress, $smtpPort, $db, $userId);
     if ($smtpTarget === false) {
         die(json_encode([
             "success" => false,

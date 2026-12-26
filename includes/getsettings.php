@@ -11,12 +11,15 @@ function wallos_normalize_page_transition_style_setting($value)
 }
 require_once __DIR__ . '/theme_helpers.php';
 
-$query = "SELECT * FROM settings WHERE user_id = :userId";
+// Never hold a partially-consumed SQLite cursor across endpoint writes.
+// A concurrent log/cron commit could otherwise leave a stale WAL snapshot.
+$query = "SELECT * FROM settings WHERE user_id = :userId ORDER BY rowid LIMIT 1";
 $stmt = $db->prepare($query);
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
 $result = $stmt->execute();
 
 $settings = $result->fetchArray(SQLITE3_ASSOC);
+$result->finalize();
 if ($settings === false || !is_array($settings)) {
     $settings = [];
 }
@@ -62,6 +65,7 @@ $stmt = $db->prepare($query);
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
 $result = $stmt->execute();
 $customColors = $result->fetchArray(SQLITE3_ASSOC);
+$result->finalize();
 
 if ($customColors !== false) {
     $settings['customColors'] = $customColors;
@@ -72,6 +76,7 @@ $stmt = $db->prepare($query);
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
 $result = $stmt->execute();
 $customCss = $result->fetchArray(SQLITE3_ASSOC);
+$result->finalize();
 if ($customCss !== false) {
     $settings['customCss'] = $customCss['css'];
 }
@@ -79,6 +84,7 @@ if ($customCss !== false) {
 $query = "SELECT * FROM admin";
 $result = $db->query($query);
 $adminSettings = $result->fetchArray(SQLITE3_ASSOC);
+$result->finalize();
 
 if ($adminSettings !== false) {
     $settings['disableLogin'] = $adminSettings['login_disabled'];

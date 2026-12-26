@@ -43,13 +43,14 @@ function get_upcoming_payments($db, $userId, $limit)
     $stmt = $db->prepare("SELECT id, logo, logo_text_color, logo_variant, name, price, currency_id, next_payment, inactive
         FROM subscriptions
         WHERE user_id = :userId
-          AND next_payment >= date('now')
+          AND next_payment >= :today
           AND inactive = 0
           AND lifecycle_status = 'active'
           AND cycle != 5
         ORDER BY next_payment ASC
         LIMIT :limit");
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $stmt->bindValue(':today', date('Y-m-d'), SQLITE3_TEXT);
     $stmt->bindValue(':limit', $limit, SQLITE3_INTEGER);
     $result = $stmt->execute();
 

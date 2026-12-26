@@ -3,6 +3,7 @@ require_once 'includes/header.php';
 require_once 'includes/subscription_trash.php';
 require_once 'includes/inputvalidation.php';
 require_once 'includes/calendar_calculations.php';
+require_once 'includes/calendar_token.php';
 require_once 'includes/currency_rates.php';
 require_once 'includes/subscription_price_rules.php';
 require_once 'includes/subscription_payment_records.php';
@@ -14,59 +15,42 @@ function getPriceConverted($price, $currency, $database, $userId)
   return wallos_convert_price($price, $currency, $database, $userId);
 }
 
-// Get budget from user table
-$query = "SELECT budget FROM user WHERE id = :userId";
-$stmt = $db->prepare($query);
-$stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-$result = $stmt->execute();
-$row = $result->fetchArray(SQLITE3_ASSOC);
-$budget = $row['budget'] ?? 0;
-
+require_once __DIR__ . '/includes/core_client.php';
+$budget = $userData['budget'] ?? 0;
 $currentMonth = date('m');
 $currentYear = date('Y');
-$calendarSelectableYearEnd = max(((int) $currentYear) + 15, ((int) $currentYear) + 5);
-$sameAsCurrent = false;
-
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['month']) && isset($_GET['year'])) {
-  // Don't allow viewing past months
-  $selectedMonth = str_pad($_GET['month'], 2, '0', STR_PAD_LEFT);
-  $selectedYear = $_GET['year'];
-
-  $selectedTimestamp = strtotime($selectedYear . '-' . $selectedMonth . '-01');
-  $currentTimestamp = strtotime($currentYear . '-' . $currentMonth . '-01');
-
-  if ($selectedTimestamp < $currentTimestamp) {
-    $calendarMonth = $currentMonth;
-    $calendarYear = $currentYear;
-  } else {
-    $calendarMonth = $selectedMonth;
-    $calendarYear = $selectedYear;
-  }
-
-  if ($calendarMonth == $currentMonth && $calendarYear == $currentYear) {
-    $sameAsCurrent = true;
-  }
-} else {
-  $calendarMonth = $currentMonth;
-  $calendarYear = $currentYear;
-  $sameAsCurrent = true;
-}
+$selectedMonth = is_string($_GET['month'] ?? null) && preg_match('/^(0?[1-9]|1[0-2])$/D', $_GET['month'])
+  ? (int) $_GET['month'] : (int) $currentMonth;
+$selectedYear = filter_var($_GET['year'] ?? 0, FILTER_VALIDATE_INT);
+$calendarYear = $selectedYear >= (int) $currentYear - 100 && $selectedYear <= (int) $currentYear + 100
+  ? $selectedYear : (int) $currentYear;
+$calendarMonth = sprintf('%02d', $selectedMonth);
+$sameAsCurrent = $calendarMonth === $currentMonth && $calendarYear === (int) $currentYear;
+$yearsToLoad = max(1, $calendarYear - (int) $currentYear + 1);
+$calendarSelectableYears = range(
+  min((int) $currentYear - 10, $calendarYear),
+  max((int) $currentYear + 15, $calendarYear)
+);
+$calendarData = wallos_core_read('calendar', (int) $userId, [
+  'month' => sprintf('%04d-%02d', $calendarYear, $selectedMonth), 'years' => $yearsToLoad,
+]);
 
 $currenciesInUse = [];
 $numberOfSubscriptionsToPayThisMonth = 0;
 $totalCostThisMonth = 0;
 $amountDueThisMonth = 0;
 
-$query = "SELECT * FROM subscriptions WHERE user_id = :user_id AND lifecycle_status = :lifecycle_status AND inactive = 0";
-$stmt = $db->prepare($query);
-$stmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
-$stmt->bindValue(':lifecycle_status', WALLOS_SUBSCRIPTION_STATUS_ACTIVE, SQLITE3_TEXT);
-$result = $stmt->execute();
-$subscriptions = [];
-while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-  $subscriptions[] = $row;
-  $currenciesInUse[] = $row['currency_id'];
+if ($calendarData !== null) {
+  $subscriptions = $calendarData['subscriptions'];
+} else {
+  $stmt = $db->prepare("SELECT * FROM subscriptions WHERE user_id = :user_id AND lifecycle_status='active'
+    AND inactive = 0 ORDER BY sort_order,id");
+  $stmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
+  $result = $stmt->execute();
+  $subscriptions = [];
+  while ($row = $result->fetchArray(SQLITE3_ASSOC)) $subscriptions[] = $row;
 }
+$currenciesInUse = array_column($subscriptions, 'currency_id');
 
 $currenciesInUse = array_unique($currenciesInUse);
 $usesMultipleCurrencies = count($currenciesInUse) > 1;
@@ -93,9 +77,6 @@ $result = $stmt->execute();
 $row = $result->fetchArray(SQLITE3_ASSOC);
 $code = $row['code'];
 
-$yearsToLoad = $calendarYear - $currentYear + 1;
-$calendarSelectableYearEnd = max($calendarSelectableYearEnd, ((int) $calendarYear) + 5);
-$calendarSelectableYears = range((int) $currentYear, $calendarSelectableYearEnd);
 $weekStartsSunday = !empty($settings['week_starts_sunday']);
 $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
 ?>
@@ -116,21 +97,37 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
   <div class="split-header">
     <h2>
     <?= translate('calendar', $i18n) ?>
-      <button class="button export-ical" onClick="showExportPopup()" title="<?= translate('export_icalendar', $i18n) ?>">
+      <?php if (!$screenshotPrivacyEnabled) { ?>
+      <button type="button" class="button export-ical" onClick="showExportPopup()" title="<?= translate('export_icalendar', $i18n) ?>">
         <?php require_once 'images/siteicons/svg/export_ical.php'; ?>
       </button>
+      <?php } ?>
     </h2>
-    <div id="subscriptions_calendar" class="subscription-modal">
+    <?php if (!$screenshotPrivacyEnabled) {
+        $hasCalendarLink = wallos_calendar_token_active($db, $userId);
+    ?>
+    <div id="subscriptions_calendar" class="subscription-modal" role="dialog" aria-labelledby="icalTitle"
+         data-confirm="<?= htmlspecialchars(translate('calendar_link_confirm', $i18n), ENT_QUOTES, 'UTF-8') ?>">
         <div class="modal-header">
-            <h3><?= translate('export_icalendar', $i18n) ?></h3>
-            <span class="fa-solid fa-xmark close-modal" onclick="closePopup()"></span>
+            <h3 id="icalTitle"><?= translate('export_icalendar', $i18n) ?></h3>
+            <button type="button" class="fa-solid fa-xmark close-modal" aria-label="<?= translate('close', $i18n) ?>" onclick="closePopup()"></button>
         </div>
-        <div class="form-group-inline">
-            <input id="iCalendarUrl" type="text" value="" readonly>
-            <input type="hidden" id="apiKey" value="<?= $screenshotPrivacyEnabled ? '' : htmlspecialchars((string) ($userData['api_key'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-            <button onclick="copyToClipboard()" class="button tiny"> <?= translate('copy_to_clipboard', $i18n) ?> </button>
+        <p><?= translate('calendar_link_note', $i18n) ?></p>
+        <div class="form-group-inline calendar-link-output" hidden>
+            <input id="iCalendarUrl" type="text" autocomplete="off" readonly aria-label="iCalendar URL">
+            <button type="button" onclick="copyToClipboard()" class="button tiny"><?= translate('copy_to_clipboard', $i18n) ?></button>
+        </div>
+        <div class="calendar-link-actions">
+            <button type="button" data-action="rotate" class="button tiny">
+              <span data-create <?= $hasCalendarLink ? 'hidden' : '' ?>><?= translate('calendar_link_create', $i18n) ?></span>
+              <span data-replace <?= !$hasCalendarLink ? 'hidden' : '' ?>><?= translate('calendar_link_rotate', $i18n) ?></span>
+            </button>
+            <button type="button" data-action="revoke" class="button secondary-button tiny" <?= !$hasCalendarLink ? 'hidden' : '' ?>>
+              <?= translate('calendar_link_revoke', $i18n) ?>
+            </button>
         </div>
     </div>
+    <?php } ?>
 
     <div class="calendar-nav">
       <?php
@@ -138,21 +135,20 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
         ?>
         <button class="button secondary-button tiny" onClick="currentMoth()" title="<?= translate('reset', $i18n) ?>"><i
             class="fa-solid fa-calendar-day"></i></button>
-        <button class="button tiny" id="prev" onclick="prevMonth(<?= $calendarMonth ?>, <?= $calendarYear ?>)"><i
-            class="fa-solid fa-chevron-left"></i></button>
         <?php
       }
       ?>
+      <button class="button tiny" id="prev" onclick="prevMonth(<?= (int) $calendarMonth ?>, <?= (int) $calendarYear ?>)"
+        aria-label="<?= translate('month-' . date('m', strtotime('-1 month', strtotime("$calendarYear-$calendarMonth-01"))), $i18n) ?>"><i
+          class="fa-solid fa-chevron-left"></i></button>
       <div class="calendar-nav-current" id="calendar-nav-jump" data-current-year="<?= (int) $currentYear ?>"
         data-current-month="<?= (int) $currentMonth ?>">
         <select id="calendarMonthSelect" class="calendar-nav-inline-select" onchange="goToCalendarDate()">
           <?php for ($monthOption = 1; $monthOption <= 12; $monthOption++): ?>
             <?php
             $monthValue = str_pad((string) $monthOption, 2, '0', STR_PAD_LEFT);
-            $isPastMonth = ((int) $calendarYear === (int) $currentYear) && ($monthOption < (int) $currentMonth);
             ?>
-            <option value="<?= $monthOption ?>" <?= (int) $calendarMonth === $monthOption ? 'selected' : '' ?>
-              <?= $isPastMonth ? 'disabled' : '' ?>>
+            <option value="<?= $monthOption ?>" <?= (int) $calendarMonth === $monthOption ? 'selected' : '' ?>>
               <?= translate('month-' . $monthValue, $i18n) ?>
             </option>
           <?php endfor; ?>
@@ -165,7 +161,7 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
           <?php endforeach; ?>
         </select>
       </div>
-      <button class="button tiny" id="next" onclick="nextMonth(<?= $calendarMonth ?>, <?= $calendarYear ?>)"><i
+      <button class="button tiny" id="next" onclick="nextMonth(<?= (int) $calendarMonth ?>, <?= (int) $calendarYear ?>)"><i
           class="fa-solid fa-chevron-right"></i></button>
     </div>
   </div>
@@ -185,8 +181,8 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
     $calendarPrivacyEnabled = function_exists('wallos_screenshot_privacy_enabled')
       && wallos_screenshot_privacy_enabled($settings);
     $calendarPrivacySeed = $calendarPrivacyEnabled ? wallos_screenshot_privacy_seed() : '';
-    $calendarPriceRules = wallos_get_subscription_price_rules_map($db, $userId, true);
-    $paidDueDates = wallos_get_paid_due_dates_map(
+    $calendarPriceRules = $calendarData !== null ? [] : wallos_get_subscription_price_rules_map($db, $userId, true);
+    $paidDueDates = $calendarData['paid'] ?? wallos_get_paid_due_dates_map(
       $db, $userId,
       sprintf('%04d-%02d-01', $calendarYear, $calendarMonth),
       sprintf('%04d-%02d-%02d', $calendarYear, $calendarMonth, $daysInMonth),
@@ -195,7 +191,10 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
 
     foreach ($subscriptions as $subscription) {
       $nextPaymentTimestamp = wallos_calendar_parse_date($subscription['next_payment'] ?? '');
-      $paymentDates = wallos_calendar_get_payment_dates(
+      $subscriptionId = (int) $subscription['id'];
+      $paymentDates = $calendarData !== null
+        ? array_map('wallos_calendar_parse_date', $calendarData['dates'][$subscriptionId] ?? [])
+        : wallos_calendar_get_payment_dates(
         $subscription,
         $calendarYear,
         $calendarMonth,
@@ -206,7 +205,7 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
         $dayNumber = (int) date('j', $paymentDate);
         $dueDate = date('Y-m-d', $paymentDate);
         $paid = isset($paidDueDates[(int) $subscription['id']][$dueDate]);
-        $effectiveCalendarPrice = wallos_get_effective_subscription_price_for_due_date(
+        $effectiveCalendarPrice = $calendarData['prices'][$subscriptionId][$dueDate] ?? wallos_get_effective_subscription_price_for_due_date(
           $subscription, $calendarPriceRules[(int) $subscription['id']] ?? [],
           $dueDate, $db, $userId);
         $pricedSubscription = array_replace($subscription, [
@@ -232,6 +231,7 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
           'display_price' => CurrencyFormatter::format($displaySubscription['price'],
             $effectiveCalendarPrice['currency_code'] ?: $code),
           'countdown' => $countdown,
+          'due_date' => $dueDate,
           'is_forecast' => $nextPaymentTimestamp !== false && $dueDate > date('Y-m-d', $nextPaymentTimestamp),
           'is_due_this_month' => $isDueThisMonth,
         ];
@@ -314,10 +314,11 @@ $calendarWeekDays = wallos_calendar_get_week_days($weekStartsSunday);
                   }
                   ?>
                   <div class="<?= $titleClasses ?>" data-subscription-id="<?= (int) $subscription['id'] ?>"
+                    data-occurrence="<?= htmlspecialchars($payment['due_date'], ENT_QUOTES, 'UTF-8') ?>"
                     role="button" tabindex="0"
                     title="<?= htmlspecialchars(wallos_decode_stored_text($subscription['name']) . ' · ' . $payment['display_price'] . ' · ' . $countdownLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
                     aria-label="<?= htmlspecialchars(wallos_decode_stored_text($subscription['name']) . ' · ' . $payment['display_price'] . ' · ' . $countdownLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
-                    onClick="openSubscriptionModal(<?= (int) $subscription['id'] ?>)">
+                    onClick="openSubscriptionModal(<?= (int) $subscription['id'] ?>, this.dataset.occurrence)">
                     <span class="calendar-subscription-name"><?= htmlspecialchars(wallos_decode_stored_text($subscription['name']), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="calendar-subscription-meta"><span class="calendar-subscription-price"><?= htmlspecialchars($payment['display_price'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                     <?php if ((int) $subscription['cycle'] !== 5): ?>

@@ -76,8 +76,9 @@ $subscriptionImagePolicy = wallos_get_subscription_media_policy($db);
 $upcomingSubscriptions = get_upcoming_payments($db, $userId, $settings['upcoming_payments_limit'] ?? 3);
 
 // Fetch enabled subscriptions with manual renewal that are overdue
-$stmt = $db->prepare("SELECT id, logo, name, price, currency_id, next_payment, inactive, auto_renew FROM subscriptions WHERE user_id = :userId AND lifecycle_status = :lifecycle_status AND next_payment < date('now') AND auto_renew = 0 AND inactive = 0 AND cycle != 5 ORDER BY next_payment ASC");
+$stmt = $db->prepare("SELECT id, logo, name, price, currency_id, next_payment, inactive, auto_renew FROM subscriptions WHERE user_id = :userId AND lifecycle_status = :lifecycle_status AND next_payment < :today AND auto_renew = 0 AND inactive = 0 AND cycle != 5 ORDER BY next_payment ASC");
 $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+$stmt->bindValue(':today', date('Y-m-d'), SQLITE3_TEXT);
 $stmt->bindValue(':lifecycle_status', WALLOS_SUBSCRIPTION_STATUS_ACTIVE, SQLITE3_TEXT);
 $result = $stmt->execute();
 $overdueSubscriptions = [];

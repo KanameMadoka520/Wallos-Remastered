@@ -119,7 +119,7 @@ function wallos_regression_run_static_suite(array $config, array $suiteDefinitio
     $versionPhp = wallos_regression_read_repo_file($config, 'includes/version.php');
     $aboutPhp = wallos_regression_read_repo_file($config, 'about.php');
     $remasteredVersionValid = strpos($versionPhp, '$version = "v5.10.4";') !== false
-        && strpos($versionPhp, '$remasteredVersion = "v5.10.4-remastered.5";') !== false
+        && strpos($versionPhp, '$remasteredVersion = "v5.10.4-remastered.6";') !== false
         && strpos($aboutPhp, 'Current running remastered build.') !== false
         && strpos($aboutPhp, 'Compatibility sync target: Wallos <?= htmlspecialchars($version') !== false
         && strpos($aboutPhp, 'Remastered update scope') !== false;
@@ -396,8 +396,9 @@ function wallos_regression_run_static_suite(array $config, array $suiteDefinitio
     $stylesCss = wallos_regression_read_repo_file($config, 'styles/styles.css');
     $subscriptionPagesEndpoint = wallos_regression_read_repo_file($config, 'endpoints/subscriptionpages.php');
     $authSessionPhp = wallos_regression_read_repo_file($config, 'includes/auth_session.php');
-    $csrfRefreshReminderValid = wallos_regression_text_has_all($commonJs, array(
-        'CSRF_BACKGROUND_STALE_MS',
+    $csrfSessionValid = strpos($commonJs, 'CSRF_BACKGROUND_STALE_MS') === false
+        && wallos_regression_text_has_all($commonJs, array(
+        'csrf_session_changed',
         'showCsrfTokenRefreshReminder',
         'isWallosCsrfFailurePayload',
         'isWallosLoginHtmlResponse',
@@ -405,8 +406,6 @@ function wallos_regression_run_static_suite(array $config, array $suiteDefinitio
         'html_login_response',
         'wallos:csrf-invalid',
         'wallos:session-expired',
-        'visibilitychange',
-        'showErrorMessage(message, { persistent: true })',
         'function shouldPersistToast',
         'toast-persistent',
     )) && wallos_regression_text_has_all($apiJs, array(
@@ -427,12 +426,12 @@ function wallos_regression_run_static_suite(array $config, array $suiteDefinitio
         '.toast.toast-persistent .progress',
     ));
     $results[] = wallos_regression_make_result(
-        $csrfRefreshReminderValid ? 'PASS' : 'FAIL',
+        $csrfSessionValid ? 'PASS' : 'FAIL',
         'static',
-        'csrf-refresh-reminder-contract',
-        $csrfRefreshReminderValid
-            ? 'Long-idle foreground recovery and invalid CSRF responses keep the refresh reminder path.'
-            : 'Expected common/api/subscription scripts and subscriptionpages.php to keep invalid CSRF refresh reminder hooks.'
+        'csrf-session-change-contract',
+        $csrfSessionValid
+            ? 'Inactive tabs stay usable and invalid requests still follow the session error path.'
+            : 'Expected session errors to be handled without a background refresh timer.'
     );
 
     $databaseErrorsPhp = wallos_regression_read_repo_file($config, 'includes/database_errors.php');
@@ -487,45 +486,20 @@ function wallos_regression_run_static_suite(array $config, array $suiteDefinitio
     $csrfPhp = wallos_regression_read_repo_file($config, 'libs/csrf.php');
     $footerPhp = wallos_regression_read_repo_file($config, 'includes/footer.php');
     $dynamicWallpaperCss = wallos_regression_read_repo_file($config, 'styles/dynamic-wallpaper.css');
-    $csrfFooterValid = wallos_regression_text_has_all($csrfPhp, array(
-        'csrf_token_created_at',
-        'WALLOS_CSRF_REFRESH_RECOMMENDED_SECONDS = 30 * 60',
-        'function wallos_csrf_token_is_expired',
-        'wallos_rotate_csrf_token',
-        "unset(\$_SESSION['csrf_token'], \$_SESSION[WALLOS_CSRF_TOKEN_CREATED_AT_SESSION_KEY]);",
-        'get_csrf_token_fingerprint',
-        'get_csrf_token_expires_at',
-        "substr(hash('sha256', generate_csrf_token()), 0, 12)",
-    )) && wallos_regression_text_has_all($footerPhp, array(
-        'page-edition-security-token',
-        'get_csrf_token_fingerprint',
-        'get_csrf_token_created_at',
-        'get_csrf_token_expires_at',
-        'csrf_token_footer_page_loaded',
-        'csrf_token_footer_created',
-        'csrf_token_footer_remaining_dynamic',
-        "settings['user_timezone']",
-        'wallos_get_timezone_offset_label',
-        'csrf_token_footer_label',
-        'csrf_token_footer_expires',
-    )) && wallos_regression_text_has_all($stylesCss, array(
-        '.page-edition-security-token',
-        '.page-edition-security-token code',
-    )) && wallos_regression_text_has_all($dynamicWallpaperCss, array(
-        'body.dynamic-wallpaper-enabled .page-edition-security-token',
-        'body.dynamic-wallpaper-enabled .page-edition-security-token code',
-    )) && wallos_regression_text_has_all($commonJs, array(
-        'initializeCsrfFooterStatus',
-        '[data-csrf-token-remaining]',
-        'expiresAtSeconds',
-    ));
+    $csrfBound = wallos_regression_text_has_all($csrfPhp, array(
+        'function generate_csrf_token', 'function verify_csrf_token',
+        'random_bytes(32)', 'hash_equals', 'wallos_rotate_csrf_token',
+    )) && strpos($csrfPhp, 'wallos_csrf_token_is_expired') === false
+        && strpos($authSessionPhp, "unset(\$_SESSION['csrf_token']") !== false
+        && strpos($footerPhp, 'page-edition-security-token') === false
+        && strpos($commonJs, 'initializeCsrfFooterStatus') === false;
     $results[] = wallos_regression_make_result(
-        $csrfFooterValid ? 'PASS' : 'FAIL',
+        $csrfBound ? 'PASS' : 'FAIL',
         'static',
-        'csrf-footer-fingerprint-contract',
-        $csrfFooterValid
-            ? 'Footer shows a CSRF fingerprint and estimated expiry without exposing the raw token.'
-            : 'Expected CSRF helpers, footer markup, and theme styles for the footer security token fingerprint.'
+        'csrf-session-lifetime-contract',
+        $csrfBound
+            ? 'Forms retain a session-bound token without a footer countdown.'
+            : 'Expected a session-bound synchronizer token and no forced rotation timer.'
     );
 
     $headerPhp = wallos_regression_read_repo_file($config, 'includes/header.php');
@@ -858,7 +832,7 @@ function wallos_regression_run_static_suite(array $config, array $suiteDefinitio
         'payment history and record-payment modal open',
         'display and value preference toggles persist by reload instead of half-rendering',
         'dynamic wallpaper mode keeps immersive toggle clickable',
-        'CSRF refresh warning stays visible until manually closed',
+        'resuming a long-lived tab preserves the current form and session',
         'restorePreferences(originalPreferences)',
         'cleanupCreatedSubscription',
     ));
@@ -1073,7 +1047,7 @@ function wallos_regression_run_static_suite(array $config, array $suiteDefinitio
         'CURLOPT_FOLLOWLOCATION, false',
         'CURLOPT_RESOLVE',
     )) && wallos_regression_text_has_all($aiFetchModelsPhp, array(
-        '/../../includes/ai_client.php',
+        '/../../includes/ai_profiles.php',
         'ai_validate_settings($settings, $db, $i18n, $userId, false)',
         'ai_http_request($url, $headers, null, $db, $i18n, $userId',
     )) && wallos_regression_text_has_all($aiClientPhp, array(

@@ -4,16 +4,8 @@ require_once 'includes/inputvalidation.php';
 require_once 'includes/metric_explanations.php';
 
 
-// Get code of main currency to display on statistics
-$query = "SELECT c.code
-          FROM currencies c
-          INNER JOIN user u ON c.id = u.main_currency
-          WHERE u.id = :userId";
-$stmt = $db->prepare($query);
-$stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-$result = $stmt->execute();
-$row = $result->fetchArray(SQLITE3_ASSOC);
-$code = $row['code'];
+require_once 'includes/getdbkeys.php';
+$code = (string) ($currencies[$userData['main_currency']]['code'] ?? '');
 
 require_once 'includes/stats_calculations.php';
 require_once 'includes/page_navigation.php';

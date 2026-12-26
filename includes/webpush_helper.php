@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_client.php';
 
 /*
   Web Push (RFC 8030 / RFC 8291 / RFC 8292): standard browser push
@@ -557,7 +558,7 @@ function webpush_send($subscription, $payload, $vapidKeys, $subject, $ttl = 2419
         curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrfPin['host']}:{$ssrfPin['port']}:{$ssrfPin['ip']}"]);
     }
 
-    $response = curl_exec($ch);
+    $response = wallos_http_exec($ch);
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);
     curl_close($ch);

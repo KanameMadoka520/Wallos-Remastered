@@ -8,24 +8,17 @@ function wallos_subscription_empty_sort_assert($condition, $message)
 }
 
 try {
-    foreach ([
-        'subscriptions.php' => 'foreach ($subscriptions as $subscription)',
-        'endpoints/subscriptions/get.php' => 'foreach ($subscriptions as $subscription)',
-    ] as $relativePath => $loopNeedle) {
-        $source = file_get_contents(__DIR__ . '/../' . $relativePath);
-        wallos_subscription_empty_sort_assert($source !== false, 'Unable to read ' . $relativePath . '.');
-
-        $initializationPosition = strrpos($source, '$print = [];');
-        $loopPosition = $initializationPosition === false
-            ? false
-            : strpos($source, $loopNeedle, $initializationPosition);
-        wallos_subscription_empty_sort_assert(
-            $initializationPosition !== false
-                && $loopPosition !== false
-                && $initializationPosition < $loopPosition,
-            $relativePath . ' must initialize the rendered list before an empty subscription loop.'
-        );
+    foreach (['subscriptions.php', 'endpoints/subscriptions/get.php'] as $path) {
+        $source = file_get_contents(__DIR__ . '/../' . $path);
+        wallos_subscription_empty_sort_assert(str_contains($source, 'wallos_subscription_cards('),
+            $path . ' must use the shared list presenter.');
     }
+    $source = file_get_contents(__DIR__ . '/../includes/subscription_list_data.php');
+    $start = strpos($source, 'function wallos_subscription_cards(');
+    $init = strpos($source, '$print = [];', $start);
+    $loop = strpos($source, 'foreach ($subscriptions as $subscription)', $start);
+    wallos_subscription_empty_sort_assert($start !== false && $init !== false && $loop !== false && $init < $loop,
+        'Initialize the rendered list before the shared subscription loop.');
 
     $emptyList = [];
     usort($emptyList, static function ($left, $right) {

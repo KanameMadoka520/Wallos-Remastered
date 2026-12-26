@@ -54,13 +54,7 @@
   }
 
   function detailsProgressPercentage(subscription) {
-    const cycleDays = { 1: 1, 2: 7, 3: 30, 4: 365 }[Number(subscription.cycle)];
-    if (!cycleDays || !subscription.next_payment) return null;
-    const nextPayment = new Date(`${subscription.next_payment}T00:00:00`);
-    if (Number.isNaN(nextPayment.getTime())) return null;
-    const totalDays = cycleDays * Math.max(1, Number(subscription.frequency) || 1);
-    const daysUntil = (nextPayment.getTime() - Date.now()) / 86400000;
-    return Math.min(100, Math.max(0, Math.floor(((totalDays - daysUntil) / totalDays) * 100)));
+    return Number.isFinite(subscription.cycle_progress) ? Math.min(100, Math.max(0, subscription.cycle_progress)) : null;
   }
 
   function addChip(container, text, style) {
@@ -200,6 +194,7 @@
       }
     }
 
+    window.WallosPaid?.mount(document.getElementById("details-paid-actions"), subscription);
     document.getElementById("details-export-button").onclick = function () {
       exportSubscriptionCalendar(subscription.id);
     };

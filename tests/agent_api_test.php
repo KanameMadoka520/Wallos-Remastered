@@ -7,6 +7,9 @@ function agent_test_db($path = ':memory:') {
     require __DIR__ . '/../migrations/000083.php';
     require __DIR__ . '/../migrations/000084.php';
     require __DIR__ . '/../migrations/000083.php';
+    $db->exec("CREATE TABLE login_tokens(user_id INTEGER,token TEXT,timestamp TEXT);
+        CREATE TABLE ai_settings(id INTEGER PRIMARY KEY,user_id INTEGER);");
+    require __DIR__ . '/../migrations/000087.php';
     $db->exec("INSERT INTO cycles VALUES(1,1,'day'),(2,7,'week'),(3,30,'month'),(4,365,'year'),(5,0,'one-time')");
     $db->exec("INSERT INTO frequencies(id,name) VALUES(1,'1'),(2,'2')");
     foreach ([1, 2] as $uid) {
@@ -87,6 +90,21 @@ try {
         ['rule_type' => 'first_n_cycles', 'price' => 1, 'currency_id' => 200, 'max_cycles' => 1],
     ]]), 'invalid promotion rejected before replacing rules');
     check(count($get()['price_rules']) === 1, 'failed rule replacement preserves old rules');
+    $beforeMark = $get();
+    $mark = ['subscription_id'=>$id,'expected_due_date'=>$beforeMark['next_payment'],
+        'expected_version'=>$beforeMark['version'],'request_id'=>'paid-preview-001'];
+    $dryMark = call_tool($db,$key,'wallos_payments_mark_paid',$mark + ['dry_run'=>true]);
+    check($dryMark['dry_run'] && $get()['version']===$beforeMark['version'], 'preview leaves schedule and ledger unchanged');
+    $mark['request_id']='paid-apply-001';
+    $marked = call_tool($db,$key,'wallos_payments_mark_paid',$mark);
+    check($marked['next_payment']>$beforeMark['next_payment'] && $marked['subscription_version']===$get()['version'], 'mark advances one period and returns the aggregate version');
+    $againMark = call_tool($db,$key,'wallos_payments_mark_paid',$mark);
+    check($againMark['payment_id']===$marked['payment_id'] && $db->querySingle('SELECT count(*) FROM subscription_payment_records')===1, 'mark is idempotent on a retry');
+    $undo = ['subscription_id'=>$id, 'id'=>$marked['payment_id'], 'confirm_id'=>$marked['payment_id'],
+        'expected_version'=>$marked['subscription_version'], 'expected_due_date'=>$marked['next_payment'], 'request_id'=>'paid-undo-001'];
+    rejects('confirmation_mismatch', fn()=>call_tool($db,$key,'wallos_payments_undo_paid',array_replace($undo,['confirm_id'=>999])), 'undo requires payment confirmation');
+    $unmarked = call_tool($db,$key,'wallos_payments_undo_paid',$undo);
+    check($unmarked['undone'] && $get()['version']===$beforeMark['version'], 'undo restores only the mark it owns');
     $payment = ['due_date' => '2026-11-01', 'paid_at' => min(date('Y-m-d'), '2026-11-01'), 'amount_original' => 20, 'currency_id' => 100, 'payment_method_id' => 100];
     $payReq = ['subscription_id' => $id, 'expected_version' => $get()['version'], 'data' => $payment, 'request_id' => 'payment-001'];
     rejects('invalid_arguments', fn() => call_tool($db, $key, 'wallos_payments_create', array_replace($payReq, [
@@ -111,6 +129,10 @@ try {
         'data' => array_replace($payment, ['due_date' => '9999-01-01']),
         'advance_next_payment' => true, 'request_id' => 'far-future-001',
     ]), 'far-future payment cannot trigger unbounded schedule walking');
+    $page = call_tool($db, $key, 'wallos_references_save', ['kind'=>'subscription_pages', 'data'=>['name'=>'小组 & 存储','color'=>'#4B8ECD'], 'request_id'=>'page-create-001'])['reference'];
+    $changedPage = call_tool($db, $key, 'wallos_references_save', ['kind'=>'subscription_pages', 'id'=>$page['id'], 'expected_version'=>$page['version'], 'data'=>['name'=>'Next page'], 'request_id'=>'page-update-001'])['reference'];
+    check($page['name'] === '小组 & 存储' && $changedPage['color'] === '#4b8ecd', 'old page clients preserve optional page colors and Unicode names');
+    rejects('invalid_arguments', fn() => call_tool($db, $key, 'wallos_references_save', ['kind'=>'subscription_pages', 'data'=>['name'=>'Bad','color'=>'red'], 'request_id'=>'page-invalid-001']), 'page marker is restricted to hex colors');
     $reference = call_tool($db, $key, 'wallos_references_save', ['kind' => 'categories', 'data' => ['name' => 'New category'], 'request_id' => 'ref-create-001'])['reference'];
     $reference2 = call_tool($db, $key, 'wallos_references_save', ['kind' => 'categories', 'id' => $reference['id'], 'expected_version' => $reference['version'], 'data' => ['name' => 'Updated category'], 'request_id' => 'ref-update-001'])['reference'];
     check($reference2['name'] === 'Updated category', 'reference create and update');
@@ -196,7 +218,6 @@ try {
     }
     $db->exec('DROP TRIGGER reject_agent_audit');
     require_once __DIR__ . '/../includes/user_data_cleanup.php';
-    $db->exec('CREATE TABLE login_tokens (user_id INTEGER)');
     $db->exec("UPDATE user SET account_status='active' WHERE id=2");
     $db->exec('UPDATE agent_keys SET expires_at=4102444800 WHERE id=2');
     wallos_trash_user($db, 2, 'test account lifecycle');

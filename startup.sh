@@ -20,6 +20,7 @@ SHUTDOWN_TIMEOUT=${WALLOS_SHUTDOWN_TIMEOUT:-10}
 PHP_FPM_PID=
 NGINX_PID=
 CROND_PID=
+CORE_PID=
 shutdown_in_progress=0
 
 case "$SHUTDOWN_TIMEOUT" in
@@ -141,6 +142,7 @@ reap_processes() {
   set +e
   [ -n "$PHP_FPM_PID" ] && wait "$PHP_FPM_PID" 2>/dev/null
   [ -n "$CROND_PID" ] && wait "$CROND_PID" 2>/dev/null
+  [ -n "$CORE_PID" ] && wait "$CORE_PID" 2>/dev/null
   [ -n "$NGINX_PID" ] && wait "$NGINX_PID" 2>/dev/null
   set -e
 }
@@ -154,10 +156,12 @@ shutdown_once() {
   signal_if_running "$NGINX_PID" QUIT
   signal_if_running "$PHP_FPM_PID" QUIT
   signal_if_running "$CROND_PID" TERM
+  signal_if_running "$CORE_PID" TERM
 
   elapsed=0
   while [ "$elapsed" -lt "$SHUTDOWN_TIMEOUT" ]; do
     if ! process_is_running "$PHP_FPM_PID" \
+      && ! process_is_running "$CORE_PID" \
       && ! process_is_running "$CROND_PID" \
       && ! process_is_running "$NGINX_PID"; then
       break
@@ -169,6 +173,7 @@ shutdown_once() {
   signal_if_running "$NGINX_PID" KILL
   signal_if_running "$PHP_FPM_PID" KILL
   signal_if_running "$CROND_PID" KILL
+  signal_if_running "$CORE_PID" KILL
   reap_processes
 }
 
@@ -192,6 +197,29 @@ if [ ! -e /proc/net/if_inet6 ]; then
             sed -i 's/listen\([[:space:]]*\)\[::\]:80 ipv6only=off;/listen\180;/' "$nginx_config"
         fi
     done
+fi
+
+# The optional read engine has no network listener. Its socket and directory
+# are accessible only to the same application identity as PHP-FPM.
+rm -f "$RUN_DIR/core-enabled"
+if [ "${WALLOS_CORE_ENABLED:-1}" = "1" ] && [ -x /usr/local/bin/wallos-core ]; then
+  mkdir -p "$RUN_DIR/core"
+  chown www-data:www-data "$RUN_DIR/core"
+  chmod 0700 "$RUN_DIR/core"
+  echo "Launching Wallos Go core"
+  su -s /bin/sh -c 'exec /usr/local/bin/wallos-core' www-data &
+  CORE_PID=$!
+  tries=0
+  until curl -fsS --noproxy '*' --unix-socket "$RUN_DIR/core/service.sock" --max-time 1 http://localhost/health >/dev/null 2>&1; do
+    if ! process_is_running "$CORE_PID" || [ "$tries" -ge 60 ]; then
+      echo "Go core failed its startup check." >&2
+      shutdown_once
+      exit 1
+    fi
+    tries=$((tries + 1))
+    sleep 0.1
+  done
+  touch "$RUN_DIR/core-enabled"
 fi
 
 echo "Launching php-fpm"
@@ -223,6 +251,9 @@ while :; do
   if ! process_is_running "$PHP_FPM_PID"; then
     failed_name=php-fpm
     failed_pid=$PHP_FPM_PID
+  elif [ -n "$CORE_PID" ] && ! process_is_running "$CORE_PID"; then
+    failed_name=wallos-core
+    failed_pid=$CORE_PID
   elif [ -n "$CROND_PID" ] && ! process_is_running "$CROND_PID"; then
     failed_name=crond
     failed_pid=$CROND_PID

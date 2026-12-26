@@ -15,13 +15,7 @@ const REQUEST_QUEUE_SUCCESS_HIDE_DELAY = 1400;
 const REQUEST_QUEUE_TRACKED_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const CLIENT_ANOMALY_ENDPOINT = "endpoints/client/loganomaly.php";
 const CLIENT_ANOMALY_DEDUPE_WINDOW_MS = 30000;
-const CSRF_BACKGROUND_STALE_MS = 30 * 60 * 1000;
-const CSRF_REMINDER_DEDUPE_MS = 60 * 1000;
 const recentClientAnomalyFingerprints = new Map();
-let csrfBackgroundHiddenAt = 0;
-let csrfRefreshReminderLastShownAt = 0;
-let csrfRefreshPromptOpen = false;
-
 function getPreferredUiLanguage() {
   const languageCookie = getCookie("language");
   if (languageCookie) {
@@ -65,108 +59,21 @@ function isPublicAuthPage() {
 }
 
 function getCsrfTokenRefreshReminderMessage() {
-  return translateWithFallback(
-    "csrf_token_refresh_reminder",
-    "【提醒】为防止跨站请求伪造，invalid CSRF token，请刷新本页面以重载页面安全令牌。",
-    {
-      en: "[Reminder] To prevent cross-site request forgery, the CSRF token may be invalid. Please refresh this page to reload the page security token.",
-      zh_cn: "【提醒】为防止跨站请求伪造，invalid CSRF token，请刷新本页面以重载页面安全令牌。",
-      zh_tw: "【提醒】為防止跨站請求偽造，invalid CSRF token，請重新整理本頁面以重新載入頁面安全令牌。",
-    }
-  );
+  return translateWithFallback("csrf_session_changed", "This session changed. Your edits have not been submitted.", {
+    en: "This session changed. Your edits have not been submitted.",
+    zh_cn: "登录会话已切换，未提交本次更改。请确认当前账号后再试。",
+    zh_tw: "登入工作階段已切換，未送出本次變更。請確認目前帳號後再試。",
+  });
 }
 
-function getCsrfTokenRefreshActionMessage() {
-  return translateWithFallback(
-    "csrf_token_refresh_action",
-    "点击“确定”立即刷新页面；点击“取消”后，请在继续编辑前手动刷新。",
-    {
-      en: "Click OK to refresh this page now. If you click Cancel, refresh manually before continuing to edit.",
-      zh_cn: "点击“确定”立即刷新页面；点击“取消”后，请在继续编辑前手动刷新。",
-      zh_tw: "點擊「確定」立即重新整理頁面；點擊「取消」後，請在繼續編輯前手動重新整理。",
-    }
-  );
-}
-
+// Keep the compatibility hook for forms that handle a rejected request.
+// Never replay a mutation or reload the page across an identity change.
+let lastCsrfNotice = 0;
 function showCsrfTokenRefreshReminder() {
-  if (!window.csrfToken || isPublicAuthPage()) {
-    return false;
+  if (!isPublicAuthPage() && Date.now() - lastCsrfNotice > 3000) {
+    lastCsrfNotice = Date.now();
+    showErrorMessage(getCsrfTokenRefreshReminderMessage());
   }
-
-  const now = Date.now();
-  if ((now - csrfRefreshReminderLastShownAt) < CSRF_REMINDER_DEDUPE_MS) {
-    return false;
-  }
-
-  csrfRefreshReminderLastShownAt = now;
-  const message = getCsrfTokenRefreshReminderMessage();
-  showErrorMessage(message, { persistent: true });
-
-  if (csrfRefreshPromptOpen) {
-    return true;
-  }
-
-  window.setTimeout(() => {
-    if (csrfRefreshPromptOpen) {
-      return;
-    }
-
-    csrfRefreshPromptOpen = true;
-    const shouldReload = window.confirm(`${message}\n\n${getCsrfTokenRefreshActionMessage()}`);
-    csrfRefreshPromptOpen = false;
-    if (shouldReload) {
-      window.location.reload();
-    }
-  }, 80);
-
-  return true;
-}
-
-function maybeShowCsrfBackgroundReminder() {
-  if (!csrfBackgroundHiddenAt) {
-    return;
-  }
-
-  const hiddenDuration = Date.now() - csrfBackgroundHiddenAt;
-  csrfBackgroundHiddenAt = 0;
-
-  if (hiddenDuration >= CSRF_BACKGROUND_STALE_MS) {
-    showCsrfTokenRefreshReminder();
-  }
-}
-
-function initializeCsrfFooterStatus() {
-  const node = document.querySelector("[data-csrf-token-remaining]");
-  if (!node) {
-    return;
-  }
-
-  const expiresAtSeconds = Number.parseInt(node.dataset.expiresAt || "0", 10);
-  if (!Number.isFinite(expiresAtSeconds) || expiresAtSeconds <= 0) {
-    return;
-  }
-
-  const validLabel = node.dataset.validLabel || "valid";
-  const expiredLabel = node.dataset.expiredLabel || "expired";
-  const template = node.dataset.remainingTemplate || "Remaining: %1$d minutes | Status: %2$s";
-
-  const render = () => {
-    const remainingSeconds = Math.max(0, expiresAtSeconds - Math.floor(Date.now() / 1000));
-    const remainingMinutes = Math.ceil(remainingSeconds / 60);
-    const status = remainingSeconds > 0 ? validLabel : expiredLabel;
-    node.textContent = template
-      .replace("%1$d", String(remainingMinutes))
-      .replace("%2$s", status);
-
-    if (remainingSeconds <= 0) {
-      node.classList.add("is-expired");
-    } else {
-      node.classList.remove("is-expired");
-    }
-  };
-
-  render();
-  window.setInterval(render, 30000);
 }
 
 function clearWallosClientCaches() {
@@ -1254,21 +1161,6 @@ window.addEventListener("wallos:csrf-invalid", () => {
   showCsrfTokenRefreshReminder();
 });
 
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    csrfBackgroundHiddenAt = Date.now();
-    return;
-  }
-
-  window.setTimeout(maybeShowCsrfBackgroundReminder, 250);
-});
-
-window.addEventListener("pageshow", (event) => {
-  if (event.persisted) {
-    window.setTimeout(maybeShowCsrfBackgroundReminder, 250);
-  }
-});
-
 window.addEventListener("error", (event) => {
   const message = String(event.message || "").trim();
   if (message === "") {
@@ -1504,7 +1396,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
   setupPageNavigation();
   initializePageImmersiveToggle();
-  initializeCsrfFooterStatus();
   initializeCacheRefreshMarker();
   consumeRateLimitNoticeCookie();
   window.setInterval(consumeRateLimitNoticeCookie, 1500);

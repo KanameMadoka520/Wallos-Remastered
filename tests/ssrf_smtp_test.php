@@ -15,7 +15,7 @@ function wallos_smtp_ssrf_assert($condition, $message)
 $db = new SQLite3(':memory:');
 
 try {
-    $db->exec('CREATE TABLE admin (local_webhook_notifications_allowlist TEXT)');
+    $db->exec('CREATE TABLE admin (local_webhook_notifications_allowlist TEXT, allow_standard_users_local_webhooks INTEGER DEFAULT 0)');
     $db->exec("INSERT INTO admin (local_webhook_notifications_allowlist) VALUES ('')");
 
     $publicTarget = wallos_resolve_smtp_target('8.8.8.8', 587, $db);
@@ -34,9 +34,19 @@ try {
     wallos_smtp_ssrf_assert(!validate_smtp_host('8.8.8.8', 0, $db), 'Invalid SMTP ports must be rejected.');
 
     $db->exec("UPDATE admin SET local_webhook_notifications_allowlist = '127.0.0.1:2525'");
-    wallos_smtp_ssrf_assert(validate_smtp_host('127.0.0.1', 2525, $db), 'Exact allowlisted SMTP host and port should be accepted.');
+    wallos_smtp_ssrf_assert(!validate_smtp_host('127.0.0.1', 2525, $db, 2), 'Private delivery must respect the standard user setting.');
+    wallos_smtp_ssrf_assert(!validate_smtp_host('127.0.0.1', 2525, $db), 'An unknown SMTP owner has no special privileges.');
+    wallos_smtp_ssrf_assert(validate_smtp_host('127.0.0.1', 2525, $db, 1), 'An administrator can deliver to an explicit target.');
+    $db->exec('UPDATE admin SET allow_standard_users_local_webhooks=1');
+    wallos_smtp_ssrf_assert(validate_smtp_host('127.0.0.1', 2525, $db, 2), 'Exact allowlisted SMTP host and port should be accepted.');
     wallos_smtp_ssrf_assert(!validate_smtp_host('127.0.0.1', 25, $db), 'Allowlisted host and port must not open other ports.');
 
+    $custom = 'https://service.example.invalid/custom';
+    wallos_smtp_ssrf_assert(!wallos_proxy_allows_target($custom, 'http://proxy.invalid:8080'), 'A remote proxy must not change user-selected DNS targets.');
+    wallos_smtp_ssrf_assert(wallos_proxy_allows_target($custom, 'socks5://proxy.invalid:1080'), 'Local SOCKS resolution preserves IP pins.');
+    wallos_smtp_ssrf_assert(wallos_proxy_allows_target('https://api.telegram.org/', 'https://proxy.invalid'), 'Fixed destinations accept a managed proxy.');
+    putenv('HTTPS_PROXY=http://ambient.invalid'); putenv('https_proxy'); putenv('http_proxy'); putenv('all_proxy');
+    wallos_smtp_ssrf_assert(wallos_proxy_for_url($custom)==='', 'Uppercase request-derived proxy settings must be ignored.');
     echo "SMTP SSRF validation test passed.\n";
 } catch (Throwable $throwable) {
     fwrite(STDERR, '[FAIL] ' . $throwable->getMessage() . PHP_EOL);

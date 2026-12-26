@@ -6,6 +6,17 @@ require_once __DIR__ . '/subscription_price_rules.php';
 require_once __DIR__ . '/subscription_trash.php';
 require_once __DIR__ . '/subscription_relations.php';
 require_once __DIR__ . '/agent_bulk.php';
+require_once __DIR__ . '/paid_actions.php';
+
+function wallos_agent_missing_scopes(array $tool, array $key): array
+{
+    $required = [$tool['scope']];
+    if (in_array($tool['name'], ['wallos_payments_mark_paid', 'wallos_payments_undo_paid'], true)) {
+        $required[] = 'subscriptions:write';
+        $required[] = 'payments:write';
+    }
+    return array_values(array_unique(array_diff($required, $key['scopes'])));
+}
 
 function wallos_agent_object(array $properties = [], array $required = [])
 {
@@ -79,6 +90,12 @@ function wallos_agent_catalog()
             $action === 'trash' ? ['id', 'expected_version', 'confirm_id'] : ['id', 'expected_version'], true, $action === 'trash');
     }
     $add('wallos_payments_list', 'Read payment history for one subscription, paginated. Returns per-record version for updates/deletes.', 'payments:read', ['subscription_id' => $id] + $pagination, ['subscription_id']);
+    $markFields = ['subscription_id' => $id, 'expected_due_date' => ['type' => 'string', 'format' => 'date'], 'expected_version' => $version];
+    $add('wallos_payments_mark_paid', 'Record the current due date at its effective price, advancing one period. Requires subscriptions:write and payments:write. Read the subscription version first. Never charges a bank.',
+        'payments:write', $markFields, array_keys($markFields), true);
+    $undoFields = $markFields + ['id' => $id, 'confirm_id' => $id];
+    $add('wallos_payments_undo_paid', 'Remove only the latest unedited mark-paid record and restore its previous due date. Use the current subscription date/version, payment id and identical confirm_id. Requires subscriptions:write, payments:write and payments:delete.',
+        'payments:delete', $undoFields, array_keys($undoFields), true, true);
     $add('wallos_payments_create', 'Record an actual payment using existing currency snapshot logic. Does not advance next_payment unless advance_next_payment=true. Duplicate due-date records are rejected.', 'payments:write', [
         'subscription_id' => $id, 'expected_version' => $version, 'data' => $payment, 'advance_next_payment' => ['type' => 'boolean'],
     ], ['subscription_id', 'expected_version', 'data'], true);
@@ -102,6 +119,7 @@ function wallos_agent_catalog()
     $add('wallos_references_list', 'List owned categories, household members, payment methods, currencies or pages; cycles/frequencies are global read-only dictionaries. Resolve IDs by names, never guess.', 'references:read', ['kind' => $kinds] + $pagination, ['kind']);
     $referenceData = wallos_agent_object([
         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100],
+        'color' => ['type' => 'string', 'pattern' => '^(#[0-9A-Fa-f]{6})?$', 'description' => 'Optional subscription page color. Empty string clears it.'],
         'email' => ['type' => 'string', 'maxLength' => 254], 'enabled' => ['type' => 'boolean'],
         'code' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'], 'symbol' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 12],
         'rate' => ['type' => 'number', 'exclusiveMinimum' => 0, 'maximum' => 1000000000],
@@ -386,7 +404,7 @@ function wallos_agent_execute_tool($db, array $key, $name, array $a)
         foreach (['name', 'notes', 'url'] as $field) {
             if (isset($fields[$field])) {
                 // Match escaped-storage contract without stripping legitimate backslashes.
-                $fields[$field] = htmlspecialchars(trim($fields[$field]), ENT_QUOTES, 'UTF-8');
+                if ($kind !== 'subscription_pages') $fields[$field] = htmlspecialchars(trim($fields[$field]), ENT_QUOTES, 'UTF-8');
             }
         }
         if ($create) {
@@ -461,6 +479,20 @@ function wallos_agent_execute_tool($db, array $key, $name, array $a)
         }
         if ($subscription['lifecycle_status'] !== 'active') {
             wallos_agent_fail('in_recycle_bin', 'Restore the subscription before editing payments.', 409);
+        }
+        if ($name === 'wallos_payments_mark_paid' || $name === 'wallos_payments_undo_paid') {
+            wallos_agent_check_version(wallos_agent_subscription_state($db, $uid, $sid), $a['expected_version']);
+            $undo = $name === 'wallos_payments_undo_paid';
+            if ($undo && $a['confirm_id'] !== $id) {
+                wallos_agent_fail('confirmation_mismatch', 'Confirm the exact payment id.');
+            }
+            try {
+                $quote = wallos_paid_quote($db, $uid, $sid, $undo ? 'undo' : 'mark', $a['expected_due_date'], $id ?? 0);
+                $result = wallos_apply_paid_quote($db, $uid, $quote);
+            } catch (DomainException $error) {
+                wallos_agent_fail($error->getMessage(), 'Payment is unavailable or changed. Read the current subscription and payment history.', 409);
+            }
+            return $result + ['subscription_version'=>wallos_agent_version(wallos_agent_subscription_state($db, $uid, $sid))];
         }
         if ($name === 'wallos_payments_create') {
             wallos_agent_check_version(wallos_agent_subscription_state($db, $uid, $sid), $a['expected_version']);
@@ -558,12 +590,20 @@ function wallos_agent_execute_tool($db, array $key, $name, array $a)
         }
         $fields = $a['data'];
         $allowed = ['categories' => ['name'], 'household' => ['name', 'email'], 'payment_methods' => ['name', 'enabled'],
-            'currencies' => ['name', 'code', 'symbol', 'rate'], 'subscription_pages' => ['name']][$kind];
+            'currencies' => ['name', 'code', 'symbol', 'rate'], 'subscription_pages' => ['name', 'color']][$kind];
         if (array_diff(array_keys($fields), $allowed) || trim($fields['name']) === '') {
             wallos_agent_fail('invalid_arguments', 'Unsupported or empty reference fields.');
         }
-        if ($kind === 'subscription_pages' && strlen($fields['name']) > 40) {
-            wallos_agent_fail('invalid_arguments', 'Page name must fit 40 UTF-8 bytes.');
+        if ($kind === 'subscription_pages') {
+            $fields['name'] = preg_replace('/\s+/u', ' ', trim($fields['name']));
+            if (mb_strlen($fields['name'], 'UTF-8') > 40) {
+                wallos_agent_fail('invalid_arguments', 'Page name must fit 40 characters.');
+            }
+            $duplicate = wallos_agent_sql($db,
+                'SELECT 1 FROM subscription_pages WHERE user_id=:uid AND id<>:id AND name=:name COLLATE NOCASE',
+                ['uid' => $uid, 'id' => $id ?? 0, 'name' => $fields['name']])->fetchArray(SQLITE3_NUM);
+            if ($duplicate) wallos_agent_fail('duplicate_page', 'This page already exists.', 409);
+            if (isset($fields['color'])) $fields['color'] = strtolower($fields['color']);
         }
         if ($kind === 'household' && !empty($fields['email']) && !filter_var($fields['email'], FILTER_VALIDATE_EMAIL)) {
             wallos_agent_fail('invalid_arguments', 'Invalid household email.');
@@ -585,7 +625,7 @@ function wallos_agent_execute_tool($db, array $key, $name, array $a)
         }
         foreach (['name', 'symbol'] as $field) {
             if (isset($fields[$field])) {
-                $fields[$field] = htmlspecialchars(trim($fields[$field]), ENT_QUOTES, 'UTF-8');
+                if ($kind !== 'subscription_pages') $fields[$field] = htmlspecialchars(trim($fields[$field]), ENT_QUOTES, 'UTF-8');
             }
         }
         if ($kind === 'payment_methods' && $id === null) {
@@ -665,8 +705,9 @@ function wallos_agent_call($db, array $key, $name, $arguments)
         $db->exec($write ? 'BEGIN IMMEDIATE' : 'BEGIN');
         $transaction = true;
         wallos_agent_refresh_key($db, $key);
-        if (!in_array($tool['scope'], $key['scopes'], true)) {
-            wallos_agent_fail('forbidden', 'Required scope: ' . $tool['scope'], 403);
+        $missingScopes = wallos_agent_missing_scopes($tool, $key);
+        if ($missingScopes) {
+            wallos_agent_fail('forbidden', 'Required scope: ' . implode(', ', $missingScopes), 403);
         }
         $requestHash = wallos_agent_version(['tool' => $name, 'arguments' => $arguments]);
         if ($write) {

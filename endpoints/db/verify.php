@@ -5,7 +5,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const WALLOS_REQUIRED_MIGRATION_PREFIX = 86;
+const WALLOS_REQUIRED_MIGRATION_PREFIX = 87;
 
 function wallos_verify_quote_identifier($identifier)
 {
@@ -268,6 +268,7 @@ function wallos_verify_assert_completed_migrations(SQLite3 $db, array $migration
 function wallos_verify_assert_current_schema(SQLite3 $db)
 {
     wallos_verify_assert_tables($db, [
+        'calendar_tokens', 'subscription_paid_actions', 'subscription_pages', 'ai_settings', 'login_tokens',
         'admin',
         'user',
         'subscriptions',
@@ -291,7 +292,18 @@ function wallos_verify_assert_current_schema(SQLite3 $db)
         'push_delivery_claims',
     ]);
 
+    wallos_verify_assert_index($db, 'login_tokens', 'idx_login_tokens_lookup', ['user_id', 'token', 'timestamp']);
+    foreach (['wallos_account_created', 'wallos_account_revoke', 'wallos_account_deleted', 'wallos_payment_deleted'] as $trigger) {
+        if (!$db->querySingle("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='$trigger'")) {
+            throw new RuntimeException('Missing required trigger: ' . $trigger);
+        }
+    }
     foreach ([
+        'calendar_tokens' => ['user_id', 'digest', 'created_at'],
+        'subscription_paid_actions' => ['payment_id', 'user_id', 'subscription_id', 'previous_state', 'after_hash', 'created_at'],
+        'ai_settings' => ['user_id', 'profile_name', 'is_active'],
+        'subscription_pages' => ['user_id', 'color'],
+        'user' => ['session_version'],
         'subscription_payers' => ['subscription_id', 'payer_id', 'position'],
         'subscription_categories' => ['subscription_id', 'category_id', 'position'],
         'push_vapid' => ['id', 'public_key', 'private_key'],

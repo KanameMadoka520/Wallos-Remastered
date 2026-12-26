@@ -53,7 +53,7 @@
 }
 
 svg .main-color {
-    fill: var(--main-color);
+    fill: var(--icon-main, var(--main-color));
 }
 
 svg .accent-color {

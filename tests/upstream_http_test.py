@@ -56,6 +56,46 @@ check(len(tool('wallos_subscriptions_list', {'limit':100})['subscriptions']) == 
 status, body, _ = request(endpoint, values, form=True)
 check(status == 200 and json.loads(body)['status'] == 'Success', 'legacy browser form creates with valid owner references')
 created = next(s for s in tool('wallos_subscriptions_list', {'limit':100})['subscriptions'] if s['name'] == values['name'])
+def save_page(payload):
+    code, raw, _ = request('/endpoints/subscriptionpages.php', payload)
+    return code, json.loads(raw)
+
+code, result = save_page({'action':'create', 'name':'Spring & summer', 'color':'#80ACBD'})
+page = next(p for p in result['pages'] if p['name']=='Spring & summer')
+check(code==200 and page['color']=='#80acbd', 'web pages accept a color on creation')
+code, result = save_page({'action':'update','page_id':page['id'],'name':'Fresh'})
+check(code==200 and any(p['name']=='Fresh' and p['color']=='#80acbd' for p in result['pages']), 'old page clients retain the current marker')
+code, result = save_page({'action':'update','page_id':page['id'],'name':'Fresh','color':'invalid'})
+check(code==400 and not result['success'], 'web page marker must be an RGB hex code')
+code, result = save_page({'action':'update','page_id':page['id'],'name':'Fresh','color':''})
+check(code==200 and any(p['name']=='Fresh' and not p['color'] for p in result['pages']), 'page marker can be cleared')
+
+def calendar_issue(account=1, action='rotate'):
+    code, raw, _ = request('/endpoints/user/calendar_token.php', {'action':action}, account=account, form=True)
+    assert code == 200 and json.loads(raw)['success']
+    return json.loads(raw)['token']
+
+def calendar_feed(value):
+    return request('/api/subscriptions/get_ical_feed.php?token=' + urllib.parse.quote(value), authenticated=False)[:2]
+
+first_feed = calendar_issue()
+status, body = calendar_feed(first_feed)
+check(status == 200 and values['name'] in body and 'BEGIN:VCALENDAR' in body
+      and 'DTEND;VALUE=DATE:' + (datetime.date.today()+datetime.timedelta(days=1)).strftime('%Y%m%d') in body,
+      'calendar feed serves a full day for the correct account')
+other_feed = calendar_issue(2)
+status, body = calendar_feed(other_feed)
+check(status == 200 and values['name'] not in body, 'calendar links are scoped to one owner')
+second_feed = calendar_issue()
+check(first_feed != second_feed and calendar_feed(first_feed)[0] == 401, 'calendar link rotation rejects the previous link')
+calendar_issue(action='revoke')
+check(calendar_feed(second_feed)[0] == 401 and calendar_feed(other_feed)[0] == 200,
+      'revocation only invalidates the selected calendar')
+check(request('/endpoints/user/calendar_token.php', {'action':'rotate'}, form=True, authenticated=False)[0] in (401,403),
+      'calendar token changes require a valid session')
+check(request('/api/subscriptions/get_ical_feed.php?token=invalid', authenticated=False)[0] == 401,
+      'invalid feed token cannot fall back to another credential')
+
 def payments(subscription_id):
     return tool('wallos_payments_list', {'subscription_id':subscription_id})['payments']
 

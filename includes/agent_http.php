@@ -58,7 +58,7 @@ function wallos_agent_http($mcp)
         $method = $_SERVER['REQUEST_METHOD'];
         $catalog = [];
         foreach (wallos_agent_catalog() as $tool) {
-            if (in_array($tool['scope'], $key['scopes'], true)) {
+            if (!wallos_agent_missing_scopes($tool, $key)) {
                 unset($tool['scope']);
                 $catalog[] = $tool;
             }

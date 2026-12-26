@@ -45,7 +45,7 @@ if (
         && trim((string) ($existingSettings['smtp_address'] ?? '')) === trim((string) $smtpAddress)
         && (int) ($existingSettings['smtp_port'] ?? 0) === $smtpPortInt;
 
-    if (!$isDisablingUnchangedTarget && !validate_smtp_host($smtpAddress, $smtpPortInt, $db)) {
+    if (!$isDisablingUnchangedTarget && !validate_smtp_host($smtpAddress, $smtpPortInt, $db, $userId)) {
         die(json_encode([
             "success" => false,
             "message" => "Security Error: SMTP host must not target link-local or loopback addresses."

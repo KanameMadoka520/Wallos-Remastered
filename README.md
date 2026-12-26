@@ -1,3 +1,5 @@
+本版是原有数据迁移到 Go 的兼容版本。请先备份完整数据库和媒体目录，再在副本上启动。Docker 构建启用 Go 查询服务，设置 `WALLOS_CORE_ENABLED=0` 可使用同版本的兼容查询。所有原 MCP 入口保持可用。详见 [更新记录](CHANGELOG.md) 和 [Agent 接口说明](docs/agent-api.md)。
+
 # Wallos-Remastered
 
 > 面向长期自托管的 Wallos 重制分支。当前版本：`v5.10.4-remastered.5`；上游功能同步目标：[`ellite/Wallos v5.10.4`](https://github.com/ellite/Wallos/tree/v5.10.4)。

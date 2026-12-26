@@ -81,13 +81,13 @@ try {
  const statsResponse=await page.goto(base+`/stats.php?member=${payers[1].id}`,{waitUntil:'networkidle'});
  check(statsResponse.status()===200,'statistics render successfully with secondary payer filter');
  check((await page.locator('body').textContent()).includes(payers[1].name),'statistics accept filtering a secondary payer');
- const metrics=await page.locator('[data-metric-explanation]').evaluateAll(elements=>elements.map(el=>JSON.parse(el.dataset.metricExplanation)));
+ const metrics=await page.locator('[data-metric-explanation]').evaluateAll(elements=>elements.map(el=>resolveMetricExplanation(JSON.parse(el.dataset.metricExplanation))));
  const month=metrics.find(p=>p.items?.some(i=>i.name===name+' edited' && 'monthly_equivalent' in i));
  check(month?.total===60,'secondary payer receives exactly half of monthly cost');
  const actual=metrics.find(p=>p.items?.some(i=>i.subscription_name===name+' edited'));
  check(actual?.total===60,'actual payment display uses equal allocation without duplicate payment rows');
  await page.goto(base+`/stats.php?member=${payers[1].id}&category=${cats[1].id}`,{waitUntil:'networkidle'});
- const combined=await page.locator('[data-metric-explanation]').evaluateAll(elements=>elements.map(el=>JSON.parse(el.dataset.metricExplanation)));
+ const combined=await page.locator('[data-metric-explanation]').evaluateAll(elements=>elements.map(el=>resolveMetricExplanation(JSON.parse(el.dataset.metricExplanation))));
  check(combined.find(p=>p.items?.some(i=>i.name===name+' edited' && 'monthly_equivalent' in i))?.total===30,'combined member/category filter applies independent equal shares');
  const headers={'X-CSRF-Token':fixture.sessions['1'].csrf};
  const cloned=await (await context.request.post(base+'/endpoints/subscription/clone.php',{headers,data:{id:item.id}})).json();

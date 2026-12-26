@@ -50,7 +50,7 @@ curl_setopt($ch, CURLOPT_RESOLVE, [$tokenTarget['resolve']]);
 curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postFields));
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/x-www-form-urlencoded']);
-$response = curl_exec($ch);
+$response = wallos_http_exec($ch);
 $tokenCurlError = curl_error($ch);
 curl_close($ch);
 
@@ -69,7 +69,7 @@ curl_setopt($ch, CURLOPT_RESOLVE, [$userInfoTarget['resolve']]);
 curl_setopt($ch, CURLOPT_HTTPHEADER, [
     'Authorization: Bearer ' . $tokenData['access_token']
 ]);
-$response = curl_exec($ch);
+$response = wallos_http_exec($ch);
 $userInfoCurlError = curl_error($ch);
 curl_close($ch);
 

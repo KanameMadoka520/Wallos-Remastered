@@ -184,7 +184,8 @@ function wallos_prepare_api_request_credentials()
     }
 
     $headerApiKey = wallos_get_api_key_from_headers();
-    $postApiKey = trim((string) ($_POST['api_key'] ?? ($_POST['apiKey'] ?? '')));
+    $posted = $_POST['api_key'] ?? $_POST['apiKey'] ?? '';
+    $postApiKey = is_string($posted) ? trim($posted) : '';
     $safeApiKey = $headerApiKey !== '' ? $headerApiKey : $postApiKey;
 
     unset($_GET['api_key'], $_GET['apiKey'], $_REQUEST['api_key'], $_REQUEST['apiKey']);

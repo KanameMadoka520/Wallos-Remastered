@@ -59,7 +59,7 @@ function wallos_database_safety_run_php($script, array $arguments = [])
 
 function wallos_database_safety_write_migration_inventory($projectRoot)
 {
-    for ($number = 1; $number <= 86; $number++) {
+    for ($number = 1; $number <= 87; $number++) {
         $path = $projectRoot . '/migrations/' . sprintf('%06d.php', $number);
         if (file_put_contents($path, "<?php\n") === false) {
             throw new RuntimeException('Unable to create test migration inventory.');
@@ -127,9 +127,9 @@ function wallos_database_safety_create_current_database($databaseFile)
         $db->exec("INSERT INTO cycles (id, days, name) VALUES (5, 0, 'One-time')");
 
         $marker = $db->prepare('INSERT INTO migrations (migration) VALUES (:migration)');
-        for ($number = 1; $number <= 86; $number++) {
+        for ($number = 1; $number <= 87; $number++) {
             $migration = sprintf('migrations/%06d.php', $number);
-            if ($number === 86) {
+            if ($number === 87) {
                 $migration = '../../' . $migration;
             }
             $marker->bindValue(':migration', $migration, SQLITE3_TEXT);
@@ -141,7 +141,14 @@ function wallos_database_safety_create_current_database($databaseFile)
         require __DIR__ . '/../migrations/000083.php';
         require __DIR__ . '/../migrations/000084.php';
         require __DIR__ . '/../migrations/000085.php';
+        $db->exec("CREATE TABLE login_tokens(user_id INTEGER,token TEXT,timestamp TEXT);
+        CREATE TABLE ai_settings(id INTEGER PRIMARY KEY,user_id INTEGER);
+        CREATE TABLE subscription_pages(id INTEGER PRIMARY KEY,user_id INTEGER);
+        ALTER TABLE user ADD COLUMN oidc_sub TEXT;
+        ALTER TABLE user ADD COLUMN account_status TEXT;");
+        $db->exec('CREATE TABLE subscription_payment_records(id INTEGER PRIMARY KEY)');
         require __DIR__ . '/../migrations/000086.php';
+        require __DIR__ . '/../migrations/000087.php';
         $db->exec('COMMIT');
     } catch (Throwable $throwable) {
         $db->exec('ROLLBACK');
@@ -173,8 +180,8 @@ try {
     $verifySourceText = file_get_contents($verifySource);
     wallos_database_safety_assert(
         is_string($verifySourceText)
-            && strpos($verifySourceText, 'WALLOS_REQUIRED_MIGRATION_PREFIX = 86') !== false,
-        'Database verification minimum migration prefix must track migration 000086.'
+            && strpos($verifySourceText, 'WALLOS_REQUIRED_MIGRATION_PREFIX = 87') !== false,
+        'Database verification minimum migration prefix must track migration 000087.'
     );
 
     $bootstrapSourceText = file_get_contents($bootstrapSource);
@@ -245,7 +252,7 @@ try {
     $formalResult = wallos_database_safety_run_php($verifyScript);
     wallos_database_safety_assert(
         $formalResult['exit_code'] === 0
-            && strpos($formalResult['stdout'], '86 contiguous migrations') !== false,
+            && strpos($formalResult['stdout'], '87 contiguous migrations') !== false,
         'Formal verification rejected a valid current schema or legacy marker: ' . $formalResult['stderr']
     );
 

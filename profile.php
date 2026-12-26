@@ -3,6 +3,7 @@ require_once 'includes/header.php';
 require_once 'includes/inputvalidation.php';
 require_once 'includes/user_groups.php';
 require_once 'includes/timezone_settings.php';
+require_once 'includes/account_confirmation.php';
 
 // Fetch the avatars belonging to the logged-in user
 $uploadedAvatars = [];
@@ -128,6 +129,11 @@ $pageSections[] = ['id' => 'profile-account', 'label' => translate('account', $i
                             <label for="email"><?= translate('email', $i18n) ?>:</label>
                             <input type="email" id="email" name="email" autocomplete="email"
                                 value="<?= htmlspecialchars(wallos_decode_stored_text($userData['email']), ENT_QUOTES, 'UTF-8') ?>" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="current-password"><?= translate('account_current_password', $i18n) ?></label>
+                            <input type="password" id="current-password" name="current_password" autocomplete="current-password"
+                                placeholder="<?= htmlspecialchars(translate('account_confirm_hint', $i18n), ENT_QUOTES, 'UTF-8') ?>">
                         </div>
                         <div class="form-group">
                             <label for="password"><?= translate('password', $i18n) ?>:</label>
@@ -320,6 +326,24 @@ $pageSections[] = ['id' => 'profile-account', 'label' => translate('account', $i
 
     ?>
 
+    <dialog id="account-confirm" class="account-confirm">
+        <form method="dialog" autocomplete="off">
+            <h2><?= translate('account_confirm_title', $i18n) ?></h2>
+            <?php if (wallos_is_recent_oidc_login()): ?>
+                <p><?= translate('account_confirm_oidc', $i18n) ?></p>
+            <?php else: ?>
+                <div class="form-group">
+                    <label for="confirm-credential"><?= translate('account_current_password', $i18n) ?></label>
+                    <input type="password" id="confirm-credential" autocomplete="current-password" required autofocus>
+                </div>
+            <?php endif; ?>
+            <div class="form-group-inline">
+                <input type="submit" value="<?= translate('account_confirm_continue', $i18n) ?>">
+                <input type="button" class="secondary-button" value="<?= translate('cancel', $i18n) ?>"
+                       onclick="document.getElementById('account-confirm').close()">
+            </div>
+        </form>
+    </dialog>
     <section class="account-section" id="profile-api" data-page-section>
         <header>
             <h2><?= translate('api_key', $i18n) ?></h2>

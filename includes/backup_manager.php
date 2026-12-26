@@ -2040,13 +2040,22 @@ function wallos_restore_assert_latest_schema(SQLite3 $db, array $catalog)
             'push_subscriptions' => ['id', 'user_id', 'endpoint', 'p256dh', 'auth', 'device_hash', 'device_name', 'created_at', 'last_used_at', 'last_attempt_at', 'last_status', 'failure_count'],
             'push_delivery_claims' => ['device_id', 'event_key', 'claimed_at', 'delivered_at', 'attempts'],
         ],
+        'migrations/000087.php' => [
+            'calendar_tokens' => ['user_id', 'digest', 'created_at'],
+            'subscription_paid_actions' => ['payment_id', 'user_id', 'subscription_id', 'previous_state', 'after_hash', 'created_at'],
+            'ai_settings' => ['user_id', 'profile_name', 'is_active'],
+            'subscription_pages' => ['user_id', 'color'],
+            'user' => ['session_version'],
+        ],
         'migrations/000086.php' => [
             'subscription_bulk_requests' => ['user_id', 'request_id', 'request_hash', 'result_json', 'created_at'],
         ],
     ];
     foreach ($featureColumns as $migrationName => $featureSchema) {
         if (isset($catalog[$migrationName])) {
-            $requiredColumns = array_replace($requiredColumns, $featureSchema);
+            foreach ($featureSchema as $table => $columns) {
+                $requiredColumns[$table] = array_merge($requiredColumns[$table] ?? [], $columns);
+            }
         }
     }
 
@@ -2082,6 +2091,16 @@ function wallos_restore_assert_latest_schema(SQLite3 $db, array $catalog)
         $requiredIndexes['idx_subscription_categories_reference'] = [
             'table' => 'subscription_categories', 'columns' => ['category_id', 'subscription_id'],
         ];
+    }
+    if (isset($catalog['migrations/000087.php'])) {
+        $requiredIndexes['idx_login_tokens_lookup'] = [
+            'table' => 'login_tokens', 'columns' => ['user_id', 'token', 'timestamp'],
+        ];
+        foreach (['wallos_account_created', 'wallos_account_revoke', 'wallos_account_deleted', 'wallos_payment_deleted'] as $trigger) {
+            if (!$db->querySingle("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='$trigger'")) {
+                throw new RuntimeException('Restored database is missing required trigger: ' . $trigger);
+            }
+        }
     }
     if (isset($catalog['migrations/000085.php'])) {
         $requiredIndexes['idx_push_subscriptions_user'] = [

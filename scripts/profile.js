@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const newUsername = document.getElementById("username").value;
                     document.getElementById("user").textContent = newUsername;
                     document.getElementById("profile_pic").value = "";
+                    document.getElementById("current-password").value = "";
                     showSuccessMessage(data.message);
 
                     if (data.reload) {
@@ -280,13 +281,31 @@ function submitDisableTotp() {
         });
 }
 
-function regenerateApiKey() {
+function confirmAccountIdentity() {
+    const dialog = document.getElementById("account-confirm");
+    if (!dialog || dialog.open) return Promise.resolve(null);
+    const form = dialog.querySelector("form");
+    const field = dialog.querySelector("#confirm-credential");
+    form.reset();
+    return new Promise(resolve => {
+        let password = null;
+        form.onsubmit = () => { password = field?.value || ""; };
+        dialog.addEventListener("close", () => {
+            form.reset();
+            form.onsubmit = null;
+            resolve(password);
+        }, {once: true});
+        dialog.showModal();
+    });
+}
+
+async function regenerateApiKey() {
+  const credential = await confirmAccountIdentity();
+  if (credential === null) return;
   const regenerateButton = document.getElementById("regenerateApiKey");
   regenerateButton.disabled = true;
 
-  profileRequestJson("endpoints/user/regenerateapikey.php", {
-    method: "POST",
-  })
+  profilePostJson("endpoints/user/regenerateapikey.php", {current_password: credential})
     .then(data => {
       regenerateButton.disabled = false;
       if (data.success) {
@@ -423,7 +442,7 @@ function exportUploadedImages() {
         });
 }
 
-function deleteAccount(userId) {
+async function deleteAccount(userId) {
     if (!confirm(translate('delete_account_confirmation'))) {
         return;
     }
@@ -432,7 +451,9 @@ function deleteAccount(userId) {
         return;
     }
 
-    profilePostJson('endpoints/settings/deleteaccount.php', { userId: userId }, {
+    const credential = await confirmAccountIdentity();
+    if (credential === null) return;
+    profilePostJson('endpoints/settings/deleteaccount.php', { userId, current_password: credential }, {
         fallbackErrorMessage: translate('unknown_error'),
     })
         .then(data => {

@@ -145,10 +145,11 @@ function wallos_enrich_subscription_payment_records_with_rule_replay($db, array 
     return $enriched;
 }
 
-function wallos_build_subscription_remaining_value_snapshot($db, array $subscription, $userId, array $priceRules, array $records, $currencies, $i18n, DateTime $today = null)
+function wallos_build_subscription_remaining_value_snapshot($db, array $subscription, $userId, array $priceRules, array $records, $currencies, $i18n, DateTime $today = null, array $snapshot = [])
 {
-    $mainCurrencyCode = wallos_get_main_currency_snapshot($db, $userId);
-    $window = wallos_get_subscription_cycle_window($subscription, $today);
+    $id = (int) ($subscription['id'] ?? 0);
+    $mainCurrencyCode = $snapshot['main_code'] ?? wallos_get_main_currency_snapshot($db, $userId);
+    $window = $snapshot['windows'][$id] ?? wallos_get_subscription_cycle_window($subscription, $today);
     if (empty($window['available'])) {
         return [
             'available' => false,
@@ -184,6 +185,9 @@ function wallos_build_subscription_remaining_value_snapshot($db, array $subscrip
         }
     }
 
+    if ($currentCycleRecord === null && isset($snapshot['current'])) {
+        $currentCycleRecord = $snapshot['current'][$id] ?? false;
+    }
     if ($currentCycleRecord === null) {
         $currentCycleRecord = wallos_get_subscription_payment_record_by_due_date($db, (int) ($subscription['id'] ?? 0), $userId, $currentCycleAnchor);
     }
@@ -202,7 +206,7 @@ function wallos_build_subscription_remaining_value_snapshot($db, array $subscrip
             : number_format((float) ($currentCycleRecord['amount_original'] ?? 0), 2);
         $valueSourceSummary = translate('subscription_remaining_value_source_record', $i18n);
     } else {
-        $effectivePrice = wallos_get_effective_subscription_price_for_due_date($subscription, $priceRules, $currentCycleAnchor, $db, $userId);
+        $effectivePrice = $snapshot['effective'][$id] ?? wallos_get_effective_subscription_price_for_due_date($subscription, $priceRules, $currentCycleAnchor, $db, $userId);
         $currentCycleValueMain = round((float) ($effectivePrice['amount_main'] ?? 0), 2);
         $currencyCode = (string) ($effectivePrice['currency_code'] ?? '');
         $currentCycleValueOriginal = round((float) ($effectivePrice['amount_original'] ?? 0), 2);

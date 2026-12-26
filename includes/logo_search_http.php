@@ -274,7 +274,7 @@ function wallos_logo_search_http_get($url, array $headers = [], array $allowedHo
             curl_setopt($ch, CURLOPT_NOPROXY, '*');
         }
 
-        $response = curl_exec($ch);
+        $response = wallos_http_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 

@@ -20,10 +20,11 @@ function get_upcoming_cancellations($db, $userId)
           AND lifecycle_status = 'active'
           AND cancellation_date IS NOT NULL
           AND cancellation_date != ''
-          AND cancellation_date >= date('now')
+          AND cancellation_date >= :today
           AND cycle != 5
         ORDER BY cancellation_date ASC");
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+    $stmt->bindValue(':today', date('Y-m-d'), SQLITE3_TEXT);
     $result = $stmt->execute();
 
     $subscriptions = [];

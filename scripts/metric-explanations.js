@@ -200,6 +200,16 @@ function renderMetricExplanationItems(payload) {
   itemsContainer.innerHTML = renderMetricExplanationItemsList(items, payload);
 }
 
+let wallosMetricSets;
+function resolveMetricExplanation(payload) {
+  for (const group of [payload, ...(payload.item_groups || [])]) {
+    if (!group.items_ref) continue;
+    wallosMetricSets ??= JSON.parse(document.getElementById('wallos-metric-sets')?.textContent || '{}');
+    group.items = wallosMetricSets[group.items_ref] || [];
+  }
+  return payload;
+}
+
 function openMetricExplanationModal(payload) {
   const modal = document.getElementById('metric-explanation-modal');
   const title = document.getElementById('metric-explanation-title');
@@ -230,7 +240,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       try {
         const payload = JSON.parse(this.dataset.metricExplanation || '{}');
-        openMetricExplanationModal(payload);
+        openMetricExplanationModal(resolveMetricExplanation(payload));
       } catch (error) {
         showErrorMessage(translate('error'));
       }

@@ -37,6 +37,7 @@ try {
         'subscription_payers',
         'subscription_categories',
         'subscription_bulk_requests',
+        'calendar_tokens', 'subscription_paid_actions', 'subscription_pages', 'ai_settings',
         'push_vapid',
         'push_notifications',
         'push_subscriptions',
@@ -56,7 +57,7 @@ try {
     $migrationResult = $db->query('SELECT migration FROM migrations');
     while ($row = $migrationResult->fetchArray(SQLITE3_ASSOC)) {
         $migration = str_replace('\\', '/', trim((string) ($row['migration'] ?? '')));
-        if (preg_match('#(?:^|/)' . preg_quote('migrations/000086.php', '#') . '$#', $migration) === 1) {
+        if (preg_match('#(?:^|/)' . preg_quote('migrations/000087.php', '#') . '$#', $migration) === 1) {
             $completedLatestMigration = true;
             break;
         }
@@ -66,6 +67,7 @@ try {
     }
 
     $requiredUserColumns = [
+        'session_version',
         'period_budget',
         'budget_period_type',
         'budget_period_anchor_date',
@@ -141,6 +143,17 @@ try {
         }
         if ($actualColumns !== $expectedColumns) {
             throw new RuntimeException('required index columns are invalid');
+        }
+    }
+
+    if (is_file('/run/wallos/core-enabled')) {
+        $probe = curl_init('http://localhost/health');
+        curl_setopt_array($probe, [
+            CURLOPT_UNIX_SOCKET_PATH => '/run/wallos/core/service.sock',
+            CURLOPT_PROXY => '', CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT_MS => 750,
+        ]);
+        if (empty(json_decode((string) curl_exec($probe), true)['ok'])) {
+            throw new RuntimeException('read engine unavailable');
         }
     }
 

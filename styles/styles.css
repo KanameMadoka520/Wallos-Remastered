@@ -759,6 +759,9 @@ main>.contain {
   padding: 15px;
 }
 
+.wallos-icon { fill: none; }
+:is(button, .actions li, .image-button):hover .wallos-icon { --icon-main: var(--hover-color); }
+
 button:hover svg .main-color {
   fill: var(--hover-color);
 }
@@ -7944,3 +7947,86 @@ a.button.hidden, a.secondary-button.hidden, a.warning-button.hidden,
 @media (max-width: 420px) {
   .subscription-payment-history-summary { grid-template-columns: 1fr; }
 }
+
+.account-confirm {
+  width: min(390px, calc(100vw - 32px));
+  box-sizing: border-box;
+  background: var(--background-color);
+  color: var(--text-color);
+  padding: 24px;
+  border: 1px solid rgba(var(--main-color-rgb), .22);
+  border-radius: 16px;
+  box-shadow: 0 16px 50px #0003;
+}
+.account-confirm::backdrop { background: rgb(12 18 32 / .48); }
+.account-confirm form { display: grid; gap: 18px; }
+.account-confirm h2 { margin: 0; font-size: 1.15rem; }
+.account-confirm .form-group-inline { justify-content: flex-end; gap: 10px; }
+
+#subscriptions_calendar [hidden] { display: none; }
+#subscriptions_calendar .calendar-link-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+#subscriptions_calendar .calendar-link-output { align-items: center; gap: .6rem; }
+#subscriptions_calendar .calendar-link-output input { min-width: 0; flex: 1; }
+#subscriptions_calendar p { line-height: 1.5; text-wrap: pretty; }
+
+/* Page markers are supplementary. Text, selected states and stock theme
+   contrast do not depend on the user's chosen color. */
+.page-color-dot {
+  display: inline-block;
+  flex: 0 0 .72em;
+  width: .72em;
+  height: .72em;
+  border-radius: 50%;
+  background: var(--page-color);
+  box-shadow: 0 0 0 1px #8887, 0 0 0 2px #fff5;
+}
+.page-color-picker { display: flex; flex: none; align-items: center; gap: 2px; }
+.page-color-swatch {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--box-border-color);
+  background: var(--page-color);
+}
+.page-color-picker[data-color=""] .page-color-swatch {
+  background: linear-gradient(135deg, transparent 46%, #979797 47% 54%, transparent 55%);
+}
+.page-color-swatch:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.page-color-swatch input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.page-color-clear { background: transparent; color: inherit; border: 0; padding: 6px; cursor: pointer; }
+.page-color-clear:disabled { opacity: .35; cursor: default; }
+
+.ai-profile-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ai-profile-picker select { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
+.ai-profile-picker [hidden] { display: none; }
+
+.paid-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .6rem; }
+.paid-actions:empty { display: none; }
+dialog.paid-confirm {
+  width: min(390px, calc(100vw - 32px));
+  padding: 22px;
+  box-sizing: border-box;
+  background: var(--box-background-color, #fff);
+  color: var(--text-color, #292536);
+  border: 1px solid var(--box-border-color);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 15px 65px #1113;
+  line-height: 1.5;
+}
+dialog.paid-confirm::backdrop { background: rgb(10 10 20 / 46%); }
+dialog.paid-confirm h3 { margin: 0 0 .8rem; }
+dialog.paid-confirm form { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }

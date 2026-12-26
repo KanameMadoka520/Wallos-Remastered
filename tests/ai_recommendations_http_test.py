@@ -107,11 +107,35 @@ try:
     check(body.get('success') is False and body.get('code') == 'invalid_host', 'ordinary account cannot use admin-only private provider allowlist')
     status, body = save()
     check(status == 200 and body.get('success'), 'validated fixture AI settings save')
+    profile_url = '/endpoints/ai/save_settings.php'
+    first = body['selected_id']
+    status, created = request(profile_url, {
+        'profile_id':0, 'profile_name':'Second', 'ai_type':'chatgpt', 'api_key':secret,
+        'model':'stored', 'ai_enabled':False, 'ai_run_schedule':'manual'
+    })
+    second = created['selected_id']
+    check(created['success'] and first != second and len(created['profiles']) == 2 and
+          sum(r['is_active'] for r in created['profiles']) == 1, 'saving a second profile retains the first and selects exactly one')
+    check(all('api_key' not in row for row in created['profiles']), 'profile metadata omits provider credentials')
+    for action in ('activate', 'delete'):
+        _, denied = request(profile_url, {'action':action, 'profile_id':first}, account=2)
+        check(not denied['success'], 'another account cannot ' + action + ' a saved profile')
+    _, updated = request(profile_url, {
+        'profile_id':second, 'profile_name':'Second', 'ai_type':'chatgpt', 'api_key':'',
+        'model':'stored2', 'ai_enabled':False, 'ai_run_schedule':'manual'
+    })
+    check(updated['success'] and rows('ai_settings')[-1]['api_key'] == secret, 'unchanged provider reuses a stored secret')
+    _, invalid = request(profile_url, {'profile_id':second, 'ai_type':'gemini', 'api_key':'', 'model':'stored3'})
+    check(not invalid['success'] and rows('ai_settings')[-1]['type']=='chatgpt', 'credentials are never carried to a different provider')
+    _, activated = request(profile_url, {'action':'activate', 'profile_id':first})
+    check(activated['success'] and activated['enabled'] and activated['profiles'][0]['id']==first, 'reactivation selects the intended saved model')
+    _, deleted = request(profile_url, {'action':'delete', 'profile_id':second})
+    check(deleted['success'] and len(rows('ai_settings'))==1 and rows('ai_settings')[0]['is_active']==1, 'deleting an unused profile leaves the active one unchanged')
     setting_before = rows('ai_settings')
-    db.execute(f"CREATE TRIGGER {trigger_name} BEFORE INSERT ON ai_settings WHEN NEW.model='reject-insert' BEGIN SELECT RAISE(ABORT,'fixture insert failure'); END")
+    db.execute(f"CREATE TRIGGER {trigger_name} BEFORE UPDATE ON ai_settings WHEN NEW.model='reject-insert' BEGIN SELECT RAISE(ABORT,'fixture insert failure'); END")
     db.commit()
     status, body = save('reject-insert')
-    check(body.get('success') is False and rows('ai_settings') == setting_before, 'settings INSERT failure rolls DELETE back and preserves original key/model')
+    check(body.get('success') is False and rows('ai_settings') == setting_before, 'failed settings update rolls back and preserves original key/model')
     db.execute('DROP TRIGGER ' + trigger_name)
     db.commit()
     for invalid in ({'model': []}, {'api_key': 'key\r\nInjected: value'}, {'ai_run_schedule': 'every-second'}):

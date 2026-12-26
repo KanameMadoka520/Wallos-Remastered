@@ -36,7 +36,7 @@ if ($rows) {
 
         $smtpTarget = ($smtpPort === false || $smtpPort < 1 || $smtpPort > 65535)
             ? false
-            : wallos_resolve_smtp_target($smtpAddress, $smtpPort, $db);
+            : wallos_resolve_smtp_target($smtpAddress, $smtpPort, $db, 1);
         if ($smtpTarget === false) {
             echo "SSRF attempt detected or invalid SMTP settings. Password reset emails not sent.";
             exit();
@@ -56,6 +56,9 @@ if ($rows) {
         }
         if ($encryption != "none") {
             $mail->SMTPSecure = $encryption;
+        } else {
+            $mail->SMTPSecure = false;
+            $mail->SMTPAutoTLS = false;
         }
         $mail->setFrom($fromEmail);
 

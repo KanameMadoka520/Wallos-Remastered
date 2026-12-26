@@ -1,11 +1,23 @@
 <?php
 require_once __DIR__ . '/../../includes/connect_endpoint.php';
 require_once __DIR__ . '/../../includes/validate_endpoint.php';
-require_once __DIR__ . '/../../includes/ai_client.php';
+require_once __DIR__ . '/../../includes/ai_profiles.php';
 header('Content-Type: application/json; charset=UTF-8');
 $data = json_decode(file_get_contents('php://input'), true);
 if (!is_array($data)) { echo json_encode(ai_failure($i18n, 'invalid_settings')); exit; }
 $settings = ['type' => $data['type'] ?? '', 'api_key' => $data['api_key'] ?? '', 'url' => $data['ollama_host'] ?? '', 'model' => ''];
+$id = $data['profile_id'] ?? null;
+if (($id !== null && (!is_int($id) || $id < 0))
+    || !is_string($settings['api_key']) || !is_string($settings['type']) || !is_string($settings['url'])) {
+    echo json_encode(ai_failure($i18n, 'invalid_settings'));
+    exit;
+}
+$profile = wallos_ai_profile($db, $userId, $id);
+if ($id && !$profile) {
+    echo json_encode(ai_failure($i18n, 'invalid_settings'));
+    exit;
+}
+$settings['api_key'] = wallos_ai_profile_key($profile, $settings['type'], $settings['url'], trim($settings['api_key']));
 $valid = ai_validate_settings($settings, $db, $i18n, $userId, false);
 if (!$valid['success']) { echo json_encode($valid); exit; }
 $type = $settings['type'];

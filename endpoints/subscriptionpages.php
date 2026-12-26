@@ -65,17 +65,25 @@ if (!is_array($data)) {
 $action = trim((string) ($data['action'] ?? ''));
 
 try {
+    $color = null;
+    if (array_key_exists('color', $data)) {
+        $color = wallos_subscription_page_color($data['color']);
+        if ($color === '' && $data['color'] !== '') {
+            subscription_pages_json_response(false, translate('error', $i18n), ['code' => 'invalid_color'], 400);
+        }
+    }
     if ($action === 'create') {
         $pageName = wallos_validate_subscription_page_name($db, $userId, $data['name'] ?? '', $i18n);
         $sortOrder = wallos_get_next_subscription_page_sort_order($db, $userId);
 
         $stmt = $db->prepare('
-            INSERT INTO subscription_pages (user_id, name, sort_order)
-            VALUES (:user_id, :name, :sort_order)
+            INSERT INTO subscription_pages (user_id, name, sort_order, color)
+            VALUES (:user_id, :name, :sort_order, :color)
         ');
         $stmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
         $stmt->bindValue(':name', $pageName, SQLITE3_TEXT);
         $stmt->bindValue(':sort_order', $sortOrder, SQLITE3_INTEGER);
+        $stmt->bindValue(':color', $color ?? '', SQLITE3_TEXT);
         subscription_pages_execute_or_throw($stmt, translate('error', $i18n));
 
         subscription_pages_json_response(
@@ -94,10 +102,11 @@ try {
         $pageName = wallos_validate_subscription_page_name($db, $userId, $data['name'] ?? '', $i18n, $pageId);
         $stmt = $db->prepare('
             UPDATE subscription_pages
-            SET name = :name, updated_at = CURRENT_TIMESTAMP
+            SET name = :name, color = COALESCE(:color, color), updated_at = CURRENT_TIMESTAMP
             WHERE id = :id AND user_id = :user_id
         ');
         $stmt->bindValue(':name', $pageName, SQLITE3_TEXT);
+        $stmt->bindValue(':color', $color, $color === null ? SQLITE3_NULL : SQLITE3_TEXT);
         $stmt->bindValue(':id', $pageId, SQLITE3_INTEGER);
         $stmt->bindValue(':user_id', $userId, SQLITE3_INTEGER);
         subscription_pages_execute_or_throw($stmt, translate('error', $i18n));

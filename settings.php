@@ -164,20 +164,20 @@ $pageSections = [
                         ?>
                         <button class="image-button medium" onClick="editMember(<?= $member['id'] ?>)" name="save"
                             title="<?= translate('save_member', $i18n) ?>">
-                            <?php include "images/siteicons/svg/save.php"; ?>
+                            <?php wallos_icon('save'); ?>
                         </button>
                         <?php
                         if ($index !== 0) {
                             ?>
                             <button class="image-button medium" onClick="removeMember(<?= $member['id'] ?>)"
                                 title="<?= translate('delete_member', $i18n) ?>">
-                                <?php include "images/siteicons/svg/delete.php"; ?>
+                                <?php wallos_icon('delete'); ?>
                             </button>
                             <?php
                         } else {
                             ?>
                             <button class="image-button medium disabled" title="<?= translate('cant_delete_member', $i18n) ?>">
-                                <?php include "images/siteicons/svg/delete.php"; ?>
+                                <?php wallos_icon('delete'); ?>
                             </button>
                             <?php
                         }
@@ -951,21 +951,21 @@ $pageSections = [
                                 placeholder="<?= translate('category', $i18n) ?>">
                             <button class="image-button medium" onClick="editCategory(<?= $category['id'] ?>)" name="save"
                                 title="<?= translate('save_category', $i18n) ?>">
-                                <?php include "images/siteicons/svg/save.php"; ?>
+                                <?php wallos_icon('save'); ?>
                             </button>
                             <?php
                             if ($canDelete) {
                                 ?>
                                 <button class="image-button medium" onClick="removeCategory(<?= $category['id'] ?>)"
                                     title="<?= translate('delete_category', $i18n) ?>">
-                                    <?php include "images/siteicons/svg/delete.php"; ?>
+                                    <?php wallos_icon('delete'); ?>
                                 </button>
                                 <?php
                             } else {
                                 ?>
                                 <button class="image-button medium disabled"
                                     title="<?= translate('cant_delete_category_in_use', $i18n) ?>">
-                                    <?php include "images/siteicons/svg/delete.php"; ?>
+                                    <?php wallos_icon('delete'); ?>
                                 </button>
                                 <?php
                             }
@@ -1081,21 +1081,21 @@ $pageSections = [
                             placeholder="<?= translate('currency_code', $i18n) ?>" <?= !$canDelete ? 'disabled' : '' ?>>
                         <button class="image-button medium" onClick="editCurrency(<?= $currency['id'] ?>)" name="save"
                             title="<?= translate('save_currency', $i18n) ?>">
-                            <?php include "images/siteicons/svg/save.php"; ?>
+                            <?php wallos_icon('save'); ?>
                         </button>
                         <?php
                         if ($canDelete) {
                             ?>
                             <button class="image-button medium" onClick="removeCurrency(<?= $currency['id'] ?>)"
                                 title="<?= translate('delete_currency', $i18n) ?>">
-                                <?php include "images/siteicons/svg/delete.php"; ?>
+                                <?php wallos_icon('delete'); ?>
                             </button>
                             <?php
                         } else {
                             $cantDeleteMessage = $isMainCurrency ? translate('cant_delete_main_currency', $i18n) : translate('cant_delete_currency_in_use', $i18n);
                             ?>
                             <button class="image-button medium disabled" title="<?= $cantDeleteMessage ?>">
-                                <?php include "images/siteicons/svg/delete.php"; ?>
+                                <?php wallos_icon('delete'); ?>
                             </button>
                             <?php
                         }
@@ -1215,15 +1215,9 @@ $pageSections = [
     </section>
 
     <?php
-    $sql = "SELECT * FROM ai_settings WHERE user_id = :userId ORDER BY id DESC LIMIT 1";
-    $stmt = $db->prepare($sql);
-    $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-    $result = $stmt->execute();
-
-    $aiSettings = [];
-    if ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-        $aiSettings = $row;
-    }
+    require_once __DIR__ . '/includes/ai_profiles.php';
+    $aiProfiles = wallos_ai_profiles_public($db, (int) $userId);
+    $aiSettings = $aiProfiles[0] ?? [];
     ?>
 
     <section class="account-section" id="settings-ai" data-page-section>
@@ -1231,13 +1225,30 @@ $pageSections = [
             <h2><?= translate('ai_recommendations', $i18n) ?></h2>
         </header>
         <div class="account-ai-settings">
+            <script type="application/json" id="ai-profiles-data"><?= json_encode($aiProfiles,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
+            <div class="form-group">
+                <label for="ai_profile"><?= translate('ai_profile', $i18n) ?></label>
+                <div class="ai-profile-picker">
+                    <select id="ai_profile" data-new="<?= translate('ai_profile_new', $i18n) ?>"
+                            data-active="<?= translate('ai_profile_active', $i18n) ?>"></select>
+                    <button id="activateAiProfile" type="button" class="button secondary-button thin" hidden><?= translate('ai_profile_activate', $i18n) ?></button>
+                    <button id="deleteAiProfile" type="button" class="button secondary-button thin" hidden
+                            data-confirm="<?= htmlspecialchars(translate('ai_profile_delete', $i18n), ENT_QUOTES, 'UTF-8') ?>"><?= translate('delete', $i18n) ?></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="ai_profile_name"><?= translate('ai_profile_name', $i18n) ?></label>
+                <input id="ai_profile_name" type="text" maxlength="80" autocomplete="off">
+            </div>
+            <div class="settings-notes compact"><p><?= translate('ai_profile_tip', $i18n) ?></p></div>
             <div class="form-group-inline">
                 <input type="checkbox" id="ai_enabled" name="ai_enabled" <?= isset($aiSettings['enabled']) && $aiSettings['enabled'] ? "checked" : "" ?>>
                 <label for="ai_enabled" class="capitalize"><?= translate('enabled', $i18n) ?></label>
             </div>
             <div class="form-group">
                 <label for="ai_type"><?= translate('provider', $i18n) ?>:</label>
-                <select id="ai_type" name="ai_type" onchange="toggleAiInputs()">
+                <select id="ai_type" name="ai_type" onchange="toggleAiInputs(true)">
                     <option value="chatgpt" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'chatgpt') ? 'selected' : '' ?>>ChatGPT</option>
                     <option value="gemini" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'gemini') ? 'selected' : '' ?>>Gemini</option>
                     <option value="openrouter" <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'openrouter') ? 'selected' : '' ?>>OpenRouter</option>
@@ -1259,8 +1270,8 @@ $pageSections = [
             <div class="form-group-inline">
                 <input type="password" id="ai_api_key" name="ai_api_key" autocomplete="off"
                     class="<?= (isset($aiSettings['type']) && $aiSettings['type'] == 'ollama') ? 'hidden' : '' ?>"
-                    placeholder="<?= translate('api_key', $i18n) ?>"
-                    value="<?= isset($aiSettings['api_key']) ? htmlspecialchars($aiSettings['api_key']) : '' ?>" />
+                    data-default="<?= translate('api_key', $i18n) ?>"
+                    data-saved="<?= translate('ai_profile_saved_key', $i18n) ?>" value="" />
                 <button type="button" id="toggleAiApiKey" class="button secondary-button icon-button <?= (isset($aiSettings['type']) && $aiSettings['type'] == 'ollama') ? 'hidden' : '' ?>" onclick="toggleAiApiKeyVisibility()" aria-label="Toggle API key visibility">
                     <i class="fa-solid fa-eye"></i>
                 </button>
@@ -1270,14 +1281,9 @@ $pageSections = [
             </div>
             <div class="form-group">
                 <label for="ai_model"><?= translate('ai_model', $i18n) ?>:</label>
-                <select id="ai_model" name="ai_model">
-                    <option value=""><?= translate('select_ai_model', $i18n) ?></option>
-                    <?php if (!empty($aiSettings['model'])): ?>
-                        <option value="<?= htmlspecialchars($aiSettings['model']) ?>" selected>
-                            <?= htmlspecialchars($aiSettings['model']) ?>
-                        </option>
-                    <?php endif; ?>
-                </select>
+                <input type="text" id="ai_model" name="ai_model" list="ai_models" autocomplete="off"
+                       placeholder="<?= translate('ai_profile_model_hint', $i18n) ?>" value="<?= htmlspecialchars($aiSettings['model'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                <datalist id="ai_models"></datalist>
             </div>
             <div class="form-group">
                 <label for="ai_run_schedule" class="flex"><?= translate('run_schedule', $i18n) ?>:</label>

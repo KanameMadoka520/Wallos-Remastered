@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/http_client.php';
 
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/validate_endpoint.php';
@@ -35,7 +36,7 @@ if (
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 
     // Execute the request
-    $response = curl_exec($ch);
+    $response = wallos_http_exec($ch);
 
     // Close the cURL session
     unset($ch);

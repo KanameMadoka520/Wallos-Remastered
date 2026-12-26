@@ -151,7 +151,7 @@ function wallos_fetch_oidc_discovery_document($issuer, $db, $fetcher = null)
         curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
         curl_setopt($ch, CURLOPT_RESOLVE, [$target['resolve']]);
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json']);
-        $body = curl_exec($ch);
+        $body = wallos_http_exec($ch);
         $fetchResult = [
             'body' => $body,
             'status' => (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE),

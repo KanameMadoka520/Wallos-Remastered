@@ -4,7 +4,7 @@ require_once __DIR__ . '/ssrf_helper.php';
 
 function ai_load_settings($db, $userId)
 {
-    $stmt = $db->prepare('SELECT * FROM ai_settings WHERE user_id = :uid ORDER BY id DESC LIMIT 1');
+    $stmt = $db->prepare('SELECT * FROM ai_settings WHERE user_id = :uid AND is_active = 1 LIMIT 1');
     $stmt->bindValue(':uid', (int) $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
     $row = $result->fetchArray(SQLITE3_ASSOC);
@@ -205,7 +205,7 @@ function ai_http_request($url, $headers, $payload, $db, $i18n, $userId, $type, $
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
-    $ok = curl_exec($ch);
+    $ok = wallos_http_exec($ch);
     $errno = curl_errno($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);

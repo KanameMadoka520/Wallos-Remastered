@@ -33,7 +33,7 @@ if (isset($_SESSION['from_oidc']) && $_SESSION['from_oidc'] === true) {
 // not run and a token that was not there are different outcomes.
 if (isset($_SESSION['token'])) {
     $token = $_SESSION['token'];
-    $sql = "DELETE FROM login_tokens WHERE token = :token";
+    $sql = "DELETE FROM login_tokens WHERE token IN (:token, :digest)";
     $stmt = $db->prepare($sql);
 
     if ($stmt === false) {
@@ -41,6 +41,7 @@ if (isset($_SESSION['token'])) {
             . 'any browser still holding the cookie stays signed in');
     } else {
         $stmt->bindParam(':token', $token, SQLITE3_TEXT);
+        $stmt->bindValue(':digest', 'v2:' . hash('sha256', $token), SQLITE3_TEXT);
 
         if ($stmt->execute() === false) {
             error_log('Wallos: could not revoke the login token on logout; '

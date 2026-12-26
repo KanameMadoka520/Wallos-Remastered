@@ -1,13 +1,7 @@
 <?php
-/*
-This API Endpoint accepts both POST and GET requests.
-It receives the following parameters:
-- convert_currency: whether to convert to the main currency (boolean) default false.
-- api_key: the API key of the user.
-
-It returns a downloadable VCAL file with the active subscriptions
-*/
-
+// Use a revocable calendar token in a feed URL. General API keys are accepted
+// only in the same headers and POST fields as the other legacy endpoints.
+require_once __DIR__ . '/../../includes/calendar_token.php';
 require_once __DIR__ . '/../../includes/subscription_relations.php';
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/subscription_trash.php';
@@ -17,39 +11,19 @@ require_once '../../includes/ical_helper.php';
 header('Content-Type: application/json; charset=UTF-8');
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET") {
-    // if the parameters are not set, return an error
-
-    $apiKey = $_REQUEST['api_key'] ?? $_REQUEST['apiKey'] ?? null;
-
-    if (!$apiKey) {
-        $response = [
-            "success" => false,
-            "title" => "Missing parameters"
-        ];
-        echo json_encode($response);
+    header('Cache-Control: private, no-store');
+    header('Referrer-Policy: no-referrer');
+    $user = wallos_calendar_feed_account($db, $_GET['token'] ?? $_POST['token'] ?? null, $_REQUEST['api_key'] ?? null);
+    if (!$user) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'title' => 'Invalid calendar credentials']);
         exit;
     }
+    session_write_close();
 
     function getPriceConverted($price, $currency, $database, $userId)
     {
         return wallos_convert_price($price, $currency, $database, $userId);
-    }
-
-    // Get user from API key
-    $sql = "SELECT * FROM user WHERE api_key = :apiKey";
-    $stmt = $db->prepare($sql);
-    $stmt->bindValue(':apiKey', $apiKey);
-    $result = $stmt->execute();
-    $user = $result->fetchArray(SQLITE3_ASSOC);
-
-    // If the user is not found, return an error
-    if (!$user) {
-        $response = [
-            "success" => false,
-            "title" => "Invalid API key"
-        ];
-        echo json_encode($response);
-        exit;
     }
 
     $userId = $user['id'];
@@ -130,8 +104,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $globalNotificationDays = $row['days'];
     }
 
-    foreach ($subscriptions as $subscription) {
-        $subscriptionToReturn = wallos_subscription_with_relations($db, $subscription);
+    foreach (wallos_batch_subscription_relations($db, (int) $userId, $subscriptions) as $subscription) {
+        $subscriptionToReturn = $subscription;
 
         if (isset($_REQUEST['convert_currency']) && $_REQUEST['convert_currency'] === 'true' && $canConvertCurrency && $subscription['currency_id'] != $userCurrencyId) {
             $subscriptionToReturn['price'] = getPriceConverted($subscription['price'], $subscription['currency_id'], $db, $userId);
@@ -170,10 +144,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" || $_SERVER["REQUEST_METHOD"] === "GET
         $currency = icalEscape(html_entity_decode((string) ($subscription['currency'] ?? ''), ENT_QUOTES, 'UTF-8'));
         $description = "Price: {$currency}{$subscription['price']}\\nCategory: {$category}\\nPayment Method: {$paymentMethod}\\nPayer: {$payer}\\nNotes: {$notes}";
         $dtstamp = gmdate('Ymd\THis\Z');
-        $dtstart = (new DateTime($subscription['next_payment']))->format('Ymd');
-        $dtend = (new DateTime($subscription['next_payment']))->format('Ymd');
+        $due = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $subscription['next_payment']);
+        if (!$due || $due->format('Y-m-d') !== $subscription['next_payment']) continue;
+        $dtstart = $due->format('Ymd');
+        // RFC 5545 uses an exclusive DTEND, including for all-day events.
+        $dtend = $due->modify('+1 day')->format('Ymd');
         $location = icalEscape(html_entity_decode((string) (isset($subscription['url']) ? $subscription['url'] : ''), ENT_QUOTES, 'UTF-8'));
-        $alarm_trigger = '-P' . $subscription['trigger'] . 'D';
+        $alarm_trigger = '-P' . max(0, (int) $subscription['trigger']) . 'D';
 
         $icsContent .= <<<ICS
         BEGIN:VEVENT

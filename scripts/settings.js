@@ -847,7 +847,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   if (document.getElementById("ai_type")) {
-    toggleAiInputs();
+    initializeAiProfiles();
   }
 
 });
@@ -1048,17 +1048,89 @@ var sortable = Sortable.create(el, {
   },
 });
 
+let aiProfiles = [];
+let aiProfileFetch = 0;
+const selectedAiProfileId = () => Number(document.getElementById("ai_profile")?.value || 0);
+
+function initializeAiProfiles() {
+  const selector = document.getElementById("ai_profile");
+  if (!selector) return;
+  const profiles = JSON.parse(document.getElementById("ai-profiles-data").textContent);
+  renderAiProfiles(profiles, profiles[0]?.id || 0);
+  selector.addEventListener("change", applyAiProfile);
+  document.getElementById("activateAiProfile").addEventListener("click", () => changeAiProfile("activate"));
+  document.getElementById("deleteAiProfile").addEventListener("click", event => {
+    if (window.confirm(event.currentTarget.dataset.confirm)) changeAiProfile("delete");
+  });
+  document.getElementById("ai_ollama_host").addEventListener("input", updateAiKeyHint);
+}
+
+function renderAiProfiles(profiles, id) {
+  aiProfiles = profiles;
+  const selector = document.getElementById("ai_profile");
+  selector.replaceChildren(...profiles.map(profile => new Option(
+    (profile.is_active ? selector.dataset.active + ' · ' : '') + profile.label, profile.id
+  )), new Option('＋ ' + selector.dataset.new, 0));
+  selector.value = String(id);
+  applyAiProfile();
+}
+
+function applyAiProfile() {
+  aiProfileFetch++;
+  const profile = aiProfiles.find(p => p.id === selectedAiProfileId());
+  document.getElementById("ai_profile_name").value = profile?.profile_name || "";
+  document.getElementById("ai_enabled").checked = Boolean(profile?.enabled);
+  document.getElementById("ai_type").value = profile?.type || "chatgpt";
+  document.getElementById("ai_api_key").value = "";
+  document.getElementById("ai_ollama_host").value = profile?.url || "";
+  document.getElementById("ai_model").value = profile?.model || "";
+  document.getElementById("ai_models").replaceChildren();
+  document.getElementById("ai_run_schedule").value = profile?.run_schedule || "manual";
+  document.getElementById("activateAiProfile").hidden = !profile || Boolean(profile.is_active);
+  document.getElementById("deleteAiProfile").hidden = !profile;
+  document.getElementById("runAiRecommendations").classList.toggle("hidden", !profile?.is_active || !profile?.enabled);
+  toggleAiInputs();
+}
+
+function updateAiKeyHint() {
+  const profile = aiProfiles.find(p => p.id === selectedAiProfileId());
+  const type = document.getElementById("ai_type").value;
+  const field = document.getElementById("ai_api_key");
+  const host = document.getElementById("ai_ollama_host").value.trim();
+  const saved = profile?.has_key && profile.type === type && (type !== "openai-compatible" || host === profile.url);
+  field.placeholder = saved ? field.dataset.saved : field.dataset.default;
+}
+
+async function changeAiProfile(action, fields = {}) {
+  const controls = document.querySelectorAll('#settings-ai input, #settings-ai select, #settings-ai button');
+  const disabled = Array.from(controls, element => element.disabled);
+  const profile_id = selectedAiProfileId();
+  controls.forEach(element => { element.disabled = true; });
+  try {
+    const data = await settingsPostJson('endpoints/ai/save_settings.php', {action, profile_id, ...fields});
+    if (!data.success) return showErrorMessage(data.message);
+    renderAiProfiles(data.profiles, data.selected_id);
+    showSuccessMessage(data.message);
+  } catch (error) {
+    showErrorMessage(getSettingsRequestErrorMessage(error, translate('unknown_error')));
+  } finally {
+    controls.forEach((element, index) => { element.disabled = disabled[index]; });
+  }
+}
+
 function fetch_ai_models() {
+  const request = ++aiProfileFetch;
   const endpoint = 'endpoints/ai/fetch_models.php';
   const type = document.querySelector("#ai_type").value;
   const api_key = document.querySelector("#ai_api_key").value.trim();
   const ollama_host = document.querySelector("#ai_ollama_host").value.trim();
-  const modelSelect = document.querySelector("#ai_model");
+  const modelSelect = document.querySelector("#ai_models");
 
-  settingsPostJson(endpoint, { type, api_key, ollama_host }, {
+  settingsPostJson(endpoint, { type, api_key, ollama_host, profile_id: selectedAiProfileId() }, {
     fallbackErrorMessage: translate('unknown_error'),
   })
     .then(data => {
+      if (request !== aiProfileFetch) return;
       if (data.success) {
         modelSelect.innerHTML = '';
         data.models.forEach(model => {
@@ -1067,16 +1139,25 @@ function fetch_ai_models() {
           option.textContent = model.name;
           modelSelect.appendChild(option);
         });
+        document.getElementById('ai_model').focus();
+        showSuccessMessage(translate('success'));
       } else {
         showErrorMessage(data.message);
       }
     })
     .catch(error => {
-      showErrorMessage(getSettingsRequestErrorMessage(error, translate('unknown_error')));
+      if (request === aiProfileFetch) showErrorMessage(getSettingsRequestErrorMessage(error, translate('unknown_error')));
     });
 }
 
-function toggleAiInputs() {
+function toggleAiInputs(reset = false) {
+  if (reset) {
+    aiProfileFetch++;
+    document.getElementById("ai_api_key").value = "";
+    document.getElementById("ai_models").replaceChildren();
+    document.getElementById("ai_model").value = "";
+  }
+  updateAiKeyHint();
   const type = document.getElementById("ai_type").value;
   const apiKeyInput = document.getElementById("ai_api_key");
   const apiKeyToggleButton = document.getElementById("toggleAiApiKey");
@@ -1138,32 +1219,15 @@ function saveAiSettingsButton() {
   const aiModel = document.querySelector("#ai_model").value;
   const aiRunSchedule = document.querySelector("#ai_run_schedule").value;
 
-  settingsPostJson('endpoints/ai/save_settings.php', {
+  return changeAiProfile("save", {
+    profile_name: document.getElementById("ai_profile_name").value.trim(),
     ai_enabled: aiEnabled,
     ai_type: aiType,
     api_key: aiApiKey,
     ollama_host: aiOllamaHost,
     model: aiModel,
     ai_run_schedule: aiRunSchedule,
-  }, {
-    fallbackErrorMessage: translate('unknown_error'),
-  })
-    .then(data => {
-      if (data.success) {
-        showSuccessMessage(data.message);
-        const runAiActionButton = document.querySelector("#runAiRecommendations");
-        if (data.enabled) {
-          runAiActionButton.classList.remove("hidden");
-        } else {
-          runAiActionButton.classList.add("hidden");
-        }
-      } else {
-        showErrorMessage(data.message);
-      }
-    })
-    .catch(error => {
-      showErrorMessage(getSettingsRequestErrorMessage(error, translate('unknown_error')));
-    });
+  });
 }
 
 function runAiRecommendations() {

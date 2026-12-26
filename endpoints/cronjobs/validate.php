@@ -18,9 +18,9 @@ if (PHP_SAPI !== 'cli') {
         die('Invalid CSRF token');
     }
 
-    $userId = isset($_SESSION['loggedin'], $_SESSION['userId']) && $_SESSION['loggedin'] === true
-        ? (int) $_SESSION['userId']
-        : 0;
+    require_once __DIR__ . '/../../includes/connect_endpoint_crontabs.php';
+    $state = wallos_auth_resolve_authenticated_user($db, ['session_only' => true]);
+    $userId = $state['authenticated'] ? $state['user_id'] : 0;
     if ($userId !== 1) {
         http_response_code(403);
         die('Unauthorized');

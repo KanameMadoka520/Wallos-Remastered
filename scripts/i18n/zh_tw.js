@@ -1,4 +1,9 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  csrf_session_changed: "登入工作階段已切換，未送出本次變更。請確認目前帳號後再試。",
+  paid_mark: "標記已付",
+  paid_undo: "復原上次標記",
+  paid_mark_hint: "僅在 Wallos 帳本中登記，不會實際扣款。",
+  paid_undo_hint: "移除上次標記產生的付款，並還原原到期日。",
   close: "關閉",
   screenshot_privacy_mode_blocked: "截圖隱私模式已啟用，請先關閉該模式再使用此功能。",
   ai_categories_title: "使用 AI 翻譯分類",

@@ -16,14 +16,22 @@ function wallos_period_date(DateTime $date)
 
 try {
     $statsSource = file_get_contents(__DIR__ . '/../includes/stats_calculations.php');
+    $snapshot = file_get_contents(__DIR__ . '/../includes/stats_snapshot.php');
+    $portable = file_get_contents(__DIR__ . '/../includes/subscription_list_data.php');
+    $native = file_get_contents(__DIR__ . '/../core/snapshot.go');
+    $analytics = file_get_contents(__DIR__ . '/../core/analytics.go');
     wallos_period_assert(
-        is_string($statsSource)
-        && preg_match('/SELECT[^"\r\n]*\bauto_renew\b[^"\r\n]*FROM subscriptions/', $statsSource) === 1,
-        'the statistics subscription query must load auto_renew for rolling forecasts'
+        str_contains($statsSource, 'wallos_stats_snapshot(')
+        && str_contains($snapshot, 'wallos_list_fallback_rows(')
+        && str_contains($portable, 'SELECT s.* FROM subscriptions s')
+        && str_contains($native, 's.auto_renew')
+        && str_contains($analytics, 'integer(r["auto_renew"])'),
+        'both statistics paths must load auto_renew for rolling forecasts'
     );
     wallos_period_assert(
-        substr_count($statsSource, 'wallos_budget_subscription_occurrences(') >= 3
-        && strpos($statsSource, 'new DateInterval(') === false,
+        str_contains($snapshot, 'wallos_budget_subscription_occurrences(')
+        && str_contains($analytics, 'sch.forecast(')
+        && !str_contains($statsSource, 'new DateInterval('),
         'monthly, yearly, and rolling statistics must share the anchored occurrence projection'
     );
 

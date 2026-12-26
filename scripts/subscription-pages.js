@@ -183,6 +183,7 @@
       ...pages.map((page) => ({
         filter: String(page.id),
         label: page.name || strings.fieldLabel,
+        color: page.color,
         count: Number(page.subscription_count || 0),
       })),
       {
@@ -198,6 +199,7 @@
         aria-pressed="${activeFilter === item.filter ? "true" : "false"}"
         data-subscription-action="select-page-filter"
         data-filter="${escapeHtml(item.filter)}">
+        ${item.color ? `<i class="page-color-dot" style="--page-color:${item.color}" aria-hidden="true"></i>` : ""}
         <span>${escapeHtml(item.label)}</span>
         <span class="section-count-badge">${Number(item.count || 0)}</span>
       </button>
@@ -248,6 +250,32 @@
     }
   }
 
+  function normalizeColor(value) {
+    return typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value) ? value.toLowerCase() : "";
+  }
+
+  function mountColorPicker(input, color = "") {
+    const template = document.getElementById("subscription-page-color-template");
+    if (!template || !input || input.parentElement.querySelector(".page-color-picker")) return;
+    const picker = template.content.firstElementChild.cloneNode(true);
+    const field = picker.querySelector("input");
+    const clear = picker.querySelector("button");
+    const updateColor = value => {
+      picker.dataset.color = normalizeColor(value);
+      field.value = picker.dataset.color || "#8465da";
+      picker.style.setProperty("--page-color", picker.dataset.color || "transparent");
+      clear.disabled = !picker.dataset.color;
+    };
+    updateColor(color);
+    field.addEventListener("input", () => updateColor(field.value));
+    clear.addEventListener("click", () => updateColor(""));
+    input.after(picker);
+  }
+
+  function selectedColor(input) {
+    return normalizeColor(input.parentElement.querySelector(".page-color-picker")?.dataset.color);
+  }
+
   function renderManagerList() {
     const list = document.getElementById("subscription-pages-manager-list");
     if (!list) {
@@ -286,6 +314,9 @@
       </div>
     `).join("");
 
+    list.querySelectorAll(".subscription-page-name-input").forEach((input, index) => {
+      mountColorPicker(input, pages[index].color);
+    });
     initializeManagerSortable();
   }
 
@@ -310,6 +341,7 @@
       ? payload.pages.map((page) => ({
         id: Number(page.id || 0),
         name: String(page.name || ""),
+        color: normalizeColor(page.color),
         sort_order: Number(page.sort_order || 0),
         subscription_count: Number(page.subscription_count || 0),
       }))
@@ -680,9 +712,10 @@
       return;
     }
 
-    submitAction({ action: "create", name: input.value.trim() }, { selectedValue: getDefaultSelection() })
+    submitAction({ action: "create", name: input.value.trim(), color: selectedColor(input) }, { selectedValue: getDefaultSelection() })
       .then(() => {
         input.value = "";
+        input.parentElement.querySelector(".page-color-clear")?.click();
       })
       .catch(() => {});
   }
@@ -699,7 +732,7 @@
     }
 
     submitAction(
-      { action: "update", page_id: pageId, name: input.value },
+      { action: "update", page_id: pageId, name: input.value, color: selectedColor(input) },
       { selectedValue: getDefaultSelection() }
     ).finally(() => {
       if (button) {
@@ -733,6 +766,7 @@
   }
 
   function initialize(options = {}) {
+    mountColorPicker(document.getElementById("subscription-page-create-name"));
     if (typeof options.fetchSubscriptions === "function") {
       fetchSubscriptionsHandler = options.fetchSubscriptions;
     }

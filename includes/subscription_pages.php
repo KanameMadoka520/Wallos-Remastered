@@ -124,12 +124,17 @@ function wallos_get_next_subscription_page_sort_order($db, $userId)
     return max(1, (int) ($row['next_sort_order'] ?? 1));
 }
 
+function wallos_subscription_page_color($color): string
+{
+    return is_string($color) && preg_match('/^#[0-9a-f]{6}$/iD', $color) ? strtolower($color) : '';
+}
+
 function wallos_get_subscription_pages($db, $userId)
 {
     $pages = [];
 
     $stmt = $db->prepare('
-        SELECT id, user_id, name, sort_order, created_at, updated_at
+        SELECT id, user_id, name, color, sort_order, created_at, updated_at
         FROM subscription_pages
         WHERE user_id = :user_id
         ORDER BY sort_order ASC, id ASC
@@ -142,6 +147,7 @@ function wallos_get_subscription_pages($db, $userId)
             'id' => (int) ($row['id'] ?? 0),
             'user_id' => (int) ($row['user_id'] ?? 0),
             'name' => (string) ($row['name'] ?? ''),
+            'color' => wallos_subscription_page_color($row['color'] ?? ''),
             'sort_order' => (int) ($row['sort_order'] ?? 0),
             'created_at' => (string) ($row['created_at'] ?? ''),
             'updated_at' => (string) ($row['updated_at'] ?? ''),

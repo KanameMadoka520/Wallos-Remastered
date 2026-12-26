@@ -34,7 +34,7 @@ if (empty($effective['smtp_address']) || $port === false || $port < 1 || $port >
     || !in_array($encryption, ['none', 'tls', 'ssl'], true)) {
     die(json_encode(['success' => false, 'message' => translate('fill_all_fields', $i18n)]));
 }
-if (!validate_smtp_host($effective['smtp_address'], $port, $db)) {
+if (!validate_smtp_host($effective['smtp_address'], $port, $db, 1)) {
     die(json_encode(['success' => false, 'message' => 'Security Error: invalid SMTP target.']));
 }
 $result = true;

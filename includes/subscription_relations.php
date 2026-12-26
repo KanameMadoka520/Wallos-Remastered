@@ -99,7 +99,9 @@ function wallos_subscription_with_relations($db, array $subscription)
 
 function wallos_subscription_relation_names($db, array $subscription, $kind, array $lookup)
 {
-    return implode(', ', array_map(static function ($id) use ($lookup) { return (string) ($lookup[$id]['name'] ?? ''); }, wallos_subscription_relation_ids($db, $subscription, $kind)));
+    $key = wallos_subscription_relation_config($kind)[4];
+    $ids = $subscription[$key] ?? wallos_subscription_relation_ids($db, $subscription, $kind);
+    return implode(', ', array_map(static fn ($id) => (string) ($lookup[$id]['name'] ?? ''), $ids));
 }
 
 /** Current assignment share in a filtered statistics view; never changes a ledger row. */
@@ -108,8 +110,37 @@ function wallos_subscription_relation_filter_share($db, array $subscription, arr
     $share = 1.0;
     foreach (['payer' => 'member', 'category' => 'category'] as $kind => $filter) {
         if (!isset($filters[$filter])) continue;
-        $ids = wallos_subscription_relation_ids($db, $subscription, $kind);
+        $ids = $subscription[wallos_subscription_relation_config($kind)[4]]
+            ?? wallos_subscription_relation_ids($db, $subscription, $kind);
         $share *= in_array((int) $filters[$filter], $ids, true) ? 1 / max(1, count($ids)) : 0;
     }
     return $share;
+}
+
+/** Enrich only server-selected rows. Write validation always reads live links. */
+function wallos_batch_subscription_relations(SQLite3 $db, int $userId, array $rows): array
+{
+    foreach (['payer', 'category'] as $kind) {
+        [$link, $column, $refs, $scalar, $key] = wallos_subscription_relation_config($kind);
+        $map = [];
+        foreach ($rows as $item) {
+            $primary = (int) ($item[$scalar] ?? 0);
+            $map[(int) $item['id']] = $primary > 0 ? [$primary] : [];
+        }
+        if ($map && $db->querySingle("SELECT 1 FROM sqlite_master WHERE type='table' AND name='$link'")) {
+            $stmt = $db->prepare("SELECT r.subscription_id,r.$column AS ref_id FROM $link r
+                JOIN subscriptions s ON s.id=r.subscription_id AND s.user_id=:uid
+                JOIN $refs ref ON ref.id=r.$column AND ref.user_id=s.user_id
+                ORDER BY r.subscription_id,r.position,r.$column");
+            $stmt->bindValue(':uid', $userId, SQLITE3_INTEGER);
+            $result = $stmt->execute();
+            while ($r = $result->fetchArray(SQLITE3_ASSOC)) {
+                $id = (int) $r['subscription_id'];
+                $ref = (int) $r['ref_id'];
+                if (isset($map[$id]) && !in_array($ref, $map[$id], true)) $map[$id][] = $ref;
+            }
+        }
+        foreach ($rows as $i => $row) $rows[$i][$key] = $map[(int) $row['id']];
+    }
+    return $rows;
 }

@@ -7,6 +7,7 @@ require_once __DIR__ . '/subscription_price_rules.php';
 require_once __DIR__ . '/currency_rates.php';
 require_once __DIR__ . '/inputvalidation.php';
 require_once __DIR__ . '/subscription_relations.php';
+require_once __DIR__ . '/icon_sprite.php';
 
 function getBillingCycle($cycle, $frequency, $i18n)
 {
@@ -32,40 +33,12 @@ function getBillingCycle($cycle, $frequency, $i18n)
     }
 }
 
-function getSubscriptionProgress($cycle, $frequency, $next_payment)
+function getSubscriptionProgress(array $subscription): int
 {
-    $cycle = (int) $cycle;
-    $frequency = max(1, (int) $frequency);
-    if ($cycle === 5) {
-        return 0;
-    }
-
-    $nextPaymentDate = new DateTime($next_payment);
-    $currentDate = new DateTime('now');
-
-    $paymentCycleDays = 30; // Default to monthly
-    if ($cycle === 1) {
-        $paymentCycleDays = 1 * $frequency;
-    } else if ($cycle === 2) {
-        $paymentCycleDays = 7 * $frequency;
-    } else if ($cycle === 3) {
-        $paymentCycleDays = 30 * $frequency;
-    } else if ($cycle === 4) {
-        $paymentCycleDays = 365 * $frequency;
-    }
-
-    $lastPaymentDate = clone $nextPaymentDate;
-    $lastPaymentDate->modify("-$paymentCycleDays days");
-
-    $totalCycleDays = $lastPaymentDate->diff($nextPaymentDate)->days;
-    $daysSinceLastPayment = $lastPaymentDate->diff($currentDate)->days;
-
-    $subscriptionProgress = 0;
-    if ($totalCycleDays > 0) {
-        $subscriptionProgress = ($daysSinceLastPayment / $totalCycleDays) * 100;
-    }
-
-    return floor($subscriptionProgress);
+    $window = wallos_get_subscription_cycle_window($subscription);
+    if (empty($window['available'])) return 0;
+    $days = max(1, (int) $window['total_days']);
+    return intdiv(100 * ($days - (int) $window['remaining_days']), $days);
 }
 
 function getPricePerMonth($cycle, $frequency, $price)
@@ -154,27 +127,20 @@ function formatDate($date, $lang = 'en')
         return $dateTime->format('Y年n月j日');
     }
 
-    $dateFormat = 'MMM d, yyyy';
-
-    if (!in_array($lang, ResourceBundle::getLocales(''))) {
-        $lang = 'en';
+    static $formatters = [];
+    if (!isset($formatters[$lang])) {
+        $locale = in_array($lang, ResourceBundle::getLocales(''), true) ? $lang : 'en';
+        $formatters[$lang] = new IntlDateFormatter($locale, IntlDateFormatter::SHORT, IntlDateFormatter::NONE,
+            null, null, 'MMM d, yyyy');
     }
-
-    $formatter = new IntlDateFormatter(
-        $lang,
-        IntlDateFormatter::SHORT,
-        IntlDateFormatter::NONE,
-        null,
-        null,
-        $dateFormat
-    );
-
+    $formatter = $formatters[$lang];
     return $formatter->format($dateTime);
 }
 
 function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n, $colorTheme, $imagePath, $disabledToBottom, $mobileNavigation, $showSubscriptionProgress, $currencies, $lang)
 {
-    global $db;
+    global $db, $settings;
+    $hidePaidActions = function_exists('wallos_screenshot_privacy_enabled') && wallos_screenshot_privacy_enabled($settings ?? []);
     // Text stored via validate() is still HTML-escaped in the database. Decode
     // it once up front so the render-time escaping below stays single-encoding.
     foreach ($subscriptions as $index => $subscription) {
@@ -192,7 +158,7 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
 
     if ($sort === "price") {
         usort($subscriptions, function ($a, $b) {
-            return $a['price'] < $b['price'] ? 1 : -1;
+            return $b['price'] <=> $a['price'];
         });
         if ($disabledToBottom === 'true') {
             usort($subscriptions, function ($a, $b) {
@@ -260,26 +226,26 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                 <div class="mobile-actions" data-id="<?= $subscription['id'] ?>">
                     <button class="mobile-action-clone"></button>
                     <button class="mobile-action-clone" data-subscription-action="clone-subscription" data-subscription-id="<?= (int) $subscription['id'] ?>">
-                        <?php include $imagePath . "images/siteicons/svg/mobile-menu/clone.php"; ?>
+                        <?php wallos_icon('mobile-menu/clone'); ?>
                         Clone
                     </button>
                     <button class="mobile-action-delete" data-subscription-action="delete-subscription" data-subscription-id="<?= (int) $subscription['id'] ?>">
-                        <?php include $imagePath . "images/siteicons/svg/mobile-menu/delete.php"; ?>
+                        <?php wallos_icon('mobile-menu/delete'); ?>
                         Delete
                     </button>
                     <?php
                     if (empty($subscription['inactive']) && $subscription['auto_renew'] != 1 && empty($subscription['one_time'])) {
                         ?>
                         <button class="mobile-action-renew" data-subscription-action="renew-subscription" data-subscription-id="<?= (int) $subscription['id'] ?>"
-                            data-expected-due-date="<?= htmlspecialchars($subscription['next_payment'], ENT_QUOTES, 'UTF-8') ?>">
-                            <?php include $imagePath . "images/siteicons/svg/mobile-menu/renew.php"; ?>
+                            data-expected-due-date="<?= htmlspecialchars($subscription['due_date'] ?? $subscription['next_payment'], ENT_QUOTES, 'UTF-8') ?>">
+                            <?php wallos_icon('mobile-menu/renew'); ?>
                             Renew
                         </button>
                         <?php
                     }
                     ?>
                     <button class="mobile-action-edit" data-subscription-action="open-edit-subscription" data-subscription-id="<?= (int) $subscription['id'] ?>">
-                        <?php include $imagePath . "images/siteicons/svg/mobile-menu/edit.php"; ?>
+                        <?php wallos_icon('mobile-menu/edit'); ?>
                         Edit
                     </button>
                 </div>
@@ -336,7 +302,7 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                             <?php endif; ?>
                             <?php
                         } else {
-                            include $imagePath . "images/siteicons/svg/logo.php";
+                            wallos_icon('logo');
                         }
                         ?>
                     </span>
@@ -353,9 +319,9 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                             : ($subscription['auto_renew'] ? translate("automatically_renews", $i18n) : translate("manual_renewal", $i18n)) ?>">
                         <?php
                         if (empty($subscription['one_time']) && $subscription['auto_renew']) {
-                            include $imagePath . "images/siteicons/svg/automatic.php";
+                            wallos_icon('automatic');
                         } elseif (empty($subscription['one_time'])) {
-                            include $imagePath . "images/siteicons/svg/manual.php";
+                            wallos_icon('manual');
                         }
                         ?>
                         <?= $subscription['billing_cycle'] ?>
@@ -396,17 +362,17 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                     <ul class="actions">
                         <li class="edit" title="<?= translate('edit_subscription', $i18n) ?>" data-subscription-action="open-edit-subscription"
                             data-subscription-id="<?= (int) $subscription['id'] ?>">
-                            <?php include $imagePath . "images/siteicons/svg/edit.php"; ?>
+                            <?php wallos_icon('edit'); ?>
                             <?= translate('edit_subscription', $i18n) ?>
                         </li>
                         <li class="delete" title="<?= translate('delete', $i18n) ?>" data-subscription-action="delete-subscription"
                             data-subscription-id="<?= (int) $subscription['id'] ?>">
-                            <?php include $imagePath . "images/siteicons/svg/delete.php"; ?>
+                            <?php wallos_icon('delete'); ?>
                             <?= translate('delete', $i18n) ?>
                         </li>
                         <li class="clone" title="<?= translate('clone', $i18n) ?>" data-subscription-action="clone-subscription"
                             data-subscription-id="<?= (int) $subscription['id'] ?>">
-                            <?php include $imagePath . "images/siteicons/svg/clone.php"; ?>
+                            <?php wallos_icon('clone'); ?>
                             <?= translate('clone', $i18n) ?>
                         </li>
                         <?php
@@ -414,8 +380,8 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                             ?>
                             <li class="renew" title="<?= translate('renew', $i18n) ?>" data-subscription-action="renew-subscription"
                                 data-subscription-id="<?= (int) $subscription['id'] ?>"
-                                data-expected-due-date="<?= htmlspecialchars($subscription['next_payment'], ENT_QUOTES, 'UTF-8') ?>">
-                                <?php include $imagePath . "images/siteicons/svg/renew.php"; ?>
+                                data-expected-due-date="<?= htmlspecialchars($subscription['due_date'] ?? $subscription['next_payment'], ENT_QUOTES, 'UTF-8') ?>">
+                                <?php wallos_icon('renew'); ?>
                                 <?= translate('renew', $i18n) ?>
                             </li>
                             <?php
@@ -425,11 +391,11 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                 </div>
                 <div class="subscription-secondary">
                     <span
-                        class="name"><?php include $imagePath . "images/siteicons/svg/subscription.php"; ?><?= htmlspecialchars($subscription['name'], ENT_QUOTES, 'UTF-8') ?></span>
+                        class="name"><?php wallos_icon('subscription'); ?><?= htmlspecialchars($subscription['name'], ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="payer_user"
-                        title="<?= translate('paid_by', $i18n) ?>"><?php include $imagePath . "images/siteicons/svg/payment.php"; ?><?= htmlspecialchars(wallos_subscription_relation_names($db, $subscription, 'payer', $members), ENT_QUOTES, 'UTF-8') ?></span>
+                        title="<?= translate('paid_by', $i18n) ?>"><?php wallos_icon('payment'); ?><?= htmlspecialchars(wallos_subscription_relation_names($db, $subscription, 'payer', $members), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="category"
-                        title="<?= translate('category', $i18n) ?>"><?php include $imagePath . "images/siteicons/svg/category.php"; ?><?= htmlspecialchars(wallos_subscription_relation_names($db, $subscription, 'category', $categories), ENT_QUOTES, 'UTF-8') ?></span>
+                        title="<?= translate('category', $i18n) ?>"><?php wallos_icon('category'); ?><?= htmlspecialchars(wallos_subscription_relation_names($db, $subscription, 'category', $categories), ENT_QUOTES, 'UTF-8') ?></span>
                     <?php
                     if ($subscription['url'] != "") {
                         $url = $subscription['url'];
@@ -438,7 +404,7 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                         }
                         ?>
                         <span class="url" title="<?= translate('external_url', $i18n) ?>"><a href="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>" target="_blank"
-                                rel="noreferrer"><?php include $imagePath . "images/siteicons/svg/web.php"; ?></a></span>
+                                rel="noreferrer"><?php wallos_icon('web'); ?></a></span>
                         <?php
                     }
                     ?>
@@ -452,7 +418,7 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                     ?>
                     <div class="subscription-notes">
                         <div class="subscription-notes-marker">
-                            <?php include $imagePath . "images/siteicons/svg/notes.php"; ?>
+                            <?php wallos_icon('notes'); ?>
                         </div>
                         <div class="subscription-markdown subscription-notes-content">
                             <?= wallos_render_markdown($subscription['notes']) ?>
@@ -591,6 +557,21 @@ function printSubscriptions($subscriptions, $sort, $categories, $members, $i18n,
                             <?= translate('subscription_payment_history', $i18n) ?>
                         </span>
                         <div class="subscription-payment-record-actions">
+                        <?php if (!$hidePaidActions && empty($subscription['inactive']) && !empty($subscription['due_date'])) {
+                            $undoId = (int) ($subscription['undo_payment_id'] ?? 0);
+                            if (empty($subscription['due_paid'])) { ?>
+                            <button type="button" class="button secondary-button thin subscription-payment-record-button"
+                                data-paid-action="mark" data-subscription-id="<?= (int) $subscription['id'] ?>"
+                                data-expected-due-date="<?= htmlspecialchars($subscription['due_date'], ENT_QUOTES, 'UTF-8') ?>">
+                                <i class="fa-solid fa-circle-check"></i><span><?= translate('paid_mark', $i18n) ?></span>
+                            </button>
+                            <?php } if ($undoId) { ?>
+                            <button type="button" class="button secondary-button thin subscription-payment-record-button"
+                                data-paid-action="undo" data-subscription-id="<?= (int) $subscription['id'] ?>" data-payment-id="<?= $undoId ?>"
+                                data-expected-due-date="<?= htmlspecialchars($subscription['due_date'], ENT_QUOTES, 'UTF-8') ?>">
+                                <i class="fa-solid fa-rotate-left"></i><span><?= translate('paid_undo', $i18n) ?></span>
+                            </button>
+                            <?php } } ?>
                         <button type="button" class="button secondary-button thin subscription-payment-record-button"
                             data-subscription-action="open-payment-history" data-subscription-id="<?= (int) $subscription['id'] ?>">
                             <i class="fa-solid fa-clock-rotate-left"></i>

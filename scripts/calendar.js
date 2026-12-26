@@ -24,32 +24,7 @@ function currentMoth() {
 }
 
 function syncCalendarJumpControls(shouldNavigate = false) {
-  const container = document.getElementById('calendar-nav-jump');
-  const yearSelect = document.getElementById('calendarYearSelect');
-  const monthSelect = document.getElementById('calendarMonthSelect');
-
-  if (!container || !yearSelect || !monthSelect) {
-    return;
-  }
-
-  const currentYear = Number(container.dataset.currentYear || 0);
-  const currentMonth = Number(container.dataset.currentMonth || 1);
-  const selectedYear = Number(yearSelect.value || currentYear);
-
-  Array.from(monthSelect.options).forEach((option) => {
-    const monthValue = Number(option.value || 0);
-    option.disabled = selectedYear === currentYear && monthValue < currentMonth;
-  });
-
-  let selectionAdjusted = false;
-  if (monthSelect.selectedOptions.length > 0 && monthSelect.selectedOptions[0].disabled) {
-    monthSelect.value = String(currentMonth);
-    selectionAdjusted = true;
-  }
-
-  if (shouldNavigate || selectionAdjusted) {
-    goToCalendarDate();
-  }
+  if (shouldNavigate) goToCalendarDate();
 }
 
 function goToCalendarDate() {
@@ -71,7 +46,16 @@ function closeSubscriptionModal() {
     if (calendarModalTrigger?.isConnected) calendarModalTrigger.focus({ preventScroll: true });
 }
 
-function openSubscriptionModal(subscriptionId) {
+let calendarRequest = 0;
+function calendarText(value) {
+  const decoded = decodeHtmlEntities(String(value ?? ''));
+  const span = document.createElement('span');
+  span.textContent = decoded;
+  return span.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+function openSubscriptionModal(subscriptionId, selectedDay) {
+    const request = ++calendarRequest;
     calendarModalTrigger = document.activeElement;
     const modal = document.getElementById('subscriptionModal');
     const modalContent = document.getElementById('subscriptionModalContent');
@@ -82,33 +66,40 @@ function openSubscriptionModal(subscriptionId) {
         fallbackErrorMessage: translate('error')
       })
       .then(data => {
+        if (request !== calendarRequest) return;
         if (data.success && data.data) {
           const subscription = window.WallosScreenshotPrivacy?.sanitizeSubscription?.(data.data, "calendar") || data.data;
+          const view = { ...subscription };
+          for (const key of ['name', 'category', 'payer_user', 'payment_method', 'currency', 'price']) {
+            view[key] = calendarText(subscription[key]);
+          }
           const subscriptionLogo = window.WallosScreenshotPrivacy?.isEnabled?.()
             ? window.WallosScreenshotPrivacy.fakeIcon(`subscription:${subscription.id}`)
-            : (subscription.logo ? `images/uploads/logos/${subscription.logo}` : "");
+            : (subscription.logo ? `images/uploads/logos/${encodeURIComponent(subscription.logo)}` : "");
           const html = `
             <div class="modal-header">
-                <h3>${subscription.name}</h3>
+                <h3>${view.name}</h3>
                 <button type="button" class="close-modal" aria-label="${translate('close')}" onclick="closeSubscriptionModal()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="modal-body">
                 ${subscriptionLogo ? `<div class="subscription-logo">
-                <img src="${subscriptionLogo}" alt="${subscription.name}">
+                <img src="${subscriptionLogo}" alt="${view.name}">
                 </div>` : ''}
                 <div class="subscription-info">
-                ${subscription.price ? `<p><strong>${translate('price')}:</strong> ${subscription.currency}${subscription.price}</p>` : ''}
-                ${subscription.category ? `<p><strong>${translate('category')}:</strong> ${subscription.category}</p>` : ''}
-                ${subscription.payer_user ? `<p><strong>${translate('paid_by')}:</strong> ${subscription.payer_user}</p>` : ''}
-                ${subscription.payment_method ? `<p><strong>${translate('payment_method')}:</strong> ${subscription.payment_method}</p>` : ''}
+                ${subscription.price ? `<p><strong>${translate('price')}:</strong> ${view.currency}${view.price}</p>` : ''}
+                ${subscription.category ? `<p><strong>${translate('category')}:</strong> ${view.category}</p>` : ''}
+                ${subscription.payer_user ? `<p><strong>${translate('paid_by')}:</strong> ${view.payer_user}</p>` : ''}
+                ${subscription.payment_method ? `<p><strong>${translate('payment_method')}:</strong> ${view.payment_method}</p>` : ''}
                 ${subscription.notes_html ? `<div class="calendar-subscription-notes"><strong>${translate('notes')}:</strong><div class="subscription-markdown">${subscription.notes_html}</div></div>` : ''}
                 </div>
             </div>
+            <div class="paid-actions" id="calendar-paid-actions"></div>
             <div class="modal-footer">
                 <button class="button tiny" data-subscription-action="export-subscription-calendar"
                   onclick="exportCalendar(${subscription.id})">${translate('export')}</button>
             </div>`;
           modalContent.innerHTML = html;
+          window.WallosPaid?.mount(modalContent.querySelector('#calendar-paid-actions'), subscription, selectedDay);
           modal.classList.add('is-open');
           modalContent.querySelector('.close-modal')?.focus({ preventScroll: true });
         } else {
@@ -161,18 +152,52 @@ function exportCalendar(subscriptionId) {
 }
 
 function showExportPopup() {
-  const host = window.location.href;
-  const apiPath = "api/subscriptions/get_ical_feed.php";
-  const apiKey = document.getElementById('apiKey').value;
-  const queryParams = `?api_key=${apiKey}`;
-  const fullUrl = host.replace('calendar.php', apiPath) + queryParams;
-  document.getElementById('iCalendarUrl').value = fullUrl;
-  document.getElementById('subscriptions_calendar').classList.add('is-open');
+  const panel = document.getElementById('subscriptions_calendar');
+  if (!panel) return;
+  panel.classList.add('is-open');
+  panel.querySelector('[data-action="rotate"]').focus();
 }
 
 function closePopup() {
-  document.getElementById('subscriptions_calendar').classList.remove('is-open');
+  const panel = document.getElementById('subscriptions_calendar');
+  if (!panel) return;
+  panel.classList.remove('is-open');
+  panel.querySelector('.calendar-link-output').hidden = true;
+  panel.querySelector('#iCalendarUrl').value = '';
+  document.querySelector('.export-ical')?.focus();
 }
+
+document.querySelector('#subscriptions_calendar .calendar-link-actions')?.addEventListener('click', async event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button || button.disabled) return;
+  const panel = event.currentTarget.closest('#subscriptions_calendar');
+  const revoke = panel.querySelector('[data-action="revoke"]');
+  if (!revoke.hidden && !window.confirm(panel.dataset.confirm)) return;
+  const buttons = panel.querySelectorAll('button[data-action]');
+  buttons.forEach(item => { item.disabled = true; });
+  try {
+    const data = await wallosPostForm('endpoints/user/calendar_token.php', {action: button.dataset.action});
+    if (!data.success) throw new Error(data.message || translate('unknown_error'));
+    const active = Boolean(data.token);
+    panel.querySelector('[data-create]').hidden = active;
+    panel.querySelector('[data-replace]').hidden = !active;
+    revoke.hidden = !active;
+    const field = panel.querySelector('#iCalendarUrl');
+    field.value = '';
+    if (active && panel.classList.contains('is-open')) {
+      const feed = new URL('api/subscriptions/get_ical_feed.php', window.location.href);
+      feed.searchParams.set('token', data.token);
+      field.value = feed.href;
+    }
+    panel.querySelector('.calendar-link-output').hidden = !field.value;
+    if (field.value) field.select();
+    else if (!active) showSuccessMessage(translate('success'));
+  } catch (error) {
+    showErrorMessage(error.message || translate('unknown_error'));
+  } finally {
+    buttons.forEach(item => { item.disabled = false; });
+  }
+});
 
 function copyToClipboard() {
   const urlField = document.getElementById('iCalendarUrl');
@@ -196,9 +221,10 @@ document.querySelector('.calendar-body')?.addEventListener('keydown', (event) =>
   const tile = event.target.closest('.calendar-subscription-title[data-subscription-id]');
   if (!tile || !['Enter', ' '].includes(event.key)) return;
   event.preventDefault();
-  openSubscriptionModal(Number(tile.dataset.subscriptionId));
+  openSubscriptionModal(Number(tile.dataset.subscriptionId), tile.dataset.occurrence);
 });
 
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.getElementById('subscriptions_calendar')?.classList.contains('is-open')) closePopup();
   if (event.key === 'Escape' && document.getElementById('subscriptionModal')?.classList.contains('is-open')) closeSubscriptionModal();
 });

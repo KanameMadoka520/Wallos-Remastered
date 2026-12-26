@@ -140,7 +140,7 @@ function wallos_logo_catalog_fetch($url)
     if (defined('CURLOPT_PROTOCOLS')) {
         curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
     }
-    $ok = curl_exec($ch);
+    $ok = wallos_http_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
     return $ok !== false && $status === 200 && $body !== '' ? $body : null;

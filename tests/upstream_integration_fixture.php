@@ -23,7 +23,7 @@ $db->exec("INSERT INTO payment_methods(id,name,icon,user_id) VALUES(200,'Foreign
 $credentials = ['username'=>'agent-ui-test','password'=>$password,'sessions'=>[]];
 foreach ([1=>'wallos-upstream-owner',2=>'wallos-upstream-other'] as $id=>$session) {
     session_id($session);session_start();
-    $_SESSION=['loggedin'=>true,'userId'=>$id,'username'=>$id===1?'agent-ui-test':'upstream-test-2','main_currency'=>$id===1?100:200];
+    $_SESSION=['session_version'=>$db->querySingle('SELECT session_version FROM user WHERE id='.(int)$id),'loggedin'=>true,'userId'=>$id,'username'=>$id===1?'agent-ui-test':'upstream-test-2','main_currency'=>$id===1?100:200];
     $credentials['sessions'][(string)$id]=['id'=>$session,'csrf'=>generate_csrf_token()];
     session_write_close();
 }

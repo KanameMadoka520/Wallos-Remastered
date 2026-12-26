@@ -9,7 +9,7 @@ if (!in_array($runType, ['weekly', 'monthly'], true)) $runType = 'weekly';
 if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 // Materialize account IDs before inner reads. A broken/blocked provider only fails its own account.
-$stmt = $db->prepare("SELECT DISTINCT a.user_id FROM ai_settings a JOIN user u ON u.id=a.user_id WHERE a.enabled=1 AND a.model!='' AND a.run_schedule=:schedule AND u.account_status='active' ORDER BY a.user_id");
+$stmt = $db->prepare("SELECT DISTINCT a.user_id FROM ai_settings a JOIN user u ON u.id=a.user_id WHERE a.is_active=1 AND a.enabled=1 AND a.model!='' AND a.run_schedule=:schedule AND u.account_status='active' ORDER BY a.user_id");
 $stmt->bindValue(':schedule', $runType, SQLITE3_TEXT);
 $result = $stmt->execute();
 $userIds = [];

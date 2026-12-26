@@ -75,7 +75,7 @@ function getLogoFromUrl($url, $uploadDir, $name, $settings, $i18n)
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
         curl_setopt($ch, CURLOPT_RESOLVE, ["$host:$port:$ip"]);
 
-        $imageData = curl_exec($ch);
+        $imageData = wallos_http_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         if ($httpCode >= 300 && $httpCode < 400) {

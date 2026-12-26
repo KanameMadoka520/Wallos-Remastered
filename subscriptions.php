@@ -17,16 +17,6 @@ require_once 'includes/subscription_relations.php';
 
 include_once 'includes/list_subscriptions.php';
 
-$sort = "manual_order";
-$sortOrder = $sort;
-
-if ($settings['disabledToBottom'] === 'true') {
-  $sql = "SELECT * FROM subscriptions WHERE user_id = :userId AND lifecycle_status = :lifecycle_status ORDER BY inactive ASC, sort_order ASC, next_payment ASC";
-} else {
-  $sql = "SELECT * FROM subscriptions WHERE user_id = :userId AND lifecycle_status = :lifecycle_status ORDER BY sort_order ASC, next_payment ASC, inactive ASC";
-}
-
-$params = array();
 $currentSubscriptionPageFilter = wallos_resolve_subscription_page_filter(
   $db,
   $userId,
@@ -40,132 +30,12 @@ $subscriptionPagesPayload = wallos_get_subscription_pages_payload(
 $subscriptionPages = $subscriptionPagesPayload['pages'];
 $subscriptionPageCounts = $subscriptionPagesPayload['counts'];
 
-if (isset($_COOKIE['sortOrder']) && $_COOKIE['sortOrder'] != "") {
-  $sort = $_COOKIE['sortOrder'] ?? 'manual_order';
-}
-
-$sortOrder = $sort;
-$allowedSortCriteria = ['manual_order', 'name', 'id', 'next_payment', 'price', 'payment_total_main', 'remaining_value', 'payer_user_id', 'category_id', 'payment_method_id', 'inactive', 'alphanumeric', 'renewal_type'];
-$order = ($sort == "price" || $sort == "id" || $sort == "payment_total_main" || $sort == "remaining_value") ? "DESC" : "ASC";
-
-if ($sort == "alphanumeric") {
-  $sort = "name";
-}
-
-if (!in_array($sort, $allowedSortCriteria)) {
-  $sort = "manual_order";
-}
-
-if ($sort == "renewal_type") {
-  $sort = "auto_renew";
-}
-
-if ($sort == "manual_order") {
-  $sort = "sort_order";
-}
-
-if ($sort == "payment_total_main" || $sort == "remaining_value") {
-  $sort = "sort_order";
-}
-
-$sql = "SELECT * FROM subscriptions WHERE user_id = :userId AND lifecycle_status = :lifecycle_status";
-wallos_append_subscription_page_filter_clause($sql, $params, $currentSubscriptionPageFilter, 'subscription_page');
-
-if (isset($_GET['member'])) {
-  $memberIds = explode(',', $_GET['member']);
-  $placeholders = array_map(function ($key) {
-    return ":member{$key}";
-  }, array_keys($memberIds));
-
-  $sql .= " AND (payer_user_id IN (" . implode(',', $placeholders) . ") OR EXISTS (SELECT 1 FROM subscription_payers r WHERE r.subscription_id=subscriptions.id AND r.payer_id IN (" . implode(',', $placeholders) . ")))";
-
-  foreach ($memberIds as $key => $memberId) {
-    $params[":member{$key}"] = $memberId;
-  }
-}
-
-if (isset($_GET['category'])) {
-  $categoryIds = explode(',', $_GET['category']);
-  $placeholders = array_map(function ($key) {
-    return ":category{$key}";
-  }, array_keys($categoryIds));
-
-  $sql .= " AND (category_id IN (" . implode(',', $placeholders) . ") OR EXISTS (SELECT 1 FROM subscription_categories r WHERE r.subscription_id=subscriptions.id AND r.category_id IN (" . implode(',', $placeholders) . ")))";
-
-  foreach ($categoryIds as $key => $categoryId) {
-    $params[":category{$key}"] = $categoryId;
-  }
-}
-
-if (isset($_GET['payment'])) {
-  $paymentIds = explode(',', $_GET['payment']);
-  $placeholders = array_map(function ($key) {
-    return ":payment{$key}";
-  }, array_keys($paymentIds));
-
-  $sql .= " AND payment_method_id IN (" . implode(',', $placeholders) . ")";
-
-  foreach ($paymentIds as $key => $paymentId) {
-    $params[":payment{$key}"] = $paymentId;
-  }
-}
-
-if (!isset($settings['hideDisabledSubscriptions']) || $settings['hideDisabledSubscriptions'] !== 'true') {
-  if (isset($_GET['state']) && $_GET['state'] != "") {
-    $sql .= " AND inactive = :inactive";
-    $params[':inactive'] = $_GET['state'];
-  }
-}
-
-if (isset($_GET['renewalType']) && $_GET['renewalType'] != "") {
-  if ($_GET['renewalType'] === 'onetime') {
-    $sql .= " AND cycle = 5";
-  } elseif (in_array((string) $_GET['renewalType'], ['0', '1'], true)) {
-    $sql .= " AND auto_renew = :auto_renew AND cycle != 5";
-    $params[':auto_renew'] = (int) $_GET['renewalType'];
-  }
-}
-
-$orderByClauses = [];
-
-if ($settings['disabledToBottom'] === 'true') {
-  if (in_array($sort, ["payer_user_id", "category_id", "payment_method_id"])) {
-    $orderByClauses[] = "$sort $order";
-    $orderByClauses[] = "inactive ASC";
-  } else {
-    $orderByClauses[] = "inactive ASC";
-    $orderByClauses[] = "$sort $order";
-  }
-} else {
-  $orderByClauses[] = "$sort $order";
-  if ($sort != "inactive") {
-    $orderByClauses[] = "inactive ASC";
-  }
-}
-
-if ($sort != "next_payment" && $sort != "sort_order") {
-  $orderByClauses[] = "next_payment ASC";
-}
-
-$sql .= " ORDER BY " . implode(", ", $orderByClauses);
-
-$stmt = $db->prepare($sql);
-$stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
-$stmt->bindValue(':lifecycle_status', WALLOS_SUBSCRIPTION_STATUS_ACTIVE, SQLITE3_TEXT);
-
-if (!empty($params)) {
-  foreach ($params as $key => $value) {
-    $stmt->bindValue($key, $value, SQLITE3_INTEGER);
-  }
-}
-
-$result = $stmt->execute();
-if ($result) {
-  $subscriptions = array();
-  while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-    $subscriptions[] = $row;
-  }
-}
+require_once __DIR__ . '/includes/subscription_list_data.php';
+$listFilter = wallos_list_filter($_GET, $currentSubscriptionPageFilter, $settings, $_COOKIE['sortOrder'] ?? null);
+$sortOrder = $listFilter['sort'];
+$sort = $sortOrder;
+$listData = wallos_load_subscription_list($db, (int) $userId, $listFilter);
+$subscriptions = $listData['subscriptions'];
 
 $trashedSubscriptions = [];
 $trashedStmt = $db->prepare('
@@ -192,24 +62,14 @@ if (function_exists('wallos_screenshot_privacy_enabled')
 }
 
 foreach ($subscriptions as $subscription) {
-  $memberId = $subscription['payer_user_id'];
-  foreach (wallos_subscription_relation_ids($db, $subscription, 'payer') as $memberId) { if (isset($members[$memberId])) $members[$memberId]['count']++; }
-  $categoryId = $subscription['category_id'];
-  foreach (wallos_subscription_relation_ids($db, $subscription, 'category') as $categoryId) { if (isset($categories[$categoryId])) $categories[$categoryId]['count']++; }
+  foreach ($subscription['payer_ids'] as $memberId) {
+    if (isset($members[$memberId])) $members[$memberId]['count']++;
+  }
+  foreach ($subscription['category_ids'] as $categoryId) {
+    if (isset($categories[$categoryId])) $categories[$categoryId]['count']++;
+  }
   $paymentMethodId = $subscription['payment_method_id'];
-  $payment_methods[$paymentMethodId]['count']++;
-}
-
-if ($sortOrder == "category_id") {
-  usort($subscriptions, function ($a, $b) use ($categories) {
-    return $categories[$a['category_id']]['order'] - $categories[$b['category_id']]['order'];
-  });
-}
-
-if ($sortOrder == "payment_method_id") {
-  usort($subscriptions, function ($a, $b) use ($payment_methods) {
-    return $payment_methods[$a['payment_method_id']]['order'] - $payment_methods[$b['payment_method_id']]['order'];
-  });
+  if (isset($payment_methods[$paymentMethodId])) $payment_methods[$paymentMethodId]['count']++;
 }
 
 $headerClass = (
@@ -221,12 +81,6 @@ $effectiveUserGroup = wallos_get_effective_user_group($userData['user_group'] ??
 $canUploadSubscriptionImages = wallos_can_upload_subscription_images($isAdmin, $userData['user_group'] ?? WALLOS_USER_GROUP_FREE);
 $subscriptionImagePolicy = wallos_get_subscription_media_policy($db);
 $mainCurrencyId = (int) ($userData['main_currency'] ?? $main_currency ?? 0);
-$uploadedImagesMap = wallos_get_subscription_uploaded_images_map($db, $userId);
-$paymentRecordsMap = wallos_get_subscription_payment_records_map($db, $userId, 6);
-$paymentRecordCountMap = wallos_get_subscription_payment_record_count_map($db, $userId);
-$paymentTotalMap = wallos_get_subscription_payment_total_map($db, $userId);
-$paymentTotalSummaryMap = wallos_get_subscription_payment_total_summary_map($db, $userId);
-$priceRulesMap = wallos_get_subscription_price_rules_map($db, $userId, true);
 $subscriptionPagesJsVersion = $version . '.' . @filemtime(__DIR__ . '/scripts/subscription-pages.js');
 $subscriptionPreferencesJsVersion = $version . '.' . @filemtime(__DIR__ . '/scripts/subscription-preferences.js');
 $subscriptionMediaJsVersion = $version . '.' . @filemtime(__DIR__ . '/scripts/subscription-media.js');
@@ -289,20 +143,14 @@ $subscriptionValueVisibility = $subscriptionPagePreferences['valueVisibility'] ?
   'metrics' => true,
   'payment_records' => true,
 ];
-$subscriptionPageSaveActionLabel = $lang === 'zh_cn'
-  ? '保存名称'
-  : ($lang === 'zh_tw' ? '儲存名稱' : 'Save Name');
+$subscriptionPageSaveActionLabel = translate('subscription_page_save_name', $i18n);
 $subscriptionPageDeleteActionLabel = $lang === 'zh_cn'
   ? '删除分页'
   : ($lang === 'zh_tw' ? '刪除分頁' : 'Delete Page');
 $subscriptionPageDragHandleLabel = $lang === 'zh_cn'
   ? '拖动排序分页'
   : ($lang === 'zh_tw' ? '拖曳排序分頁' : 'Drag to reorder pages');
-$subscriptionPageManageHint = $lang === 'zh_cn'
-  ? '修改分页名称后，请点击“保存名称”。删除分页不会删除订阅，只会把该分页下的订阅移回“未分页”。'
-  : ($lang === 'zh_tw'
-    ? '修改分頁名稱後，請點擊「儲存名稱」。刪除分頁不會刪除訂閱，只會把該分頁下的訂閱移回「未分頁」。'
-    : 'After editing a page name, click "Save Name". Deleting a page only moves subscriptions back to "Unassigned".');
+$subscriptionPageManageHint = translate('subscription_page_manage_hint', $i18n);
 ?>
 <style>
   .logo-preview:after {
@@ -539,9 +387,9 @@ $subscriptionPageManageHint = $lang === 'zh_cn'
 
   .subscription-pages-manager-item-main {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
 
@@ -617,10 +465,9 @@ $subscriptionPageManageHint = $lang === 'zh_cn'
       grid-template-columns: 1fr;
     }
 
-    .subscription-pages-manager-item-main,
-    .subscription-pages-manager-item-actions {
-      grid-template-columns: 1fr;
-    }
+    .subscription-pages-manager-item-main { gap: 6px; }
+    .subscription-pages-manager-item-main .section-count-badge { display: none; }
+    .subscription-pages-manager-item-main { grid-template-columns: auto minmax(0, 1fr) auto; }
   }
 
   .subscriptions-page-layout .inline-row {
@@ -733,6 +580,9 @@ $subscriptionPageManageHint = $lang === 'zh_cn'
             data-page-filter="<?= htmlspecialchars($pageFilterValue, ENT_QUOTES, 'UTF-8') ?>"
             aria-pressed="<?= $pageActive ? 'true' : 'false' ?>"
             data-subscription-action="select-page-filter" data-filter="<?= htmlspecialchars($pageFilterValue, ENT_QUOTES, 'UTF-8') ?>">
+            <?php if ($subscriptionPage['color'] !== '') { ?>
+              <i class="page-color-dot" style="--page-color:<?= $subscriptionPage['color'] ?>" aria-hidden="true"></i>
+            <?php } ?>
             <span><?= htmlspecialchars($subscriptionPage['name'], ENT_QUOTES, 'UTF-8') ?></span>
             <span class="section-count-badge"><?= (int) ($subscriptionPage['subscription_count'] ?? 0) ?></span>
           </button>
@@ -772,130 +622,8 @@ $subscriptionPageManageHint = $lang === 'zh_cn'
   </div>
   <div class="subscriptions subscription-columns subscription-columns-<?= $subscriptionDisplayColumns ?><?= $subscriptionDisplayColumns > 1 ? ' subscription-columns-multi' : '' ?><?= empty($subscriptionValueVisibility['metrics']) ? ' hide-cost-value-metrics' : '' ?><?= empty($subscriptionValueVisibility['payment_records']) ? ' hide-payment-records' : '' ?>" id="subscriptions">
     <?php
-    $formatter = new IntlDateFormatter(
-      'en', // Force English locale
-      IntlDateFormatter::SHORT,
-      IntlDateFormatter::NONE,
-      null,
-      null,
-      'MMM d, yyyy'
-    );
-
-    $print = [];
-    foreach ($subscriptions as $subscription) {
-      if ($subscription['inactive'] == 1 && isset($settings['hideDisabledSubscriptions']) && $settings['hideDisabledSubscriptions'] === 'true') {
-        continue;
-      }
-      $id = $subscription['id'];
-      $print[$id]['id'] = $id;
-      $print[$id]['logo'] = $subscription['logo'] != "" ? "images/uploads/logos/" . $subscription['logo'] : "";
-      $print[$id]['logo_variant'] = !empty($subscription['logo_variant'])
-        ? "images/uploads/logos/" . $subscription['logo_variant']
-        : "";
-      $print[$id]['logo_text_color'] = $subscription['logo_text_color'] ?? null;
-      $print[$id]['name'] = $subscription['name'];
-      $cycle = $subscription['cycle'];
-      $frequency = $subscription['frequency'];
-      $print[$id]['billing_cycle'] = getBillingCycle($cycle, $frequency, $i18n);
-      $print[$id]['one_time'] = ((int) $cycle === 5);
-      $paymentMethodId = $subscription['payment_method_id'];
-      $print[$id]['currency_code'] = $currencies[$subscription['currency_id']]['code'];
-      $currencyId = $subscription['currency_id'];
-      $print[$id]['auto_renew'] = $subscription['auto_renew'];
-      $next_payment_timestamp = strtotime($subscription['next_payment']);
-      $formatted_date = $formatter->format($next_payment_timestamp);
-      $print[$id]['next_payment'] = $formatted_date;
-      $print[$id]['payment_method_icon'] = wallos_resolve_payment_icon_path($payment_methods[$paymentMethodId]['icon'] ?? '');
-      $print[$id]['payment_method_name'] = $payment_methods[$paymentMethodId]['name'];
-      $print[$id]['payment_method_id'] = $paymentMethodId;
-      $print[$id]['category_ids'] = wallos_subscription_relation_ids($db, $subscription, 'category');
-      $print[$id]['payer_ids'] = wallos_subscription_relation_ids($db, $subscription, 'payer');
-      $print[$id]['category_id'] = $subscription['category_id'];
-      $print[$id]['payer_user_id'] = $subscription['payer_user_id'];
-      $print[$id]['price'] = floatval($subscription['price']);
-      $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $subscription['next_payment']);
-      $print[$id]['inactive'] = $subscription['inactive'];
-      $print[$id]['exclude_from_stats'] = (int) ($subscription['exclude_from_stats'] ?? 0);
-      $print[$id]['url'] = $subscription['url'];
-      $print[$id]['notes'] = $subscription['notes'];
-      $print[$id]['replacement_subscription_id'] = $subscription['replacement_subscription_id'];
-      $print[$id]['detail_image_urls'] = $subscription['detail_image_urls'] ?? '[]';
-      $print[$id]['uploaded_images'] = $uploadedImagesMap[$id] ?? [];
-      $print[$id]['payment_records'] = $paymentRecordsMap[$id] ?? [];
-      $print[$id]['payment_record_count'] = (int) ($paymentRecordCountMap[$id] ?? 0);
-      $print[$id]['payment_total_main'] = (float) ($paymentTotalMap[$id] ?? 0);
-      $paymentTotalSummary = $paymentTotalSummaryMap[$id] ?? null;
-      $print[$id]['payment_total_main_currency_available'] = $paymentTotalSummary === null
-        ? true
-        : !empty($paymentTotalSummary['main_currency_conversion_available']);
-      $print[$id]['payment_total_original'] = $paymentTotalSummary['original_total'] ?? [
-        'available' => false,
-        'amount' => 0,
-        'currency_code' => '',
-        'mixed_currency' => false,
-      ];
-      $print[$id]['payment_total_currency_code'] = $currencies[$mainCurrencyId]['code'] ?? $print[$id]['currency_code'];
-      $print[$id]['price_rules'] = $priceRulesMap[$id] ?? [];
-      $print[$id]['remaining_value'] = wallos_build_subscription_remaining_value_snapshot(
-        $db,
-        $subscription,
-        $userId,
-        $print[$id]['price_rules'],
-        $print[$id]['payment_records'],
-        $currencies,
-        $i18n
-      );
-      $print[$id]['detail_image'] = !empty($print[$id]['uploaded_images'][0]['access_url'])
-        ? $print[$id]['uploaded_images'][0]['access_url']
-        : ($subscription['detail_image'] ?? '');
-
-      if (isset($settings['convertCurrency']) && $settings['convertCurrency'] === 'true' && $currencyId != $mainCurrencyId) {
-        $print[$id]['price'] = getPriceConverted($print[$id]['price'], $currencyId, $db, $userId);
-        $print[$id]['currency_code'] = $currencies[$mainCurrencyId]['code'];
-      }
-      if (isset($settings['showMonthlyPrice']) && $settings['showMonthlyPrice'] === 'true') {
-        $print[$id]['price'] = getPricePerMonth($cycle, $frequency, $print[$id]['price']);
-      }
-      if (isset($settings['showOriginalPrice']) && $settings['showOriginalPrice'] === 'true') {
-        $print[$id]['original_price'] = floatval($subscription['price']);
-        $print[$id]['original_currency_code'] = $currencies[$subscription['currency_id']]['code'];
-      }
-    }
-
-    if ($sortOrder == "alphanumeric") {
-      usort($print, function ($a, $b) {
-        return strnatcmp(strtolower($a['name']), strtolower($b['name']));
-      });
-      if ($settings['disabledToBottom'] === 'true') {
-        usort($print, function ($a, $b) {
-          return $a['inactive'] - $b['inactive'];
-        });
-      }
-    }
-
-    if ($sortOrder == "payment_total_main") {
-      usort($print, function ($a, $b) {
-        $totalA = (float) ($a['payment_total_main'] ?? 0);
-        $totalB = (float) ($b['payment_total_main'] ?? 0);
-        if ($totalA === $totalB) {
-          return strnatcmp(strtolower((string) ($a['name'] ?? '')), strtolower((string) ($b['name'] ?? '')));
-        }
-
-        return $totalA < $totalB ? 1 : -1;
-      });
-    }
-
-    if ($sortOrder == "remaining_value") {
-      usort($print, function ($a, $b) {
-        $remainingA = (float) (($a['remaining_value']['remaining_value_main'] ?? 0));
-        $remainingB = (float) (($b['remaining_value']['remaining_value_main'] ?? 0));
-        if ($remainingA === $remainingB) {
-          return strnatcmp(strtolower((string) ($a['name'] ?? '')), strtolower((string) ($b['name'] ?? '')));
-        }
-
-        return $remainingA < $remainingB ? 1 : -1;
-      });
-    }
+    $print = wallos_subscription_cards($db, (int) $userId, $mainCurrencyId, $listData, $sortOrder,
+      $settings, $currencies, $payment_methods, $categories, $i18n);
 
     if (function_exists('wallos_screenshot_privacy_enabled')
       && wallos_screenshot_privacy_enabled($settings)
@@ -1004,6 +732,15 @@ $subscriptionPageManageHint = $lang === 'zh_cn'
       <i class="fa-solid fa-xmark"></i>
     </button>
   </header>
+  <template id="subscription-page-color-template">
+    <div class="page-color-picker">
+      <label class="page-color-swatch" title="<?= translate('subscription_page_color', $i18n) ?>">
+        <input type="color" aria-label="<?= translate('subscription_page_color', $i18n) ?>">
+      </label>
+      <button type="button" class="page-color-clear" title="<?= translate('subscription_page_clear_color', $i18n) ?>"
+              aria-label="<?= translate('subscription_page_clear_color', $i18n) ?>"><i class="fa-solid fa-eraser"></i></button>
+    </div>
+  </template>
   <div class="subscription-pages-manager-toolbar">
     <div class="subscription-pages-manager-create">
       <input type="text" id="subscription-page-create-name"
@@ -1667,12 +1404,12 @@ $subscriptionPageManageHint = $lang === 'zh_cn'
 </section>
 <?php wallos_render_page_immersive_toggle($lang); ?>
 <script>
-  window.subscriptionPagePreferences = <?= json_encode($subscriptionPagePreferences, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+  window.subscriptionPagePreferences = <?= json_encode($subscriptionPagePreferences, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
   window.subscriptionPageState = <?= json_encode([
     'currentFilter' => wallos_get_subscription_page_filter_value($currentSubscriptionPageFilter),
     'pages' => $displaySubscriptionPages,
     'counts' => $subscriptionPageCounts,
-  ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+  ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
   window.subscriptionPageStrings = <?= json_encode([
     'pagesTitle' => wallos_translate_with_fallback('subscription_pages', 'Subscription Pages', $i18n),
     'manage' => wallos_translate_with_fallback('subscription_pages_manage', 'Manage Pages', $i18n),
@@ -1687,7 +1424,7 @@ $subscriptionPageManageHint = $lang === 'zh_cn'
     'deleteAction' => $subscriptionPageDeleteActionLabel,
     'manageHint' => $subscriptionPageManageHint,
     'dragHandleTitle' => $subscriptionPageDragHandleLabel,
-  ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+  ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
 </script>
 <script defer src="scripts/libs/sortable.min.js?v=<?= $sortableJsVersion ?>"></script>
 <script defer src="scripts/subscription-pages.js?v=<?= $subscriptionPagesJsVersion ?>"></script>

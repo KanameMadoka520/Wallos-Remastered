@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../includes/exchange_rate_writer.php';
 require_once '../../includes/connect_endpoint.php';
 require_once '../../includes/inputvalidation.php';
 require_once '../../includes/validate_endpoint.php';
+require_once '../../includes/account_confirmation.php';
 require_once '../../includes/settings_defaults.php';
 require_once '../../includes/timezone_settings.php';
 
@@ -256,6 +257,10 @@ if (
     $user = $result->fetchArray(SQLITE3_ASSOC);
 
     $oldEmail = $user['email'];
+    $changePassword = isset($_POST['password']) && $_POST['password'] !== '';
+    if ($changePassword || $oldEmail !== $email) {
+        wallos_require_account_confirmation($db, (int) $userId, $_POST['current_password'] ?? '', $i18n);
+    }
 
     $settingsQuery = $db->prepare('SELECT user_timezone FROM settings WHERE user_id = :userId');
     $settingsQuery->bindValue(':userId', $userId, SQLITE3_INTEGER);
@@ -313,7 +318,7 @@ if (
         $password = $_POST['password'];
         if (isset($_POST['confirm_password'])) {
             $confirm = $_POST['confirm_password'];
-            if ($password != $confirm) {
+            if (!is_string($password) || $password !== $confirm) {
                 save_user_response(false, translate('passwords_dont_match', $i18n));
             }
         } else {
@@ -344,6 +349,16 @@ if (
     $result = $stmt->execute();
 
     if ($result) {
+        if ($changePassword) {
+            $freshUser = wallos_auth_fetch_user_by_id($db, $userId);
+            if (!$freshUser || !hash_equals($hashedPassword, $freshUser['password'])) {
+                wallos_auth_reset_login_state();
+                wallos_auth_emit_async_error($i18n, 'session_expired', 401);
+            }
+            session_regenerate_id(true);
+            wallos_auth_clear_login_cookie();
+            wallos_auth_apply_user_session($freshUser);
+        }
         if ($settingsRow === false) {
             wallos_insert_default_settings($db, $userId);
         }
@@ -370,7 +385,7 @@ if (
             update_exchange_rate($db, $userId);
         }
 
-        $reload = $oldLanguage != $language || $oldUserTimezone !== $userTimezone;
+        $reload = $changePassword || $oldLanguage != $language || $oldUserTimezone !== $userTimezone;
         save_user_response(true, translate('user_details_saved', $i18n), [
             "reload" => $reload
         ]);

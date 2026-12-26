@@ -297,8 +297,10 @@ try {
         );
     }
     wallos_screenshot_privacy_assert(
-        strpos($calendarSource, "\$screenshotPrivacyEnabled ? ''") !== false,
-        'Calendar must not retain the private API key in its DOM while screenshot privacy is enabled.'
+        !str_contains($calendarSource, "['api_key']") && !str_contains($calendarSource, 'id="apiKey"')
+            && str_contains($calendarSource, 'if (!$screenshotPrivacyEnabled)')
+            && str_contains(file_get_contents(__DIR__ . '/../endpoints/user/calendar_token.php'), 'wallos_screenshot_privacy_enabled($settings)'),
+        'The calendar must never embed a general API key and must block calendar link management in privacy mode.'
     );
     wallos_screenshot_privacy_assert(
         strpos($statsSource, '$displayStatsSubtitleParts') !== false

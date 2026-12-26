@@ -59,6 +59,7 @@ CREATE TABLE frequencies (
         name INTEGER NOT NULL
     );
 CREATE TABLE subscription_pages (
+            color TEXT NOT NULL DEFAULT '',
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
             name TEXT NOT NULL,

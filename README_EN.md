@@ -1,3 +1,5 @@
+This compatibility build migrates existing databases in place. Back up the database and uploaded media, then test on copies first. Docker enables the Go query service by default. Set `WALLOS_CORE_ENABLED=0` for the portable fallback. The [agent API](docs/agent-api.md) retains its original paths.
+
 # Wallos-Remastered
 
 > A Wallos branch remastered for long-lived self-hosted installations. Current release: `v5.10.4-remastered.5`; upstream feature synchronization target: [`ellite/Wallos v5.10.4`](https://github.com/ellite/Wallos/tree/v5.10.4).

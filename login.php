@@ -12,6 +12,7 @@ require_once 'includes/request_logs.php';
 require_once 'includes/login_rate_limit.php';
 require_once 'includes/decorative_background.php';
 require_once 'includes/request_security.php';
+require_once 'includes/auth_session.php';
 require_once 'includes/theme_resolver.php';
 require_once 'includes/theme_cookie_sync.php';
 require_once 'includes/theme_color.php';
@@ -89,7 +90,7 @@ $adminRow = $adminResult->fetchArray(SQLITE3_ASSOC);
 $localLoginBypassAllowed = wallos_request_allows_local_login_bypass();
 if ($adminRow['login_disabled'] == 1 && $localLoginBypassAllowed) {
 
-    $query = "SELECT id, username, main_currency, language FROM user WHERE id = :id";
+    $query = "SELECT id, username, main_currency, language, account_status, session_version FROM user WHERE id = :id";
     $stmt = $db->prepare($query);
     $stmt->bindValue(':id', 1, SQLITE3_INTEGER);
     $result = $stmt->execute();
@@ -109,11 +110,7 @@ if ($adminRow['login_disabled'] == 1 && $localLoginBypassAllowed) {
         $username = $row['username'];
         $language = $row['language'];
 
-        $_SESSION['username'] = $username;
-        $_SESSION['loggedin'] = true;
-        $_SESSION['main_currency'] = $main_currency;
-        $_SESSION['userId'] = $userId;
-        $_SESSION['token'] = '';
+        wallos_auth_sign_in($db, $row, false);
         setcookie('language', $language, wallos_build_cookie_options($cookieExpire));
 
         if (!isset($_COOKIE['sortOrder'])) {
@@ -121,15 +118,16 @@ if ($adminRow['login_disabled'] == 1 && $localLoginBypassAllowed) {
         }
 
         wallos_sync_theme_cookies_for_user($db, $userId, $cookieExpire);
-        setcookie('wallos_login', '', wallos_build_cookie_options(time() - 3600, ['httponly' => true]));
+
 
         $db->close();
         header("Location: .");
+        exit();
     }
 }
 
 if (isset($_SESSION['totp_user_id'])) {
-    unset($_SESSION['totp_user_id']);
+    unset($_SESSION['totp_user_id'], $_SESSION['totp_version'], $_SESSION['pending_remember_me']);
 }
 
 if (isset($_SESSION['token'])) {
@@ -198,7 +196,7 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
         $loginRateLimitMessage = wallos_build_login_rate_limit_message($i18n, $blockedUntil);
     } else {
 
-    $query = "SELECT id, password, main_currency, language FROM user WHERE username = :username";
+    $query = "SELECT id, username, password, main_currency, language, account_status, session_version FROM user WHERE username = :username";
     $stmt = $db->prepare($query);
     $stmt->bindValue(':username', $username, SQLITE3_TEXT);
     $result = $stmt->execute();
@@ -245,7 +243,10 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
                 $loginFailed = true;
             } else {
                 if ($totpEnabled['totp_enabled'] == 1) {
+                    session_regenerate_id(true);
                     $_SESSION['totp_user_id'] = $userId;
+                    $_SESSION['totp_version'] = $row['session_version'];
+                    $_SESSION['totp_expires_at'] = time() + 600;
                     if ($rememberMe) {
                         $_SESSION['pending_remember_me'] = true; // defer cookie until TOTP done
                     }
@@ -255,23 +256,7 @@ if (isset($_POST['username']) && isset($_POST['password']) && $password_login_di
                     exit();
                 }
 
-                // No TOTP — safe to create remember-me token now
-                if ($rememberMe) {
-                    $token = bin2hex(random_bytes(32));
-                    $addLoginTokens = "INSERT INTO login_tokens (user_id, token) VALUES (:userId, :token)";
-                    $addLoginTokensStmt = $db->prepare($addLoginTokens);
-                    $addLoginTokensStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
-                    $addLoginTokensStmt->bindParam(':token', $token, SQLITE3_TEXT);
-                    $addLoginTokensStmt->execute();
-                    $_SESSION['token'] = $token;
-                    $cookieValue = $username . "|" . $token . "|" . $main_currency;
-                    setcookie('wallos_login', $cookieValue, wallos_build_cookie_options($cookieExpire, ['httponly' => true]));
-                }
-
-                $_SESSION['username'] = $username;
-                $_SESSION['loggedin'] = true;
-                $_SESSION['main_currency'] = $main_currency;
-                $_SESSION['userId'] = $userId;
+                wallos_auth_sign_in($db, $row, $rememberMe);
                 setcookie('language', $language, wallos_build_cookie_options($cookieExpire));
 
                 if (!isset($_COOKIE['sortOrder'])) {

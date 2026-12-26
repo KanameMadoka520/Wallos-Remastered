@@ -231,7 +231,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                 $smtpPort = filter_var($email['smtpPort'] ?? null, FILTER_VALIDATE_INT);
                 $smtpTarget = $smtpPort === false
                     ? false
-                    : wallos_resolve_smtp_target($email['smtpAddress'] ?? '', $smtpPort, $db);
+                    : wallos_resolve_smtp_target($email['smtpAddress'] ?? '', $smtpPort, $db, $userId);
                 if ($smtpTarget === false) {
                     echo "SSRF attempt detected or invalid SMTP settings. Email notifications not sent.<br />";
                 } else {
@@ -263,6 +263,9 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         }
                         if ($email['encryption'] != "none") {
                             $mail->SMTPSecure = $email['encryption'];
+                        } else {
+                            $mail->SMTPSecure = false;
+                            $mail->SMTPAutoTLS = false;
                         }
                         $stmt = $db->prepare('SELECT * FROM household WHERE id = :userId AND user_id = :ownerId');
                         $stmt->bindValue(':userId', $payerUserId, SQLITE3_INTEGER);
@@ -356,7 +359,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         curl_setopt($ch, CURLOPT_TIMEOUT, 15);
                         curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
 
-                        $response = curl_exec($ch);
+                        $response = wallos_http_exec($ch);
                         
                         if ($response === false) {
                             echo "Error sending notifications: " . wallos_notification_output_text(curl_error($ch)) . "<br />";
@@ -421,7 +424,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         }
                         curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
 
-                        $result = curl_exec($ch);
+                        $result = wallos_http_exec($ch);
                         if ($result === false) {
                             echo "Error sending notifications: " . wallos_notification_output_text(curl_error($ch)) . "<br />";
                         } else {
@@ -471,7 +474,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         )
                     );
 
-                    $result = curl_exec($ch);
+                    $result = wallos_http_exec($ch);
                     if ($result === false) {
                         echo "Error sending notifications: " . wallos_notification_output_text(curl_error($ch)) . "<br />";
                     } else {
@@ -510,7 +513,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                     ]));
                     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 
-                    $result = curl_exec($ch);
+                    $result = wallos_http_exec($ch);
 
                     if ($result === false) {
                         echo "Error sending notifications: " . wallos_notification_output_text(curl_error($ch)) . "<br />";
@@ -567,7 +570,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                         }
                         curl_setopt($ch, CURLOPT_RESOLVE, ["{$ssrf['host']}:{$ssrf['port']}:{$ssrf['ip']}"]);
 
-                        $response = curl_exec($ch);
+                        $response = wallos_http_exec($ch);
                         
                         if ($response === false) {
                             echo "Error sending notifications: " . wallos_notification_output_text(curl_error($ch)) . "<br />";
@@ -632,7 +635,7 @@ while ($userToNotify = $usersToNotify->fetchArray(SQLITE3_ASSOC)) {
                             }
                 
                             // Execute the cURL request
-                            $response = curl_exec($ch);
+                            $response = wallos_http_exec($ch);
                             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 
                             if ($response === false || $httpCode >= 400) {

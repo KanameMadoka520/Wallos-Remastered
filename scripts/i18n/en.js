@@ -1,4 +1,9 @@
 globalThis.wallosI18nEnglish = {
+  csrf_session_changed: "This session changed. Your edits have not been submitted.",
+  paid_mark: "Mark paid",
+  paid_undo: "Undo last payment mark",
+  paid_mark_hint: "Record a payment in Wallos only. No money will be charged.",
+  paid_undo_hint: "Remove the last marked payment and restore the previous due date.",
   close: "Close",
   screenshot_privacy_mode_blocked: "Screenshot privacy mode is enabled. Disable it before using this feature.",
   ai_categories_title: "Translate categories with AI",

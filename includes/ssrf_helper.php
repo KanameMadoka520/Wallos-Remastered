@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http_client.php';
 
 function wallos_get_ssrf_allowlist_env_value()
 {
@@ -110,10 +111,10 @@ function is_cgnat_ip($ip) {
  * @return array Returns an array with ['host', 'ip', 'port'] for cURL hardening
  */
 function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
-    $parsedUrl = parse_url($url);
+    $parsedUrl = is_string($url) ? parse_url($url) : false;
     
     // Fallback if parse_url fails completely
-    if (!$parsedUrl || !isset($parsedUrl['host'])) {
+    if (!wallos_http_literal_url($url) || !wallos_proxy_allows_target($url, wallos_proxy_for_url($url))) {
         die(json_encode([
             "success" => false,
             "message" => translate("error", $i18n)
@@ -181,8 +182,8 @@ function validate_webhook_url_for_ssrf($url, $db, $i18n, $userId = null) {
  * @return array|false
  */
 function is_url_safe_for_ssrf($url, $db, $userId = null) {
-    $parsedUrl = parse_url($url);
-    if (!$parsedUrl || !isset($parsedUrl['host'])) return false;
+    $parsedUrl = is_string($url) ? parse_url($url) : false;
+    if (!wallos_http_literal_url($url) || !wallos_proxy_allows_target($url, wallos_proxy_for_url($url))) return false;
 
     $scheme = strtolower($parsedUrl['scheme'] ?? '');
     if (!in_array($scheme, ['http', 'https'])) return false;
@@ -239,7 +240,7 @@ function is_url_safe_for_ssrf($url, $db, $userId = null) {
  * @param SQLite3 $db   Wallos database connection
  * @return bool
  */
-function wallos_resolve_smtp_target($host, $port, $db)
+function wallos_resolve_smtp_target($host, $port, $db, $userId = null)
 {
     $host = trim((string) $host);
     $port = filter_var($port, FILTER_VALIDATE_INT);
@@ -259,6 +260,9 @@ function wallos_resolve_smtp_target($host, $port, $db)
         $lookupHost = substr($lookupHost, 1, -1);
     }
 
+    if (!filter_var($lookupHost, FILTER_VALIDATE_IP) && !preg_match('/^[a-z0-9._-]+$/iD', $lookupHost)) {
+        return false;
+    }
     $addresses = [];
     if (filter_var($lookupHost, FILTER_VALIDATE_IP) !== false) {
         $addresses[] = $lookupHost;
@@ -312,7 +316,7 @@ function wallos_resolve_smtp_target($host, $port, $db)
         // Choose the first public address. A mixed public/private DNS answer
         // must not force a harmless public SMTP host to fail, but a private
         // address is never used unless the administrator explicitly allowed it.
-        if (!$isPrivate || $allowed) {
+        if (!$isPrivate || ($allowed && ((int) $userId === 1 || wallos_standard_users_may_use_webhook_allowlist($db)))) {
             $connectHost = strpos($ip, ':') !== false ? '[' . $ip . ']' : $ip;
             return [
                 'host' => $host,
@@ -330,9 +334,9 @@ function wallos_resolve_smtp_target($host, $port, $db)
 /**
  * Boolean compatibility wrapper for callers that only need validation.
  */
-function validate_smtp_host($host, $port, $db)
+function validate_smtp_host($host, $port, $db, $userId = null)
 {
-    return wallos_resolve_smtp_target($host, $port, $db) !== false;
+    return wallos_resolve_smtp_target($host, $port, $db, $userId) !== false;
 }
 
 /**
@@ -355,7 +359,7 @@ function wallos_configure_smtp_target($mail, array $target)
  */
 function validate_oidc_endpoint_url($url, $db) {
     $parsed = parse_url((string) $url);
-    if (!$parsed || !isset($parsed['host'])) {
+    if (!wallos_http_literal_url($url) || !wallos_proxy_allows_target($url, wallos_proxy_for_url($url))) {
         return false;
     }
 

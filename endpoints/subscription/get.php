@@ -88,6 +88,15 @@ $subscriptionData['detail_image'] = !empty($subscriptionData['uploaded_images'][
     : ($row['detail_image'] ?? "");
 
 $displayPurpose = strtolower(trim((string) ($_GET['purpose'] ?? ''))) === 'display';
+if ($displayPurpose && !wallos_screenshot_privacy_enabled($settings)) {
+    require_once __DIR__ . '/../../includes/paid_actions.php';
+    $subscriptionData += wallos_paid_display($db, $userId, $row);
+    $window = wallos_get_subscription_cycle_window($row);
+    if (!empty($window['available'])) {
+        $days = max(1, (int) $window['total_days']);
+        $subscriptionData['cycle_progress'] = intdiv(100 * ($days - (int) $window['remaining_days']), $days);
+    }
+}
 if ($displayPurpose && wallos_screenshot_privacy_enabled($settings)) {
     $subscriptionData = wallos_screenshot_privacy_mask_subscription(
         $subscriptionData,

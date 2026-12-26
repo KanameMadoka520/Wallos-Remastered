@@ -62,7 +62,7 @@ if (
     }
 
     // Execute the request
-    $response = curl_exec($ch);
+    $response = wallos_http_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
     // Close the cURL session

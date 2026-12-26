@@ -104,6 +104,7 @@ if (isset($subscriptions) && is_array($subscriptions)) {
             <i class="fa-solid fa-globe"></i>
         </a>
     </div>
+    <div class="paid-actions" id="details-paid-actions"></div>
     <div class="details-progress-track" id="details-progress-track">
         <span class="details-progress" id="details-progress"></span>
     </div>

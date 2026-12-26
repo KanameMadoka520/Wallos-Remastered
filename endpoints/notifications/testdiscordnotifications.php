@@ -73,7 +73,7 @@ if (
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 
     // Execute the request
-    $response = curl_exec($ch);
+    $response = wallos_http_exec($ch);
 
     // Close the cURL session
     unset($ch);

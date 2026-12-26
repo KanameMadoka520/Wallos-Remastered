@@ -6,7 +6,7 @@ function recommendation_rows($db, $uid) { return ai_account_rows($db, 'SELECT * 
 $db = new SQLite3(':memory:');
 $db->enableExceptions(true);
 $db->exec(file_get_contents(__DIR__ . '/fixtures/agent_schema.sql'));
-$db->exec("CREATE TABLE ai_settings(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,type TEXT,enabled INTEGER,api_key TEXT,model TEXT,url TEXT,run_schedule TEXT,last_successful_run TEXT)");
+$db->exec("CREATE TABLE ai_settings(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,type TEXT,enabled INTEGER,api_key TEXT,model TEXT,url TEXT,run_schedule TEXT,last_successful_run TEXT,is_active INTEGER DEFAULT 1)");
 $db->exec("CREATE TABLE ai_recommendations(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,type TEXT,title TEXT,description TEXT,savings TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
 $db->exec("CREATE TABLE subscription_payers(subscription_id INTEGER,payer_id INTEGER,position INTEGER)");
 $db->exec("CREATE TABLE subscription_categories(subscription_id INTEGER,category_id INTEGER,position INTEGER)");
