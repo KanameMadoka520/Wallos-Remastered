@@ -927,7 +927,9 @@ button:hover svg .main-color {
 
 @media (min-width: 901px) {
   .subscription-columns-multi.subscription-masonry-ready {
-    grid-auto-rows: var(--subscription-row-height);
+    /* Keep the same masonry unit, but let a row grow immediately if a
+       card reveals content before the next batched span update. */
+    grid-auto-rows: minmax(var(--subscription-row-height), auto);
   }
 }
 @media (max-width: 900px) {

@@ -93,7 +93,7 @@ try {
   for (const [width, columns] of [[320, 1], [1366, 2], [1920, 3], [1440, 1]]) {
     await page.setViewportSize({width, height: 900});
     if (width > 900) await page.locator(`[data-subscription-columns="${columns}"]`).click();
-    const geometry = await page.evaluate(async () => {
+    const geometry = await page.evaluate(async columns => {
       const cards = [...document.querySelectorAll('#subscriptions > .subscription-container')];
       const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
       let visited = 0;
@@ -107,6 +107,20 @@ try {
         const rects = cards.map(c => c.getBoundingClientRect());
         const target = rects[index];
         if (target.top < innerHeight && target.bottom > 0) visited++;
+        if (index === 0 && columns > 1) {
+          // A deferred detail, image or font can increase the block size
+          // before ResizeObserver can report a replacement span. The grid
+          // must already have room during that very first layout.
+          const padding = card.style.paddingBottom;
+          card.style.paddingBottom = '175px';
+          const grown = card.getBoundingClientRect();
+          if (grown.height <= target.height || cards.slice(1, 7).some(next => {
+            const box = next.getBoundingClientRect();
+            return Math.min(grown.right, box.right) > Math.max(grown.left, box.left) + 1 &&
+              Math.min(grown.bottom, box.bottom) > Math.max(grown.top, box.top) + 1;
+          })) errors.push('overlap before the next observer callback');
+          card.style.paddingBottom = padding;
+        }
         rects.forEach((rect, i) => {
           if (rect.top >= innerHeight || rect.bottom <= 0) return;
           if (rect.left < -1 || rect.right > innerWidth+1) errors.push('width ' + i);
@@ -119,7 +133,7 @@ try {
       }
       window.scrollTo({top:0, behavior:'instant'});
       return {visited, errors};
-    });
+    }, columns);
     assert.deepEqual(geometry, {visited:10, errors:[]}, JSON.stringify({width,columns,geometry}));
   }
   // An old edit response cannot take over a new draft.
