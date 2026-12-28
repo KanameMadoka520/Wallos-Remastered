@@ -1,12 +1,14 @@
 # Wallos-Remastered
 
-[简体中文](README.md) · [Download the image](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.6) · [Migration guide](docs/upgrade-rust.md) · [Agent tools](docs/tool-catalog.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Download the image](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.7) · [Migration guide](docs/upgrade-rust.md) · [Agent tools](docs/tool-catalog.md) · [Changelog](CHANGELOG.md)
 
 A self-hosted subscription ledger. See what you actually spent, what will renew next and how much of your budget remains. Use the web app, a mobile client or an agent with access to the parts of your account you choose.
 
-**v6.2.1-remastered.6** runs entirely on a Rust backend. A single statically linked executable serves the web UI, API and MCP, manages backups and runs scheduled jobs. SQLite stores the data. The container runs without PHP, Go, a separate web server or a cron daemon. Rust handles existing `.php` URLs directly.
+**v6.2.1-remastered.7** runs entirely on a Rust backend. A single statically linked executable serves the web UI, API and MCP, manages backups and runs scheduled jobs. SQLite stores the data. The container runs without PHP, Go, a separate web server or a cron daemon. Rust handles existing `.php` URLs directly.
 
-**Upgrading from Go or the first Rust release?** Keep the same database, media, configuration and MCP credentials. Follow [the upgrade instructions](#upgrading-safely) for backups and a migration rehearsal before switching images.
+**Language settings** are under **Profile → Language**. This patch completes English, Simplified Chinese and Traditional Chinese labels for payment confirmations, imports, logo searches and metric explanations. Cards keep the page language after filtering or paging. Custom names and notes keep their original text.
+
+**Upgrading from Go or an earlier Rust release?** Keep the same database, media, configuration and MCP credentials. Follow [the upgrade instructions](#upgrading-safely) for backups and a migration rehearsal before switching images.
 
 ![Dashboard with upcoming payments and yearly budget in dark mode. All data is fictional.](screenshots/rust-dashboard-en.png)
 
@@ -23,7 +25,7 @@ Linux AMD64 images are distributed as Docker archives through GitHub Releases. D
 
 ```bash
 mkdir wallos-remastered && cd wallos-remastered
-version=v6.2.1-remastered.6
+version=v6.2.1-remastered.7
 base=https://github.com/KanameMadoka520/Wallos-Remastered/releases/download/$version
 image=wallos-remastered-$version-linux-amd64.tar.gz
 for file in "$image" compose.new.yaml SHA256SUMS
@@ -119,9 +121,9 @@ docker compose up -d --no-build --pull never wallos
 Build on the target architecture. Docker fetches the base image and the dependencies pinned in [Cargo.lock](core/Cargo.lock), then tests and compiles with networking disabled.
 
 ```bash
-git clone --branch v6.2.1-remastered.6 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
+git clone --branch v6.2.1-remastered.7 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
 cd Wallos-Remastered
-docker build --build-arg RELEASE_ID=v6.2.1-remastered.6 -t wallos-remastered:v6.2.1-remastered.6 .
+docker build --build-arg RELEASE_ID=v6.2.1-remastered.7 -t wallos-remastered:v6.2.1-remastered.7 .
 docker compose -f docker/compose.new.yaml up -d
 ```
 

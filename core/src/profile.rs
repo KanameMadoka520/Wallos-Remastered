@@ -26,11 +26,6 @@ impl Page<'_> {
             json!({"id": "profile-api", "label": self.t("api_key")}),
             json!({"id": "profile-account", "label": self.t("account")}),
         ]);
-        let hint = if v["zh"].yes() {
-            "新生成的个人 API 密钥具有当前账户的读写权限，管理员密钥还具备管理权限。密钥只显示一次，重新生成或停用会退出所有已连接的应用。请在「智能体访问」中单独创建有权限范围的 MCP 密钥。"
-        } else {
-            "A new personal API key grants read and write access to this account, including administrator access if applicable. It is shown once. Replacing or disabling it signs out connected apps. Use Agent Access for scoped MCP keys."
-        };
         let mut avatars: Vec<_> = self
             .app
             .assets
@@ -48,7 +43,7 @@ impl Page<'_> {
             "demo": enabled("DEMO_MODE",false),
             "oidc": self.recent_oidc(),
             "canExport": self.group()!="free",
-            "apiHint": hint,
+            "apiHint": self.t("personal_api_key_hint"),
             "avatars": avatars,
             "timezone": self.settings["user_timezone"].or_text("Asia/Shanghai"),
             "zones": choices

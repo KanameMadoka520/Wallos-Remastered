@@ -17,6 +17,24 @@ globalThis.wallosI18nEnglish = {
   failed_save_folder: "Failed to save folder",
   failed_remove_folder: "Failed to remove folder",
   csrf_session_changed: "This session changed. Your edits have not been submitted.",
+  maintenance_action_success: "Success",
+  maintenance_action_failed: "Failed",
+  subscription_image_audit_health_ok_detail: "No obvious media consistency issue was found.",
+  subscription_image_audit_health_problem_detail: "Review the cards below before running cleanup or variant repair actions.",
+  cancel: "Cancel",
+  clear_secret_on_save: "Clear on save",
+  remove_rate_key_confirm: "Disable automatic rates and delete the stored key?",
+  rates_unchanged: "Unchanged rates: {codes}",
+  relation_picker_hint: "Select one or more",
+  relation_picker_empty: "Choose",
+  webpush_browser: "Browser",
+  import_data_failed: "Nothing was imported.",
+  import_data_too_large: "The import file exceeds the {limit} limit.",
+  request_queue_pending_title: "Saving changes",
+  request_queue_pending_body: "Your request is queued. Please wait.",
+  request_queue_pending_body_multiple: "{count} requests are still pending.",
+  request_queue_success_title: "Processing complete",
+  request_queue_success_body: "All queued requests have finished.",
   paid_mark: "Mark paid",
   paid_undo: "Undo last payment mark",
   paid_mark_hint: "Record a payment in Wallos only. No money will be charged.",
@@ -388,4 +406,6 @@ globalThis.wallosI18nEnglish = {
   maintenance_result_copy_failed: "Copy failed. The result text has been selected.",
 };
 
-globalThis.i18n = { ...globalThis.wallosI18nEnglish };
+// The optional locale script runs before the bundle. Keep its overrides and
+// make English available even if that separate request was interrupted.
+globalThis.i18n = { ...globalThis.wallosI18nEnglish, ...globalThis.i18n };

@@ -1,12 +1,14 @@
 # Wallos-Remastered
 
-[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.6) · [升级与回退](docs/upgrade-rust.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
+[English](README_EN.md) · [下载镜像](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.7) · [升级与回退](docs/upgrade-rust.md) · [MCP 接入](docs/agent-api.md) · [更新记录](CHANGELOG.md)
 
 用一套自托管的订阅账本，回答三个问题。今年实际花了多少？下个月有哪些续费？哪些订阅值得调整？可以在浏览器里操作，也可以把指定范围的账本权限交给自己的 Agent。
 
-**v6.2.1-remastered.6** 使用完整的 Rust 后端。一个静态编译的程序提供网页、API、MCP、备份和计划任务。数据保存在 SQLite 中。容器无需 PHP、Go、独立 Web 服务器或 cron。旧链接里的 `.php` 由 Rust 路由直接处理。
+**v6.2.1-remastered.7** 使用完整的 Rust 后端。一个静态编译的程序提供网页、API、MCP、备份和计划任务。数据保存在 SQLite 中。容器无需 PHP、Go、独立 Web 服务器或 cron。旧链接里的 `.php` 由 Rust 路由直接处理。
 
-**从 Go 版或 Rust 首版更新**可以[沿用原数据库、媒体卷和配置](docs/upgrade-rust.md#从-go-版切换到-rust-版)。先做备份和预检。MCP 客户端的地址、已签发密钥和权限范围都保持不变。
+**语言设置** 在「个人资料 → 语言」中选择并保存。英文、简体中文和繁体中文的付款确认、导入提示、图标搜索与统计说明已补齐。订阅卡片在筛选和翻页后沿用当前页面的语言。自定义名称及备注保留原文。
+
+**从 Go 版或旧版 Rust 更新**可以[沿用原数据库、媒体卷和配置](docs/upgrade-rust.md#从-go-版切换到-rust-版)。先做备份和预检。MCP 客户端的地址、已签发密钥和权限范围都保持不变。
 
 ![浅色仪表盘，展示近期扣款、年度预算和实际支出，全部为演示数据](screenshots/rust-dashboard.png)
 
@@ -26,7 +28,7 @@
 
 ```bash
 mkdir wallos-remastered && cd wallos-remastered
-version=v6.2.1-remastered.6
+version=v6.2.1-remastered.7
 base=https://github.com/KanameMadoka520/Wallos-Remastered/releases/download/$version
 image=wallos-remastered-$version-linux-amd64.tar.gz
 for file in "$image" compose.new.yaml SHA256SUMS
@@ -109,9 +111,9 @@ sha256sum -c SHA256SUMS && docker load -i "$image" &&
 ## 从源码构建
 
 ```bash
-git clone --branch v6.2.1-remastered.6 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
+git clone --branch v6.2.1-remastered.7 --depth 1 https://github.com/KanameMadoka520/Wallos-Remastered.git
 cd Wallos-Remastered
-docker build --build-arg RELEASE_ID=v6.2.1-remastered.6 -t wallos-remastered:v6.2.1-remastered.6 .
+docker build --build-arg RELEASE_ID=v6.2.1-remastered.7 -t wallos-remastered:v6.2.1-remastered.7 .
 docker compose -f docker/compose.new.yaml up -d
 ```
 

@@ -9,11 +9,11 @@
                 </header>
                 <div class="credits-list">
                     <div>
-                        <h3>{% if root.zh %}项目简介{% else %}Project Positioning{% endif %}</h3>
-                        <span>{% if root.zh %}自托管订阅管理工具。Rust 服务提供网页、MCP 工具、移动端接口和定时任务，数据保存在 SQLite 中。{% else %}Self-hosted subscription management with a Rust server for the web UI, MCP tools, mobile API and scheduled jobs. Data is stored in SQLite.{% endif %}</span>
+                        <h3>{{ tr(root.lang, "about_project") }}</h3>
+                        <span>{{ tr(root.lang, "about_summary") }}</span>
                     </div>
                     <div>
-                        <h3>{% if root.zh %}代码仓库{% else %}Repository{% endif %}</h3>
+                        <h3>{{ tr(root.lang, "about_repository") }}</h3>
                         <span>
                             https://github.com/KanameMadoka520/Wallos-Remastered
                             <a href="https://github.com/KanameMadoka520/Wallos-Remastered" target="_blank"
@@ -23,7 +23,7 @@
                         </span>
                     </div>
                     <div>
-                        <h3>{% if root.zh %}许可证{% else %}License{% endif %}</h3>
+                        <h3>{{ tr(root.lang, "about_license") }}</h3>
                         <span>GPLv3</span>
                     </div>
                 </div>
@@ -38,14 +38,14 @@
                         <h3>
                             Wallos-Remastered v{{ root.v }} {% if root.demo %}Demo{% endif %}
                         </h3>
-                        <span>{% if root.zh %}基于 Wallos 项目开发，跟踪上游 v6.2.1 的功能。{% else %}Independent build tracking Wallos v6.2.1 features.{% endif %}</span>
+                        <span>{{ tr(root.lang, "about_upstream_version") }}</span>
                     </div>
                     <div>
-                        <h3>{% if root.zh %}集成功能{% else %}Remastered update scope{% endif %}</h3>
-                        <span>{% if root.zh %}支持多人分摊、多分类、账单周期、付款历史、分段价格、自定义页面、私有附件、推送、AI 建议和分级授权。{% else %}Multiple payers and categories, payment history, price rules, custom pages, private attachments, Web Push, AI recommendations and scoped access.{% endif %}</span>
+                        <h3>{{ tr(root.lang, "about_features") }}</h3>
+                        <span>{{ tr(root.lang, "about_feature_list") }}</span>
                     </div>
                     <div>
-                        <h3>{% if root.zh %}上游版本说明{% else %}Release notes{% endif %}</h3>
+                        <h3>{{ tr(root.lang, "about_release_notes") }}</h3>
                         <span>
                             Wallos v6.2.1
                             <a href="https://github.com/ellite/Wallos/releases/tag/v6.2.1" target="_blank"
@@ -57,7 +57,7 @@
                     {% if root.update %}<div class="update-available"><h3>{{ tr(root.lang, "update_available") }}</h3>
                         <a href="https://github.com/KanameMadoka520/Wallos-Remastered/releases/latest" rel="noreferrer" target="_blank">{{ root.update }}</a></div>{% endif %}
                     <div>
-                        <h3>Upstream</h3>
+                        <h3>{{ tr(root.lang, "upstream_project") }}</h3>
                         <span>
                             Wallos
                             <a href="https://github.com/ellite/Wallos" target="_blank"
@@ -77,7 +77,7 @@
                         </span>
                     </div>
                     <div>
-                        <h3>Original Author</h3>
+                        <h3>{{ tr(root.lang, "original_author") }}</h3>
                         <span>
                             https://henrique.pt
                             <a href="https://henrique.pt/" target="_blank"
@@ -87,7 +87,7 @@
                         </span>
                     </div>
                     <div>
-                        <h3>Remastered Author</h3>
+                        <h3>{{ tr(root.lang, "remastered_author") }}</h3>
                         <span>
                             https://github.com/KanameMadoka520
                             <a href="https://github.com/KanameMadoka520" target="_blank"
@@ -105,7 +105,7 @@
                 </header>
                 <div class="credits-list">
                     <div>
-                        <h3>Wallos Original Project</h3>
+                        <h3>{{ tr(root.lang, "original_project") }}</h3>
                         <span>
                             https://github.com/ellite/Wallos
                             <a href="https://github.com/ellite/Wallos" target="_blank"

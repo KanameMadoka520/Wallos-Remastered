@@ -460,7 +460,6 @@ function saveNotificationsServerchanButton() {
 document.querySelectorAll('#settings-notifications [data-secret-name]').forEach(field => {
     const label = document.createElement('label');
     const toggle = document.createElement('input');
-    const zh = document.documentElement.lang.startsWith('zh');
     field.setAttribute('aria-label', field.dataset.label);
     label.className = 'notification-reset';
     toggle.type = 'checkbox';
@@ -470,7 +469,7 @@ document.querySelectorAll('#settings-notifications [data-secret-name]').forEach(
         field.disabled = toggle.checked;
     });
     field.resetControl = toggle;
-    label.append(toggle, document.createTextNode(zh ? '保存时清空' : 'Clear on save'));
+    label.append(toggle, document.createTextNode(translate('clear_secret_on_save')));
     label.hidden = field.placeholder !== field.dataset.savedHint;
     field.after(label);
 });

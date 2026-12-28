@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "Ακύρωση",
+  import_data_failed: "Δεν εισήχθη τίποτα.",
+  import_data_too_large: "Το αρχείο εισαγωγής δεν πρέπει να υπερβαίνει τα {limit}.",
   no_results_found: "Δεν βρέθηκαν αποτελέσματα",
   invalid_budget: "Ο προϋπολογισμός πρέπει να είναι μη αρνητικός αριθμός",
   invalid_budget_period: "Επιλέχθηκε μη έγκυρη περίοδος προϋπολογισμού",

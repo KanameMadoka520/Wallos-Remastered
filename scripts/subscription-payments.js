@@ -217,10 +217,10 @@ function closeSubscriptionPaymentHistoryModal() {
 function formatSubscriptionPaymentHistoryAmount(value, currencyCode) {
   const numericValue = Number(value || 0);
   if (currencyCode) {
-    return new Intl.NumberFormat(navigator.language, { style: 'currency', currency: currencyCode }).format(numericValue);
+    return new Intl.NumberFormat(wallosLocale, { style: 'currency', currency: currencyCode }).format(numericValue);
   }
 
-  return new Intl.NumberFormat(navigator.language).format(numericValue);
+  return new Intl.NumberFormat(wallosLocale).format(numericValue);
 }
 
 function isSubscriptionPaymentMainCurrencyAvailable(value) {
@@ -486,7 +486,7 @@ function getSubscriptionPaymentHistorySummaryHtml() {
     },
     {
       label: translate('subscription_payment_summary_record_count'),
-      value: new Intl.NumberFormat(navigator.language).format(Number(summary.record_count || 0)),
+      value: new Intl.NumberFormat(wallosLocale).format(Number(summary.record_count || 0)),
     },
   ];
 
@@ -524,7 +524,7 @@ function getSubscriptionPaymentHistorySummaryHtml() {
       ${remainingValue.available ? `
         <div class="subscription-payment-history-note">
           <i class="fa-solid fa-hourglass-half"></i>
-          <span>${escapeHtml(`${translate('subscription_remaining_value')}: ${getSubscriptionPaymentRemainingValueLabel(remainingValue, currencyCode)} | ${translate('subscription_remaining_value_days_inline').replace('%1$s', String(remainingValue.remaining_days || 0)).replace('%2$s', String(remainingValue.total_days || 0)).replace('%3$s', new Intl.NumberFormat(navigator.language, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(remainingValue.remaining_ratio || 0)))} | ${remainingValue.value_source_summary || ''}`)}</span>
+          <span>${escapeHtml(`${translate('subscription_remaining_value')}: ${getSubscriptionPaymentRemainingValueLabel(remainingValue, currencyCode)} | ${translate('subscription_remaining_value_days_inline').replace('%1$s', String(remainingValue.remaining_days || 0)).replace('%2$s', String(remainingValue.total_days || 0)).replace('%3$s', new Intl.NumberFormat(wallosLocale, { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(remainingValue.remaining_ratio || 0)))} | ${remainingValue.value_source_summary || ''}`)}</span>
         </div>
       ` : ''}
     </div>
@@ -675,7 +675,7 @@ function renderSubscriptionPaymentCashflowHtml() {
         );
         const actualWidth = Math.max(0, Math.min(100, (actualDisplayValue / maxTotal) * 100));
         const predictedWidth = Math.max(0, Math.min(100 - actualWidth, (predictedDisplayValue / maxTotal) * 100));
-        const monthLabel = new Date(year, Number(row.month_number || 1) - 1, 1).toLocaleDateString(navigator.language, {
+        const monthLabel = new Date(year, Number(row.month_number || 1) - 1, 1).toLocaleDateString(wallosLocale, {
           month: 'short',
           year: 'numeric',
         });

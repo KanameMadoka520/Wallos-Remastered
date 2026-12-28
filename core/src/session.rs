@@ -181,9 +181,19 @@ impl Page<'_> {
         let cookie = normalize_lang(self.cookie("language"));
         let setting = normalize_lang(self.user["language"].s());
         let query = normalize_lang(self.q("set_language"));
+        // A tab can be displaying a different language from the stored account
+        // preference. Keep its HTML fragments and messages in that language
+        // without changing cookies, other tabs, or the API client's locale.
+        let page_lang = if self.path.starts_with("endpoints/") {
+            normalize_lang(self.req.h("x-wallos-language"))
+        } else {
+            String::new()
+        };
         if !query.is_empty() {
             self.set_cookie("language", &query, 365 * 86400, false);
             self.lang = query
+        } else if !page_lang.is_empty() {
+            self.lang = page_lang
         } else if !setting.is_empty() {
             self.lang = setting
         } else if !cookie.is_empty() {

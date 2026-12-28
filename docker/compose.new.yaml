@@ -2,7 +2,7 @@
 name: wallos-remastered
 services:
   wallos:
-    image: wallos-remastered:v6.2.1-remastered.6
+    image: wallos-remastered:v6.2.1-remastered.7
     pull_policy: never
     ports:
       - "${WALLOS_BIND:-127.0.0.1}:${WALLOS_PORT:-18282}:8282"

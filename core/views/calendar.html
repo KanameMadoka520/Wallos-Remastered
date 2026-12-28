@@ -25,7 +25,7 @@
         </div>
         <p>{{ tr(root.lang, "calendar_link_note") }}</p>
         <div class="form-group-inline calendar-link-output" hidden>
-            <input id="iCalendarUrl" type="text" autocomplete="off" readonly aria-label="iCalendar URL">
+            <input id="iCalendarUrl" type="text" autocomplete="off" readonly aria-label="{{ tr(root.lang, "calendar_link_url") }}">
             <button type="button" onclick="copyToClipboard()" class="button tiny">{{ tr(root.lang, "copy_to_clipboard") }}</button>
         </div>
         <div class="calendar-link-actions">

@@ -38,7 +38,15 @@
       details.textContent = [undo ? quote.next_payment : quote.due_date, quote.currency, quote.amount.toFixed(2)].join('  ·  ');
       const note = document.createElement('p');
       note.textContent = translate(undo ? 'paid_undo_hint' : 'paid_mark_hint');
-      if (quote.due_date !== quote.next_payment) note.textContent += ' ' + translate('next_payment') + ' ' + quote.next_payment;
+      if (quote.due_date !== quote.next_payment) {
+        const next = document.createElement('span');
+        next.className = 'paid-next-payment';
+        const date = document.createElement('time');
+        date.dateTime = quote.next_payment;
+        date.textContent = quote.next_payment;
+        next.append(translate('next_payment') + ' ', date);
+        note.append(next);
+      }
       const actions = document.createElement('form');
       actions.method = 'dialog';
       for (const [value, text] of [['cancel', 'cancel'], ['confirm', undo ? 'paid_undo' : 'paid_mark']]) {

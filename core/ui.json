@@ -100,5 +100,42 @@
             "hide": "隐藏界面",
             "show": "显示界面"
         }
+    },
+    "zh_tw": {
+        "transition": {
+            "kicker": "WALLOS // REMASTERED",
+            "title": "",
+            "subtitle": "正在載入下一頁，請稍候",
+            "status": "正在初始化動態場景",
+            "accent": "視覺同步 / 背景運算 / 頁面切換",
+            "bluearchive_kicker": "SCHALE // BLUE ARCHIVE",
+            "bluearchive_system": "正在連線至檔案終端",
+            "bluearchive_channel": "通訊連線 / 戰術介面 / 學園終端"
+        },
+        "transitions": {
+            "section_title": "頁面切換動畫",
+            "enable_label": "啟用頁面切換動畫",
+            "enable_info": "開啟頁面與點選站內連結時顯示轉場動畫。停用後將直接切換頁面。",
+            "style_label": "動畫樣式",
+            "style_info": "切幕為一般轉場。蔚藍檔案使用固定的淺藍白色 HUD，跟隨佈景主題的版本則沿用相同的終端結構並套用目前的主題色彩。",
+            "styles": {
+                "shutter": {
+                    "name": "切幕",
+                    "description": "多層斜切門板與光束掠過，呈現舞台式轉場"
+                },
+                "bluearchive": {
+                    "name": "蔚藍檔案",
+                    "description": "淺藍白色 HUD 面板、檔案終端與學園戰術介面"
+                },
+                "bluearchive_theme": {
+                    "name": "蔚藍檔案－跟隨佈景主題",
+                    "description": "沿用檔案終端結構，配色會隨目前的佈景主題變更"
+                }
+            }
+        },
+        "immersive": {
+            "hide": "隱藏介面",
+            "show": "顯示介面"
+        }
     }
 }

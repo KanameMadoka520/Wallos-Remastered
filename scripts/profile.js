@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const formData = new FormData(event.target);
         formData.append("action", "save");
 
-        fetch("endpoints/user/save_user.php", {
+        wallosFetch("endpoints/user/save_user.php", {
             method: "POST",
             headers: {
                 "X-CSRF-Token": window.csrfToken,
@@ -401,7 +401,7 @@ function exportUploadedImages() {
 
     button.disabled = true;
 
-    fetch('endpoints/user/export_uploaded_images.php', {
+    wallosFetch('endpoints/user/export_uploaded_images.php', {
         method: 'POST',
         headers: {
             'X-CSRF-Token': window.csrfToken,
@@ -481,7 +481,7 @@ document.getElementById('export-data')?.addEventListener('click', async event =>
     const button = event.currentTarget;
     button.disabled = true;
     try {
-        const response = await fetch('endpoints/user/export_data.php', {
+        const response = await wallosFetch('endpoints/user/export_data.php', {
             method: 'POST',
             headers: { 'X-CSRF-Token': window.csrfToken, 'Content-Type': 'application/json' },
             body: JSON.stringify({ download: true }),
@@ -512,7 +512,7 @@ accountFile?.addEventListener('change', async () => {
     accountFile.value = '';
     if (!file || accountImport.disabled) return;
     if (file.size > 112 * 1024 * 1024) {
-        showErrorMessage(translate('import_data_failed') + ' (112 MiB)');
+        showErrorMessage(translate('import_data_too_large').replace('{limit}', '112 MiB'));
         return;
     }
     if (!window.confirm(accountFile.dataset.confirm)) return;

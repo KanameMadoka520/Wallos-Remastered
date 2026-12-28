@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "취소",
+  import_data_failed: "아무것도 가져오지 않았습니다.",
+  import_data_too_large: "가져올 파일의 크기는 {limit} 이하여야 합니다.",
   no_results_found: "결과 없음",
   invalid_budget: "0 이상의 숫자여야 합니다.",
   invalid_budget_period: "유효하지 않은 기간입니다.",

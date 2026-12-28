@@ -1,13 +1,13 @@
 # 迁移到 Wallos-Remastered Rust 版
 
-适用于 `v6.2.1-remastered.6`。请先确定**分支、迁移序列和实际卷路径**，再选择安装方式。升级会写入必要的结构变更。预检只在副本上运行迁移。
+适用于 `v6.2.1-remastered.7`。请先确定**分支、迁移序列和实际卷路径**，再选择安装方式。升级会写入必要的结构变更。预检只在副本上运行迁移。
 
 ## 支持的输入
 
 | 当前状态 | 路径 |
 | --- | --- |
 | 还没有 Wallos 数据 | 按 [README](../README.md#全新安装) 加载镜像，使用 `compose.new.yaml`。仅首次初始化允许缺库 |
-| Remastered 的 Rust 首版 `v6.2.1-remastered.5` | 结构保持 87/1。预检后保留原卷，仅更新镜像，回退保留 `.5` 镜像 |
+| Remastered 的 Rust 版 `v6.2.1-remastered.5` 或 `.6` | 结构保持 87/1。预检后保留原卷，仅更新镜像，保留升级前的镜像用于回退 |
 | Remastered 的 Go 版 `v6.2.1-remastered.1` 至 `.4` | 兼容标记 87、原生结构版本 1，预检通过后沿用原卷和配置。已经完成的迁移无需再次写入 |
 | Remastered 86，例如 `v5.10.4-remastered.5` | 原位迁移到兼容标记 87，再应用原生结构版本 1 |
 | Remastered 87 | 原位应用原生结构版本 1，已完成的步骤可重复验证 |
@@ -19,10 +19,10 @@
 
 ## 从 Go 版切换到 Rust 版
 
-对已经使用 Go 版 `v6.2.1-remastered.1` 至 `.4` 或 Rust 首版 `.5` 的实例，**保留数据库、媒体和配置，替换应用镜像**。Rust 进程直接打开既有的 SQLite 数据库。账本 ID、账户归属、金额、价格规则、付款快照、预演版本、MCP 凭据和撤销记录沿用原值。正常切换不需要导出或导入 JSON。
+对已经使用 Go 版 `v6.2.1-remastered.1` 至 `.4` 或 Rust 版 `.5`、`.6` 的实例，**保留数据库、媒体和配置，替换应用镜像**。Rust 进程直接打开既有的 SQLite 数据库。账本 ID、账户归属、金额、价格规则、付款快照、预演版本、MCP 凭据和撤销记录沿用原值。正常切换不需要导出或导入 JSON。
 
 1. 核对原 Compose 项目、服务名、挂载、用户和回退镜像。创建一致性备份并在独立目录验证。按 [README](../README.md#全新安装) 下载三个附件并校验，**只执行到 `docker load`**。
-2. 在**原项目**中将服务镜像改为 `wallos-remastered:v6.2.1-remastered.6`，保持 `WALLOS_REQUIRE_EXISTING_DB=1`。下列命令假设服务名是 `wallos`。维护期间不要同时运行两个带调度器的服务。
+2. 在**原项目**中将服务镜像改为 `wallos-remastered:v6.2.1-remastered.7`，保持 `WALLOS_REQUIRE_EXISTING_DB=1`。下列命令假设服务名是 `wallos`。维护期间不要同时运行两个带调度器的服务。
 3. 安排短暂的停写窗口。停写后再保留一份完整快照。先确认检查结果，再启动新版。
 
 ```bash
@@ -38,7 +38,7 @@ docker compose exec -T wallos /usr/local/bin/wallos verify
 ```
 
 4. 完成[验收](#3-验收)。旧标签页建议在保存工作后重新打开一次，以获取新的静态资源。日常操作没有每 30 分钟刷新页面的要求。
-5. 从 `.4` 或 `.5` 升级且结构仍为 87/1 时，回退优先换回已验证的升级前镜像并重建同一服务，保留上线后的写入。切勿把旧 PHP 86 程序直接连接到这个库。其他来源的回退按下文处理。
+5. 从 `.4`、`.5` 或 `.6` 升级且结构仍为 87/1 时，回退优先换回已验证的升级前镜像并重建同一服务，保留上线后的写入。切勿把旧 PHP 86 程序直接连接到这个库。其他来源的回退按下文处理。
 
 ### 接口与客户端
 
@@ -52,7 +52,7 @@ docker compose exec -T wallos /usr/local/bin/wallos verify
 
 1. 记下当前镜像 ID、配置、Compose 项目名、服务名、端口、网络、代理地址和三处数据挂载。`docker inspect --format '{{json .Mounts}}' <容器名>` 可以在本机查看实际路径。不要公开配置或容器环境变量。
 2. 在旧版管理页创建完整备份并验证。把归档与服务配置保存在独立的受限存储。保留旧镜像。确有需要时可用 `docker image save` 另存。
-3. 下载[对应 Release](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.6)的镜像、`compose.new.yaml` 和 `SHA256SUMS` 到单独目录，执行 `sha256sum -c SHA256SUMS` 与 `docker load -i wallos-remastered-v6.2.1-remastered.6-linux-amd64.tar.gz`。已有实例只需加载镜像。
+3. 下载[对应 Release](https://github.com/KanameMadoka520/Wallos-Remastered/releases/tag/v6.2.1-remastered.7)的镜像、`compose.new.yaml` 和 `SHA256SUMS` 到单独目录，执行 `sha256sum -c SHA256SUMS` 与 `docker load -i wallos-remastered-v6.2.1-remastered.7-linux-amd64.tar.gz`。已有实例只需加载镜像。
 4. 另存旧 Compose 配置，参考[已有实例模板](../docker-compose.yaml)调整原项目。确保有充足磁盘空间，可同时容纳原库、预检的两份数据库副本、WAL、备份归档与解压后的媒体。
 5. 建议先把数据和媒体的完整副本挂到一个与公网和生产网络隔离的测试容器，配置 `WALLOS_CRON_ENABLED=0`，避免发送提醒或重复续期。真实备份包含敏感信息，限制访问并在验收后安全清理。
 
@@ -112,7 +112,7 @@ curl -fsS http://127.0.0.1:18282/health.php
 
 ### 4. 回退与恢复
 
-同结构的 `.4`、`.5` 和 `.6` 支持在隔离环境下互相验证和恢复完整备份。请在切换前验证当前数据、备份与回退程序。跨越数据库结构版本的实例要单独演练。
+同结构的 `.4`、`.5`、`.6` 和 `.7` 支持在隔离环境下互相验证和恢复完整备份。请在切换前验证当前数据、备份与回退程序。跨越数据库结构版本的实例要单独演练。
 
 - 预检失败时原库未执行迁移，仍可使用旧服务。迁移事务若失败，请先核对错误和原始版本。切勿删库、重建空库或手工伪造版本标记。
 - 如果启动后的验收失败，先阻断写入并停止新服务，保留失败现场。不要假定所有旧程序都能读取新版结构。将停写备份还原到**独立目录**，用保留的旧镜像和配置离线验证。确认时间点、金额和媒体都正确后再切换挂载。

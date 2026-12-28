@@ -48,5 +48,9 @@ pub fn normalize_lang(v: &str) -> String {
 }
 
 pub fn seed(lang: &str, kind: &str) -> &'static [J] {
-    DEFAULTS[if DEFAULTS.has(lang) { lang } else { "en" }][kind].items()
+    localized_group(&DEFAULTS, lang)[kind].items()
+}
+
+pub fn localized_group<'a>(groups: &'a J, lang: &str) -> &'a J {
+    &groups[if groups.has(lang) { lang } else { "en" }]
 }

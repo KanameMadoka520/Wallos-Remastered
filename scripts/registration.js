@@ -112,8 +112,8 @@ function cleanupLanguageQueryParam() {
 
 function registrationTranslate(key, fallback) {
   if (typeof window.translate === "function") {
-    const translated = window.translate(key);
-    if (translated && translated !== "[Translation Missing]") {
+    const translated = window.translate(key, "");
+    if (translated) {
       return translated;
     }
   }

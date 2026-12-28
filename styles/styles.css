@@ -8205,7 +8205,30 @@ dialog.paid-confirm {
 }
 dialog.paid-confirm::backdrop { background: rgb(10 10 20 / 46%); }
 dialog.paid-confirm h3 { margin: 0 0 .8rem; }
-dialog.paid-confirm form { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }
+dialog.paid-confirm .paid-next-payment {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .25rem .5rem;
+  margin-top: .75rem;
+}
+dialog.paid-confirm time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+dialog.paid-confirm form { display: flex; gap: .6rem; }
+dialog.paid-confirm form button.button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: .65rem .5rem;
+  white-space: normal;
+  text-wrap: balance;
+}
+dialog.paid-confirm form button[value="confirm"] { flex-grow: 1.55; }
+dialog.paid-confirm button.button.secondary-button { color: var(--text-color); }
+body.dark .metric-explanation-summary-card strong {
+  color: var(--text-color);
+  color: color-mix(in srgb, var(--main-color) 45%, var(--text-color));
+}
 
 #session-notice:not([hidden]) {
     background: var(--box-background-color);

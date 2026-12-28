@@ -7,14 +7,10 @@
 
   function detailsTranslate(key, fallback) {
     if (typeof window.translate === "function") {
-      const translated = window.translate(key);
-      if (translated && translated !== "[Translation Missing]") return translated;
+      const translated = window.translate(key, "");
+      if (translated) return translated;
     }
     return fallback || key;
-  }
-
-  function detailsLocale() {
-    return String(window.lang || "en").replace(/_/g, "-");
   }
 
   function lookup(group, id) {
@@ -28,7 +24,7 @@
     const value = Number.isFinite(parsedValue) ? parsedValue : 0;
     if (currency && currency.code) {
       try {
-        return new Intl.NumberFormat(detailsLocale(), { style: "currency", currency: currency.code }).format(value);
+        return new Intl.NumberFormat(wallosLocale, { style: "currency", currency: currency.code }).format(value);
       } catch (error) {
         // Fall through for an unknown or unsupported currency code.
       }
@@ -41,7 +37,7 @@
     const date = new Date(`${dateString}T00:00:00`);
     if (Number.isNaN(date.getTime())) return dateString;
     try {
-      return date.toLocaleDateString(detailsLocale(), { day: "numeric", month: "short", year: "numeric" });
+      return date.toLocaleDateString(wallosLocale, { day: "numeric", month: "short", year: "numeric" });
     } catch (error) {
       return date.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
     }
@@ -214,7 +210,7 @@
         requireOk: true,
         fallbackErrorMessage: detailsTranslate("failed_to_load_subscription", "Failed to load subscription"),
       })
-      : fetch(`endpoints/subscription/get.php?id=${encodeURIComponent(subscriptionId)}&purpose=display`, { headers: { Accept: "application/json" } })
+      : wallosFetch(`endpoints/subscription/get.php?id=${encodeURIComponent(subscriptionId)}&purpose=display`, { headers: { Accept: "application/json" } })
         .then((response) => response.ok ? response.json() : Promise.reject(new Error("request failed")));
     request
       .then((data) => {
@@ -260,7 +256,7 @@
       ? window.WallosApi.postJson("endpoints/subscription/exportcalendar.php", { id: subscriptionId }, {
         fallbackErrorMessage: detailsTranslate("error", "Error"),
       })
-      : fetch("endpoints/subscription/exportcalendar.php", {
+      : wallosFetch("endpoints/subscription/exportcalendar.php", {
         method: "POST",
         body: JSON.stringify({ id: subscriptionId }),
         headers: { "Content-Type": "application/json", "X-CSRF-Token": window.csrfToken },

@@ -876,7 +876,7 @@ document.querySelector('#fixerProvider')?.addEventListener('change', () => {
 showCurrencyProvider();
 
 document.querySelector('#removeFixerKey')?.addEventListener('click', async () => {
-  if (!confirm(document.documentElement.lang.startsWith('zh') ? '停用自动汇率并删除储存的密钥？' : 'Disable automatic rates and delete the stored key?')) return;
+  if (!confirm(translate('remove_rate_key_confirm'))) return;
   try {
     await settingsPostForm('endpoints/currency/fixer_api_key.php', { provider: 0, clear: 1 });
     location.reload();
@@ -904,7 +904,7 @@ async function addFixerKeyButton() {
     const result = data.date ? data : await settingsPostForm('endpoints/currency/update_exchange.php', { force: 'true' });
     if (!result.success) throw new Error(result.message);
     document.getElementById('lastExchangeDate').textContent = result.date;
-    const skipped = result.skipped?.length ? ' · ' + (document.documentElement.lang.startsWith('zh') ? '保留旧汇率 ' : 'Unchanged ') + result.skipped.join(', ') : '';
+    const skipped = result.skipped?.length ? ' · ' + translate('rates_unchanged').replace('{codes}', result.skipped.join(', ')) : '';
     showSuccessMessage(data.message + skipped);
   } catch (error) {
     showErrorMessage(getSettingsRequestErrorMessage(error, translate('unknown_error')));

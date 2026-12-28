@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "Mégse",
+  import_data_failed: "Semmi sem lett importálva.",
+  import_data_too_large: "Az importálandó fájl mérete legfeljebb {limit} lehet.",
   push_not_supported: "A böngésző nem támogatja a push értesítéseket.",
   push_permission_denied: "Az értesítési engedély nem lett megadva.",
   delete: "Törlés",

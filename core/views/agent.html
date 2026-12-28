@@ -52,7 +52,7 @@
         </form>
         <div data-agent-secret-panel hidden>
             <p>{{ root.labels.once }}</p>
-            <input type="text" data-agent-secret readonly aria-label="Agent key" autocomplete="off" spellcheck="false">
+            <input type="text" data-agent-secret readonly aria-label="{{ tr(root.lang, "agent.key") }}" autocomplete="off" spellcheck="false">
             <button type="button" class="button thin" data-agent-copy>{{ root.labels.copy }}</button>
             <button type="button" class="button thin" data-agent-hide>{{ root.labels.hide }}</button>
         </div>

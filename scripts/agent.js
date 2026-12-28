@@ -91,7 +91,7 @@
     if (!response.success) throw new Error(response.error?.message || labels.error);
     return response.result;
   };
-  const date = value => value ? new Date(value * 1000).toLocaleString() : labels.never;
+  const date = value => value ? new Date(value * 1000).toLocaleString(wallosLocale) : labels.never;
   const element = (tag, text) => { const el = document.createElement(tag); el.textContent = text; return el; };
   const showError = error => { feedback.textContent = error.message || labels.error; };
   async function loadKeys() {

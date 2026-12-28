@@ -235,10 +235,7 @@ impl Page<'_> {
                         return Err(fault(
                             429,
                             "rate_limit",
-                            self.tf(
-                                "login_rate_limited",
-                                "Too many attempts. Please try again later.",
-                            ),
+                            self.t("too_many_login_attempts"),
                         ));
                     }
                 }
@@ -288,7 +285,7 @@ impl Page<'_> {
 
     pub fn confirm_account(&self, pass: &str) -> Result<()> {
         if enabled("DEMO_MODE", false) {
-            return Err(fault(403, "demo", "Unavailable in demo mode."));
+            return Err(fault(403, "demo", self.t("not_available_in_demo_mode")));
         }
         if self.recent_oidc() {
             return Ok(());

@@ -2,8 +2,8 @@
   'use strict';
 
   const text = (key, fallback) => {
-    const translated = typeof window.translate === 'function' ? window.translate(key) : '';
-    return translated && translated !== '[Translation Missing]' ? translated : fallback;
+    const translated = typeof window.translate === 'function' ? window.translate(key, '') : '';
+    return translated ? translated : fallback;
   };
   const safeImageUrl = (value, catalog) => {
     try {

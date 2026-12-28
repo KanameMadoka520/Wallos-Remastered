@@ -4,9 +4,9 @@
   "styles/public.css": ["theme", "decorative-background", "login", "public-entry-transition", "font-awesome.min", "barlow"],
   "styles/settings.css": ["ai-category-translation", "webpush-settings", "logo-catalog-search"],
   "styles/subscriptions.css": ["subscription-layout", "subscription-management", "logo-catalog-search"],
-  "scripts/shell.js": ["i18n/getlang", "api", "all", "common", "decorative-background", "dynamic-wallpaper", "page-transitions", "screenshot-privacy"],
-  "scripts/public.js": ["i18n/getlang", "login", "public-entry-transition"],
-  "scripts/signup.js": ["i18n/getlang", "api", "registration", "public-entry-transition"],
+  "scripts/shell.js": ["i18n/en", "i18n/getlang", "api", "all", "common", "decorative-background", "dynamic-wallpaper", "page-transitions", "screenshot-privacy"],
+  "scripts/public.js": ["i18n/en", "i18n/getlang", "login", "public-entry-transition"],
+  "scripts/signup.js": ["i18n/en", "i18n/getlang", "api", "registration", "public-entry-transition"],
   "scripts/manage.js": ["admin-backups", "admin-access-logs", "admin-rate-limit", "admin-users", "admin-registration", "admin"],
   "scripts/preferences.js": ["settings", "ai-category-translation", "logo-catalog-search", "theme", "notifications", "webpush"],
   "scripts/ledger.js": ["subscription-pages", "subscription-preferences", "subscription-media", "subscription-image-viewer", "subscription-recurrence", "subscription-price-rules", "subscription-layout", "subscription-payments", "subscription-interactions", "subscription-card-pages", "subscriptions", "subscription-relations-picker", "logo-catalog-search", "subscription_bulk"]

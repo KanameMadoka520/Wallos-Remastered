@@ -165,14 +165,9 @@ impl Page<'_> {
         .map(|(key, label)| json!({"id": format!("settings-{key}"), "label": self.t(label)}))
         .collect();
         let private = self.privacy();
-        let hint = if v["zh"].yes() {
-            "已保存，留空保留现有密钥"
-        } else {
-            "Saved · Leave blank to keep"
-        };
         v.extend_from(json!({
             "sections": sections,
-            "savedHint": hint,
+            "savedHint": self.t("saved_key_hint"),
             "days": series(2,7),
             "lastUpdate": "—"
         }));

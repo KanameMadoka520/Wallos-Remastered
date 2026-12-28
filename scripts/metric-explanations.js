@@ -33,17 +33,17 @@ function escapeMetricExplanationHtml(value) {
 function formatMetricExplanationValue(value, currencyCode, format = 'number') {
   const numericValue = Number(value || 0);
   if (format === 'percent') {
-    return `${new Intl.NumberFormat(navigator.language, {
+    return `${new Intl.NumberFormat(wallosLocale, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(numericValue)}%`;
   }
 
   if (format === 'currency' && currencyCode) {
-    return new Intl.NumberFormat(navigator.language, { style: 'currency', currency: currencyCode }).format(numericValue);
+    return new Intl.NumberFormat(wallosLocale, { style: 'currency', currency: currencyCode }).format(numericValue);
   }
 
-  return new Intl.NumberFormat(navigator.language).format(numericValue);
+  return new Intl.NumberFormat(wallosLocale).format(numericValue);
 }
 
 function renderMetricExplanationSummary(payload) {
@@ -144,7 +144,7 @@ function renderMetricExplanationItemsList(items, payload) {
       meta.push(`${translate('subscription_payment_amount')}: ${formatMetricExplanationValue(item.unit_amount, itemCurrencyCode, 'currency')}`);
     }
     if (item.count !== undefined) {
-      meta.push(`${translate('frequency')}: ${new Intl.NumberFormat(navigator.language).format(item.count)}`);
+      meta.push(`${translate('frequency')}: ${new Intl.NumberFormat(wallosLocale).format(item.count)}`);
     }
     if (item.next_due) {
       meta.push(`${translate('next_payment')}: ${item.next_due}`);

@@ -1,5 +1,5 @@
 {
-  "zh": {
+  "zh_cn": {
     "title": "批量管理",
     "selectPage": "选择当前页",
     "clear": "清空选择",
@@ -25,6 +25,33 @@
     "failed": "操作失败，请重新预览。网络异常时可按原请求重试。",
     "retry": "重试原请求",
     "retryHint": "响应未确认，请重试原请求以核对结果；不要重新创建操作。"
+  },
+  "zh_tw": {
+    "title": "批次管理",
+    "selectPage": "選取目前頁面",
+    "clear": "清除選取",
+    "hint": "僅處理已選取的訂閱，每次最多 50 筆。換頁或篩選後會清除選取。",
+    "selected": "已選取 {count} 筆",
+    "select": "選取此訂閱",
+    "choose": "選擇操作",
+    "notifyOn": "開啟提醒",
+    "notifyOff": "關閉提醒",
+    "days": "修改提前提醒天數",
+    "categories": "取代所有分類",
+    "payment": "修改付款方式",
+    "trash": "移至資源回收筒",
+    "preview": "預覽變更",
+    "apply": "確認執行",
+    "cancel": "關閉預覽",
+    "previewTitle": "將一併修改下列訂閱",
+    "previewHint": "預覽尚未儲存。執行時會再次檢查版本，只要有一筆衝突，整批都不會儲存。",
+    "done": "批次操作已完成",
+    "empty": "請先選取訂閱與操作。",
+    "limit": "每次最多選取 50 筆訂閱。",
+    "valueRequired": "請選擇有效的操作值。",
+    "failed": "操作失敗，請重新預覽。網路異常時可重試原請求。",
+    "retry": "重試原請求",
+    "retryHint": "尚未收到確認，請重試原請求以核對結果，請勿建立新的操作。"
   },
   "en": {
     "title": "Bulk management",

@@ -55,6 +55,13 @@ impl Page<'_> {
             _ => "automatic",
         };
         let dark = mode == "dark" || mode == "automatic" && self.cookie("inUseTheme") == "dark";
+        // Never translate custom branding or write a translated default back to admin settings.
+        let subtitle = match self.admin["custom_edition_subtitle"].s() {
+            "" | "基于wallos原版深度魔改" | "基于 Wallos 的深度定制版" => {
+                self.t("default_edition_subtitle")
+            }
+            custom => custom.to_owned(),
+        };
         json!({
             "lang": self.lang,
             "dir": LANGUAGES[&self.lang]["dir"],
@@ -67,7 +74,7 @@ impl Page<'_> {
             "dark": dark,
             "color": color,
             "title": self.admin["custom_edition_title"].or_text("Remastered"),
-            "subtitle": self.admin["custom_edition_subtitle"].or_text("基于 Wallos 的深度定制版"),
+            "subtitle": subtitle,
             "admin": self.uid==1,
             "uid": self.uid,
             "public": self.uid==0,
@@ -300,7 +307,6 @@ impl Page<'_> {
             .into();
             Ok(())
         })?;
-        let lang = if v["zh"].yes() { "zh_cn" } else { "en" };
         let marker = json!({"token": "", "requested_at": ""})
             .merge(self.app.marker().pick("token requested_at"));
         let mut user = self.user.pick("id username avatar email firstname lastname main_currency language totp_enabled user_group");
@@ -334,7 +340,7 @@ impl Page<'_> {
         }
         let pref = &self.settings;
         let scenes = &UI["scenes"];
-        v.extend_from(UI[lang].clone());
+        v.extend_from(localized_group(&UI, &self.lang).clone());
         v.extend_from(json!({
             "pageTitle": title,
             "user": user,

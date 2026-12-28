@@ -65,6 +65,17 @@ python3 tests/run.py --group logos
 
 `logos` 组会访问外部图标目录。其他集成测试使用受控数据和本地服务。`--release` 使用优化构建，性能组会自动启用。用 `--coverage-dir <私有目录>` 采集 Rust 服务的 `*.profraw`，再用与编译器匹配的 `llvm-profdata` 和 `llvm-cov` 分析。敏感媒体、真实账户页面和故障输出不得进入提交。
 
+## 中英文界面
+
+服务端使用 `core/i18n/{en,zh_cn,zh_tw}.json`，浏览器使用 `scripts/i18n/{en,zh_cn,zh_tw}.js`。批量操作和界面过渡的结构化文案位于 `core/bulk.json` 与 `core/ui.json`。在实际调用所在的一侧添加词条，三种语言保留相同的参数占位符。动态生成的键需要在 `tests/e2e/i18n_catalog.mjs` 中列明，并在相应交互测试中验证。
+
+```bash
+node tests/e2e/i18n_catalog.mjs
+python3 tests/run.py i18n_smoke i18n_interactions_smoke session_http_test
+```
+
+第一条命令单独载入各语言词典，避免英文回退掩盖漏译。第二条覆盖登录页语言选择、付款预览、批量选择、搜索空结果、导入提示、仪表盘和统计说明、管理页动态状态、局部刷新与语言文件加载失败。
+
 ## 提交前核对
 
 - **迁移**应保留原字段和值，新增结构用新的版本记录。测试从空库、已发布的旧版本、重复运行、未知版本、断电恢复和坏归档等路径。用 `wallos preflight` 在副本上演练。

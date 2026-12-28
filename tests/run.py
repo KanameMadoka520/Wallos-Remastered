@@ -38,6 +38,7 @@ SAMPLE_DATA = {
     'navigation_resilience_smoke', 'settings_components_desktop_smoke',
     'subscriptions_smoke', 'subscription_images_smoke', 'screenshot_privacy_smoke',
     'responsive_layout_smoke', 'card_pages_smoke', 'account_transfer_smoke',
+    'i18n_interactions_smoke',
 }
 MANAGED = dict(
     WALLOS_SERVER_URL='https://wallos.example.invalid', WALLOS_SMTP_HOST='smtp.gmail.com',
@@ -121,7 +122,7 @@ def run_suite(suite, build, env, performance_output=None):
     browser = suite not in GROUPS['http']
     target = TESTS / 'e2e' / (suite + '.mjs') if browser else TESTS / (suite + '.py')
     cmd = ['node' if browser else sys.executable, target]
-    if suite in ('screenshot_privacy_dom', 'page_transition_geometry'):
+    if suite in ('screenshot_privacy_dom', 'page_transition_geometry', 'i18n_catalog'):
         return subprocess.run(cmd, check=True, env=env, timeout=180)
     with tempfile.TemporaryDirectory(dir=build, prefix='fixture-') as name:
         root = Path(name) / 'app'

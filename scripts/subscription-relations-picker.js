@@ -1,10 +1,7 @@
 (function () {
   'use strict';
-  const locale = String(window.lang || document.documentElement.lang || '').toLowerCase();
-  const zh = locale.startsWith('zh');
-  const traditional = locale === 'zh_tw' || locale === 'zh-tw';
-  const hint = zh ? (traditional ? '勾選可多選' : '勾选可多选') : 'Select one or more';
-  const empty = zh ? (traditional ? '請選擇' : '请选择') : 'Choose';
+  const hint = translate('relation_picker_hint');
+  const empty = translate('relation_picker_empty');
   let active = null;
 
   function enhance(select) {

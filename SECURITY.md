@@ -1,6 +1,6 @@
 # Wallos-Remastered 安全策略
 
-适用于 Rust 版 `v6.2.1-remastered.6`。旧 PHP 版本的记录见[历史加固说明](docs/php-runtime-security-2026-11.md)。请先确认实际镜像与数据版本，再判断公告对部署的影响。
+适用于 Rust 版 `v6.2.1-remastered.7`。旧 PHP 版本的记录见[历史加固说明](docs/php-runtime-security-2026-11.md)。请先确认实际镜像与数据版本，再判断公告对部署的影响。
 
 ## 报告问题
 

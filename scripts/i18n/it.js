@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "Annulla",
+  import_data_failed: "Non è stato importato nulla.",
+  import_data_too_large: "Il file da importare non può superare {limit}.",
   no_results_found: "Nessun risultato trovato",
   invalid_budget: "Il budget deve essere un numero non negativo",
   invalid_budget_period: "Periodo di budget selezionato non valido",

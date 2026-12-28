@@ -266,15 +266,12 @@ impl Page<'_> {
             ("deleteConfirm", "subscription_page_delete_confirm"),
             ("saveAction", "subscription_page_save_name"),
             ("manageHint", "subscription_page_manage_hint"),
+            ("dragHandleTitle", "subscription_page_drag"),
+            ("deleteAction", "subscription_page_delete_action"),
         ] {
             labels[k] = self.t(name).into()
         }
-        let (drag, delete) = match self.lang.as_str() {
-            "zh_cn" => ("拖动排序分页", "删除分页"),
-            "zh_tw" => ("拖曳排序分頁", "刪除分頁"),
-            _ => ("Drag to reorder pages", "Delete Page"),
-        };
-        labels.merge(json!({"dragHandleTitle": drag, "deleteAction": delete}))
+        labels
     }
 
     pub fn subscription_page(&self, v: &mut J, full: bool) -> Result<()> {
@@ -461,7 +458,6 @@ impl Page<'_> {
             )
             .into();
         }
-        let lang = if v["zh"].yes() { "zh" } else { "en" };
         let pref = self.subscription_preferences();
         let actions: Vec<J> = ["bold", "italic", "list", "link"]
             .into_iter()
@@ -482,7 +478,7 @@ impl Page<'_> {
             "visible": pref["valueVisibility"],
             "trash": trash,
             "strings": self.page_labels(),
-            "bulk": BULK[lang],
+            "bulk": localized_group(&BULK, &self.lang),
             "pageNameMax": 40,
             "group": self.group(),
             "canUpload": self.group()!="free",

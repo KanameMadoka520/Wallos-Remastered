@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "Ləğv et",
+  import_data_failed: "Heç nə idxal edilmədi.",
+  import_data_too_large: "İdxal faylının ölçüsü {limit} həddini aşmamalıdır.",
   push_not_supported: "Bu brauzerdə push bildirişləri dəstəklənmir.",
   push_permission_denied: "Bildiriş icazəsi verilmədi.",
   no_devices_registered: "Hələ heç bir cihaz qeydiyyatdan keçməyib.",

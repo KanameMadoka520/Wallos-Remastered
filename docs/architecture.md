@@ -1,6 +1,6 @@
 # Wallos-Remastered 运行架构
 
-本文对应 `v6.2.1-remastered.6`。[迁移手册](upgrade-rust.md)说明如何备份、验证和回退。[贡献指南](../CONTRIBUTING.md)提供本地编译与回归命令。
+本文对应 `v6.2.1-remastered.7`。[迁移手册](upgrade-rust.md)说明如何备份、验证和回退。[贡献指南](../CONTRIBUTING.md)提供本地编译与回归命令。
 
 ## 一次打开订阅页的过程
 
@@ -29,6 +29,12 @@
 [Service Worker](../service-worker.js)按完整 URL 缓存版本化资源。安装新版本时清理旧的 Wallos 缓存。一般上传 Logo 属于展示资源，私有附件通过需要登录的接口读取。文档、API、兼容路径和订阅附件不进入离线缓存。断网时能读到缓存脚本不代表能够离线查看或写入账本。
 
 [订阅布局](../scripts/subscription-layout.js)在测量前先提供正常的网格行。多栏模式批量读取卡片尺寸后更新行跨度。网格行以 8 像素为最小高度。图片或折叠内容先于下一次测量撑高卡片时，浏览器可以立即扩展行高，防止相邻卡片短暂重叠。后续只在尺寸变化时合并更新，避免在 `ResizeObserver` 回调中反复触发布局。支持 [content-visibility](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility) 的浏览器可跳过远处卡片内容的渲染，接近视窗时提前测量。前三张卡片的图标优先加载。远处卡片根据实际列宽、付款记录和价值指标的显示偏好估算初始高度，减小滚动条的变化。卡片外框和操作按钮保留实际尺寸。未支持相关特性的浏览器仍按普通布局显示。
+
+## 界面语言
+
+[语言选择](../core/src/session.rs)支持账户偏好、浏览器语言 Cookie 和 `set_language`。同源网页请求通过 `X-Wallos-Language` 携带当前标签页的语言。服务端仅在 `endpoints/` 下接受受支持的语言代码，优先使用显式查询参数。该请求头只选择响应语言，不修改账户、Cookie、权限或 MCP 会话。
+
+[登录、注册与主界面脚本包](../core/assets.json)各自包含英文基础词典和查词函数。选择其他语言时，该语言脚本先执行，英文词典随后补足缺项。浏览器按页面语言格式化日期和金额。服务端和浏览器的中英文词条分别做完整性检查，维护方法见[贡献指南](../CONTRIBUTING.md#中英文界面)。
 
 ## 如何复测
 

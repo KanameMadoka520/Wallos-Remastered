@@ -48,8 +48,8 @@ function adminTranslateWithFallback(key, fallback) {
   }
 
   if (typeof translate === "function") {
-    const value = translate(key);
-    if (value && value !== "[Translation Missing]") {
+    const value = translate(key, "");
+    if (value) {
       return value;
     }
   }

@@ -93,6 +93,30 @@
     blockedMessage: "截图脱敏模式开启时，为避免泄露真实信息，暂不能打开此功能。",
   };
 
+  const traditionalDefaults = {
+    ...chineseDefaults,
+    names: [
+      "極光雲端", "藍鳥工坊", "雪松筆記", "彗星音樂",
+      "港灣會員", "杜松影音", "燈塔工具箱", "楓葉樂園",
+      "雲層書庫", "星軌空間", "卵石盒子", "銀線服務",
+    ],
+    descriptions: [
+      "用於截圖展示的虛構訂閱說明。",
+      "這是一段包含模擬權益的範例描述。",
+      "已隱藏真實備註，原始內容沒有變更。",
+      "用於分享頁面效果的示範會員資訊。",
+    ],
+    aiTitles: ["檢查範例方案", "嘗試虛構組合", "示範節省建議"],
+    category: "示範分類",
+    payer: "示範成員",
+    paymentMethod: "示範錢包",
+    chartSubtitle: "圖表中為隨機示範資料",
+    metricFormula: "示範金額 = 隨機單價 × 範例週期",
+    metricSummary: "此說明中的金額都是可安全分享的虛構資料。",
+    metricItems: "隱私模式已將真實訂閱項目替換為範例。",
+    blockedMessage: "截圖隱私模式開啟時，為避免洩露真實資訊，暫時無法使用此功能。",
+  };
+
   const textRecords = new Map();
   const attributeRecords = new Map();
   const ownedClasses = new Map();
@@ -113,9 +137,11 @@
     return ["1", "true", "yes", "on"].includes(String(value || "").trim().toLowerCase());
   }
 
-  function isChineseLanguage() {
-    const language = String(global.lang || document.documentElement.lang || navigator.language || "").toLowerCase();
-    return language === "zh" || language.startsWith("zh-") || language.startsWith("zh_");
+  function defaultLabels() {
+    const language = String(global.lang || document.documentElement.lang || navigator.language || "")
+      .toLowerCase().replace(/-/g, "_");
+    if (/^zh_(tw|hk|mo|hant)/.test(language)) return traditionalDefaults;
+    return language === "zh" || language.startsWith("zh_") ? chineseDefaults : englishDefaults;
   }
 
   function cleanString(value, fallback) {
@@ -132,7 +158,7 @@
   }
 
   function normalizeLabels(value) {
-    const defaults = isChineseLanguage() ? chineseDefaults : englishDefaults;
+    const defaults = defaultLabels();
     const provided = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     return {
       names: cleanPool(provided.names || provided.subscriptionNames, defaults.names),

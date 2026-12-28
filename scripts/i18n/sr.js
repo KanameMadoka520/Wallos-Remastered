@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "Откажи",
+  import_data_failed: "Ништа није увезено.",
+  import_data_too_large: "Датотека за увоз не сме бити већа од {limit}.",
   no_results_found: "Нема резултата",
   invalid_budget: "Буџет мора бити не-негативан број",
   invalid_budget_period: "Изабран је неважећи период буџета",

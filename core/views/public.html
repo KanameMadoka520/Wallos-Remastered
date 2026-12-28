@@ -11,7 +11,7 @@
  <link rel="stylesheet" href="styles/login-dark-theme.css?v={{ root.v|query_escape }}" id="dark-theme" {% if (not root.dark) %}disabled{% endif %}>
  <script>window.update_theme_settings={{ root.themeAuto|tojson }}; window.color_theme={{ root.color|tojson }};</script>
  <script defer src="scripts/decorative-background.js?v={{ root.v|query_escape }}"></script>
- <script defer src="scripts/i18n/en.js?v={{ root.v|query_escape }}"></script>{% if (root.lang != "en") %}<script defer src="scripts/i18n/{{ root.lang|url_part }}.js?v={{ root.v|query_escape }}"></script>{% endif %}
+ {% if (root.lang != "en") %}<script defer src="scripts/i18n/{{ root.lang|url_part }}.js?v={{ root.v|query_escape }}"></script>{% endif %}
  <script defer src="scripts/{% if root.register %}signup{% else %}public{% endif %}.js?v={{ root.v|query_escape }}"></script>
 </head>
 <body class="{{ root.dir }} public-page {% if root.register %}registration-page{% else %}login-page{% endif %} public-entry-pending decorative-background-enabled {% if root.dark %}dark{% else %}light{% endif %}">

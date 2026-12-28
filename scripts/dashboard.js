@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const item = el.closest(".ai-recommendation-item");
       const id = item.getAttribute("data-id");
 
-      fetch("endpoints/ai/delete_recommendation.php", {
+      wallosFetch("endpoints/ai/delete_recommendation.php", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

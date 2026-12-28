@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'static-cache-v25';
+const STATIC_CACHE = 'static-cache-v26';
 const LOGOS_CACHE = 'logos-cache-v25';
 
 // Keep the retired pages-cache prefix only so upgrades can delete legacy private-page caches.
@@ -8,7 +8,6 @@ const WALLOS_CACHE_PREFIXES = ['static-cache-', 'pages-cache-', 'logos-cache-'];
 const PRECACHE_ASSETS = [
     'images/icon/favicon.ico',
     'images/icon/android-chrome-192x192.png',
-    'scripts/i18n/en.js',
 ];
 
 const STATIC_PATH_PREFIXES = [

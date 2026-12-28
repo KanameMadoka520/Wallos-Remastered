@@ -193,7 +193,7 @@ impl Page<'_> {
             "maintenance_tasks",
             "list",
             metrics["failures"].text(),
-            format!("24 h · {}", self.tf("failed", "Failed")),
+            format!("24 h · {}", self.t("failed")),
             metrics["failures"].i() > 0,
         );
         let b = self.app.backups(self.now.time_zone().clone())?;
@@ -222,7 +222,7 @@ impl Page<'_> {
                 "summary": summary,
                 "severity": if warn{"watch"}else{"ok"},
                 "action": action,
-                "action_label": self.t(action),
+                "action_label": if action.is_empty() { String::new() } else { self.t(action) },
                 "details": []
             }))
         };

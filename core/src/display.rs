@@ -288,11 +288,8 @@ impl Page<'_> {
         let id = sub["id"].i();
         let seed = u32::from_str_radix(&sha(format!("{}|{id}", self.session))[..8], 16)
             .unwrap_or_default();
-        let (name, notes) = if self.lang.starts_with("zh") {
-            ("示例订阅", "仅供截图的虚构内容")
-        } else {
-            ("Sample subscription", "Fictional subscription data")
-        };
+        let name = self.t("sample_subscription");
+        let notes = self.t("sample_subscription_notes");
         let start =
             shift_month(month_start(self.today()), -1) + days(i64::from(self.today().day()) - 1);
         json!({

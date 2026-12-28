@@ -22,7 +22,7 @@
                 <div class="fields">
                     <div>
                         <div class="user-avatar">
-                            <img src="{{ root.user.avatar|safe_url }}" alt="avatar" class="avatar" id="avatarImg"
+                            <img src="{{ root.user.avatar|safe_url }}" alt="{{ tr(root.lang, "avatar") }}" class="avatar" id="avatarImg"
                                 onClick="toggleAvatarSelect()" />
                             <span class="edit-avatar" onClick="toggleAvatarSelect()" title="{{ tr(root.lang, "change_avatar") }}">
                                 <i class="fa-solid fa-pencil"></i>
@@ -259,7 +259,7 @@
         </header>
         <div class="account-api-key">
         <p>{{ root.apiHint }}</p>
-            {% if root.legacyKey %}<p id="legacy-key-info">{% if root.zh %}已有密钥仅可读取。{% else %}The existing key is read-only.{% endif %}</p>{% endif %}
+            {% if root.legacyKey %}<p id="legacy-key-info">{{ tr(root.lang, "legacy_key_read_only") }}</p>{% endif %}
             <div class="form-group-inline">
                 <input type="text" id="apikey" name="apikey" value="" autocomplete="off" placeholder="{{ tr(root.lang, "api_key") }}" readonly>
                 <input type="submit" value="{{ tr(root.lang, "regenerate") }}" id="regenerateApiKey" onClick="regenerateApiKey()" />
@@ -275,12 +275,12 @@
 
     {% if (not root.privacy) %}
     <section class="account-section" id="profile-devices">
-        <header><h2>{% if root.zh %}已连接的应用{% else %}Connected apps{% endif %}</h2></header>
+        <header><h2>{{ tr(root.lang, "connected_apps") }}</h2></header>
         <div class="account-list">
           {% for entry1 in root.appDevices %}
             <div class="app-device">
               <div><strong>{{ fallback(entry1.device, "Wallos App") }}</strong>
-                <small>{% if root.zh %}登录于 {{ entry1.created_at }} · 到期于 {{ entry1.expires_at }}{% else %}Signed in {{ entry1.created_at }} · Expires {{ entry1.expires_at }}{% endif %}</small></div>
+                <small>{{ tr(root.lang, "app_signed_in") }} {{ entry1.created_at }} · {{ tr(root.lang, "app_expires") }} {{ entry1.expires_at }}</small></div>
               <button type="button" class="secondary-button thin" data-revoke-device="{{ entry1.id }}">{{ tr(root.lang, "agent.revoke") }}</button>
             </div>
           {% endfor %}
@@ -309,11 +309,11 @@
                     <input type="button" class="secondary-button thin mobile-grow" value="{{ tr(root.lang, "export_data") }}" id="export-data" {% if (root.demo or root.privacy) %}disabled{% endif %}>
                     <input type="button" class="secondary-button thin mobile-grow" value="{{ tr(root.lang, "import_data") }}" id="import-data" {% if (root.demo or root.privacy) %}disabled{% endif %}>
                     <input type="file" id="import-data-file" accept=".json,application/json" hidden
-                           data-confirm="{{ tr(root.lang, "import_data_confirm") }} {% if root.zh %}当前付款记录、价格规则、回收站和私有附件也会被替换，请先导出备份。{% else %}This replaces the ledger, price rules, trash and private attachments as well. Export a copy first.{% endif %}">
+                           data-confirm="{{ tr(root.lang, "import_data_confirm") }} {{ tr(root.lang, "import_additional_warning") }}">
                 </div>
                 <div class="settings-notes">
                     <p><i class="fa-solid fa-circle-info"></i> {{ tr(root.lang, "data_transfer_info") }}</p>
-                    <p>{% if root.zh %}此文件还包含付款历史、分段价格和私有附件，请妥善保管。导入将替换当前账户数据。密钥、登录方式和通知凭据不会导出。单文件上限为 112 MiB。{% else %}This file also includes your payment history, pricing rules and private attachments. Keep it private. Import replaces account data. Keys, sign-in details and notification credentials are excluded. The file size limit is 112 MiB.{% endif %}</p>
+                    <p>{{ tr(root.lang, "data_transfer_contents") }}</p>
                 </div>
             </div>
             {% if root.canExport %}

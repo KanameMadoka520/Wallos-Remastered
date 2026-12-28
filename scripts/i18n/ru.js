@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "Отмена",
+  import_data_failed: "Ничего не импортировано.",
+  import_data_too_large: "Размер файла для импорта не должен превышать {limit}.",
   no_results_found: "Ничего не найдено",
   invalid_budget: "Бюджет должен быть неотрицательным числом",
   invalid_budget_period: "Выбран недопустимый бюджетный период",

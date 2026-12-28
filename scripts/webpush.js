@@ -93,7 +93,7 @@
         subscription = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key});
         created = true;
       }
-      const fallbackName = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone / iPad' : 'Browser';
+      const fallbackName = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone / iPad' : translate('webpush_browser');
       render(await api({action:'register', device_name:name.value.trim() || fallbackName, subscription:subscription.toJSON()}));
       showSuccessMessage(translate('webpush_device_enabled'));
     } catch (error) {

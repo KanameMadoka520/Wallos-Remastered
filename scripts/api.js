@@ -1,3 +1,15 @@
+// Keep same-origin fragments and action feedback in the language of this tab.
+// Do not change global fetch or attach custom headers to external services.
+function wallosFetch(url, options = {}) {
+  const target = new URL(url, document.baseURI);
+  if (!window.lang || target.origin !== location.origin || !target.pathname.includes("/endpoints/")) {
+    return fetch(url, options);
+  }
+  const headers = new Headers(options.headers);
+  headers.set("X-Wallos-Language", window.lang);
+  return fetch(url, { ...options, headers });
+}
+
 (function (window) {
   function isSessionFailurePayload(data) {
     return Boolean(
@@ -81,8 +93,8 @@
 
   function translateFallback(key, fallback) {
     if (typeof window.translate === "function") {
-      const translated = window.translate(key);
-      if (translated && translated !== "[Translation Missing]") {
+      const translated = window.translate(key, "");
+      if (translated) {
         return translated;
       }
     }
@@ -323,7 +335,7 @@
         }
       }
 
-      const response = await fetch(url, {
+      const response = await wallosFetch(url, {
         method,
         headers: requestHeaders,
         body,

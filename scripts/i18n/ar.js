@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "إلغاء",
+  import_data_failed: "لم يتم استيراد أي شيء.",
+  import_data_too_large: "يجب ألا يتجاوز حجم ملف الاستيراد {limit}.",
   push_not_supported: "الإشعارات الفورية غير مدعومة في هذا المتصفح.",
   push_permission_denied: "لم يتم منح إذن الإشعارات.",
   delete: "حذف",

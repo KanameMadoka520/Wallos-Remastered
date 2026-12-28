@@ -319,7 +319,7 @@
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="gotify">
-                    {% if root.shared.gotify_server %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
+                    {% if root.shared.gotify_server %}<div class="settings-notes"><p>{{ tr(root.lang, "shared_service_hint") }}</p></div>{% endif %}
                     <div class="form-group-inline">
                         <input type="checkbox" id="gotifyenabled" name="gotifyenabled"
                             {% if truth(root.notice.gotify.enabled) %}checked{% endif %}>
@@ -356,7 +356,7 @@
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="pushover">
-                    {% if root.shared.pushover_token %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
+                    {% if root.shared.pushover_token %}<div class="settings-notes"><p>{{ tr(root.lang, "shared_service_hint") }}</p></div>{% endif %}
                     <div class="form-group-inline">
                         <input type="checkbox" id="pushoverenabled" name="pushoverenabled"
                             {% if truth(root.notice.pushover.enabled) %}checked{% endif %}>
@@ -390,7 +390,7 @@
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="telegram">
-                    {% if root.shared.telegram_bot_token %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
+                    {% if root.shared.telegram_bot_token %}<div class="settings-notes"><p>{{ tr(root.lang, "shared_service_hint") }}</p></div>{% endif %}
                     <div class="form-group-inline">
                         <input type="checkbox" id="telegramenabled" name="telegramenabled"
                             {% if truth(root.notice.telegram.enabled) %}checked{% endif %}>
@@ -489,7 +489,7 @@
                     </h3>
                 </header>
                 <div class="account-notification-section-settings" data-type="ntfy">
-                    {% if root.shared.ntfy_server %}<div class="settings-notes"><p>{% if root.zh %}已配置实例共享服务，对应配置留空即可使用。{% else %}The administrator configured a shared service. Leave its field blank to use it.{% endif %}</p></div>{% endif %}
+                    {% if root.shared.ntfy_server %}<div class="settings-notes"><p>{{ tr(root.lang, "shared_service_hint") }}</p></div>{% endif %}
                     <div class="form-group-inline">
                         <input type="checkbox" id="ntfyenabled" name="ntfyenabled" {% if truth(root.notice.ntfy.enabled) %}checked{% endif %}>
                         <label for="ntfyenabled" class="capitalize">{{ tr(root.lang, "enabled") }}</label>
@@ -773,7 +773,7 @@
             <h2>{{ tr(root.lang, "fixer_api_key") }}</h2>
         </header>
         <div class="account-fixer">
-            {% if root.fxUsage %}<p>{% if root.zh %}本月已用请求{% else %}Requests this month{% endif %} {{ root.fxUsage.used }} / {{ root.fxUsage.total }}</p>{% endif %}
+            {% if root.fxUsage %}<p>{{ tr(root.lang, "requests_this_month") }} {{ root.fxUsage.used }} / {{ root.fxUsage.total }}</p>{% endif %}
             <div class="form-group">
                 <input type="password" name="fixer-key" data-configured="{{ root.fx.configured }}" id="fixerKey" aria-label="{{ tr(root.lang, "api_key") }}" data-provider="{{ root.fx.provider }}" data-saved-hint="{{ root.savedHint }}" autocomplete="off" value=""
                     placeholder="{% if root.fx.configured %}{{ root.savedHint }}{% else %}{{ tr(root.lang, "api_key") }}{% endif %}" >
@@ -790,7 +790,7 @@
             <div class="buttons">
                 <input type="submit" value="{{ tr(root.lang, "save") }}" id="addFixerKey"
                     onClick="addFixerKeyButton()" class="thin mobile-grow" />
-                <button type="button" class="secondary-button thin mobile-grow" id="removeFixerKey" {% if (not root.canConvert) %}hidden{% endif %}>{% if root.zh %}停用并清除密钥{% else %}Disable and clear key{% endif %}</button>
+                <button type="button" class="secondary-button thin mobile-grow" id="removeFixerKey" {% if (not root.canConvert) %}hidden{% endif %}>{{ tr(root.lang, "disable_and_clear_key") }}</button>
             </div>
             <div class="settings-notes">
                 <p><i class="fa-solid fa-circle-info"></i>{{ tr(root.lang, "fixer_info") }}</p>
@@ -807,7 +807,7 @@
                     {{ tr(root.lang, "get_key_alternative") }}
                     <span>
                         https://apilayer.com
-                        <a href="https://apilayer.com/marketplace/fixer-api" title="Get free fixer api key"
+                        <a href="https://apilayer.com/marketplace/fixer-api" title="{{ tr(root.lang, "get_free_fixer_api_key") }}"
                             target="_blank">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
@@ -830,7 +830,7 @@
           </div>
           <div class="buttons">
             <button type="submit" class="button thin mobile-grow">{{ tr(root.lang, "save") }}</button>
-            <button id="image-provider-check" type="button" class="secondary-button thin mobile-grow" {% if (not root.googleConfigured) %}hidden{% endif %}>{% if root.zh %}查询用量{% else %}Check quota{% endif %}</button>
+            <button id="image-provider-check" type="button" class="secondary-button thin mobile-grow" {% if (not root.googleConfigured) %}hidden{% endif %}>{{ tr(root.lang, "check_quota") }}</button>
             <button id="image-provider-remove" type="button" class="secondary-button thin mobile-grow" {% if (not root.googleConfigured) %}hidden{% endif %}>{{ tr(root.lang, "clear") }}</button>
           </div>
           <output role="status" id="image-provider-status"></output>
@@ -870,8 +870,8 @@
                     <option value="chatgpt" {% if same(root.ai.type, "chatgpt") %}selected{% endif %}>ChatGPT</option>
                     <option value="gemini" {% if same(root.ai.type, "gemini") %}selected{% endif %}>Gemini</option>
                     <option value="openrouter" {% if same(root.ai.type, "openrouter") %}selected{% endif %}>OpenRouter</option>
-                    <option value="ollama" {% if same(root.ai.type, "ollama") %}selected{% endif %}>Local Ollama</option>
-                    <option value="openai-compatible" {% if same(root.ai.type, "openai-compatible") %}selected{% endif %}>OpenAI Compatible</option>
+                    <option value="ollama" {% if same(root.ai.type, "ollama") %}selected{% endif %}>{{ tr(root.lang, "ai_local_ollama") }}</option>
+                    <option value="openai-compatible" {% if same(root.ai.type, "openai-compatible") %}selected{% endif %}>{{ tr(root.lang, "ai_openai_compatible") }}</option>
                 </select>
             </div>
             <div class="form-group-inline" id="ai_url_group"
@@ -890,7 +890,7 @@
                     class="{% if same(root.ai.type, "ollama") %}hidden{% endif %}"
                     data-default="{{ tr(root.lang, "api_key") }}"
                     data-saved="{{ tr(root.lang, "ai_profile_saved_key") }}" value="" />
-                <button type="button" id="toggleAiApiKey" class="button secondary-button icon-button {% if same(root.ai.type, "ollama") %}hidden{% endif %}" onclick="toggleAiApiKeyVisibility()" aria-label="Toggle API key visibility">
+                <button type="button" id="toggleAiApiKey" class="button secondary-button icon-button {% if same(root.ai.type, "ollama") %}hidden{% endif %}" onclick="toggleAiApiKeyVisibility()" aria-label="{{ tr(root.lang, "toggle_api_key_visibility") }}">
                     <i class="fa-solid fa-eye"></i>
                 </button>
                 <button type="button" id="fetchModelsButton" class="button thin" onclick="fetch_ai_models()">

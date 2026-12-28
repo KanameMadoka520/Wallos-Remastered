@@ -1,4 +1,7 @@
 globalThis.i18n = Object.assign({}, globalThis.wallosI18nEnglish || {}, {
+  cancel: "रद्द करें",
+  import_data_failed: "कुछ भी आयात नहीं किया गया।",
+  import_data_too_large: "आयात की जाने वाली फ़ाइल का आकार {limit} से ज़्यादा नहीं हो सकता।",
   // Dashboard
   error_reloading_subscription: "सब्सक्रिप्शन दोबारा लोड करने में त्रुटि:",
   error_fetching_image_results: "इमेज के नतीजे लाने में त्रुटि:",

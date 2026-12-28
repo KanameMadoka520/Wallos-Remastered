@@ -10,7 +10,7 @@
       <option value="duckduckgo">DuckDuckGo</option>
       <option value="brave">Brave</option>
       {% if root.googleConfigured %}<option value="google">Google · SerpAPI</option>{% endif %}
-      <option value="web">{% if root.zh %}网页搜索{% else %}Web{% endif %}</option>
+      <option value="web">{{ tr(root.lang, "web_search") }}</option>
     </select>
     <input type="submit" value="{{ tr(root.lang, "search") }}">
   </form>
@@ -33,7 +33,7 @@
           image.src = item.image;
           results.append(image);
         }
-        if (!results.childElementCount) results.textContent = translate('no_results');
+        if (!results.childElementCount) results.textContent = translate('no_results_found');
       } catch (_) {
         results.textContent = translate('error');
       } finally {

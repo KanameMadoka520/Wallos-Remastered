@@ -193,6 +193,17 @@ impl Page<'_> {
                 vec![],
             )?;
             for preset in &mut presets {
+                // Only localize the original built-in labels in the view model.
+                // Custom presets and the stored names are left untouched.
+                let label = match (preset["id"].i(), preset["name"].s()) {
+                    (1, "测试用极低速率限制预设") => Some("rate_limit_preset_test"),
+                    (2, "常规速率限制预设") => Some("rate_limit_preset_regular"),
+                    (3, "推荐常规速率限制预设") => Some("rate_limit_preset_recommended"),
+                    _ => None,
+                };
+                if let Some(key) = label {
+                    preset["name"] = self.t(key).into()
+                }
                 preset["config"] = preset.take_key("config_json").parse_or(J::Null)
             }
             v["rateLimitPresetsJson"] = compact(&presets).into();

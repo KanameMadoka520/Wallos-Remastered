@@ -3,7 +3,7 @@
       <div class="logo">
         <a href="." class="wallos-header-brand" aria-label="Wallos Remastered"
           data-transition-label="{{ tr(root.lang, "dashboard") }}">
-          <div class="logo-image" title="Wallos - Subscription Tracker">
+          <div class="logo-image" title="Wallos · {{ tr(root.lang, "subscription_tracker") }}">
             {{ icon("logo") }}
           </div>
           <span class="wallos-header-edition" lang="en" dir="ltr" aria-hidden="true">[Remastered]</span>
@@ -20,7 +20,7 @@
       <nav aria-label="{{ tr(root.lang, "profile") }}">
         <div class="dropdown">
           <button class="dropbtn" onClick="toggleDropdown()">
-            <img src="{{ root.user.avatar|safe_url }}" alt="me" id="avatar">
+            <img src="{{ root.user.avatar|safe_url }}" alt="{{ tr(root.lang, "avatar") }}" id="avatar">
             <span id="user" class="mobileNavigationHideOnMobile">{{ root.user.username }}</span>
           </button>
           <div class="dropdown-content">

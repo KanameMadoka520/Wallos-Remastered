@@ -56,6 +56,16 @@ assert value('SELECT count(*) FROM request_logs') == count
 for target in ('/subscriptions', '/subscriptions.php', '/agent.php', '/'):
     assert request(target, 303)[1]['Location'] == '/login.php'
 
+# A blocked login has no displayable timestamp. Do not send a raw %s to the form.
+with db:
+    db.execute("INSERT INTO login_attempts(username,blocked_until) VALUES(?,datetime('now','+1 hour'))",
+               ('i18n-test',))
+for lang in ('en', 'zh_cn', 'zh_tw'):
+    strings = json.loads((Path(__file__).resolve().parents[1] / 'core/i18n' / (lang + '.json')).read_text())
+    _, _, body = request('/login.php?set_language=' + lang, 200,
+                         {'username': 'i18n-test', 'password': 'test'})
+    assert strings['too_many_login_attempts'].encode() in body and b'%s' not in body
+
 for remember in (False, True):
     form = {k: fixture[k] for k in ('username', 'password')}
     if remember:

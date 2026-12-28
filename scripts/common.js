@@ -17,19 +17,15 @@ const CLIENT_ANOMALY_ENDPOINT = "endpoints/client/loganomaly.php";
 const CLIENT_ANOMALY_DEDUPE_WINDOW_MS = 30000;
 const recentClientAnomalyFingerprints = new Map();
 function getPreferredUiLanguage() {
-  const languageCookie = getCookie("language");
-  if (languageCookie) {
-    return String(languageCookie).toLowerCase();
-  }
-
-  return String(navigator.language || "").toLowerCase();
+  return String(window.lang || document.documentElement.lang || getCookie("language") || navigator.language || "")
+    .toLowerCase().replace(/-/g, "_");
 }
 
 function translateWithFallback(key, fallback, localizedFallbacks = null) {
   if (typeof translate === "function") {
     try {
-      const translated = translate(key);
-      if (translated && translated !== "[Translation Missing]") {
+      const translated = translate(key, "");
+      if (translated) {
         return translated;
       }
     } catch (error) {
@@ -39,7 +35,7 @@ function translateWithFallback(key, fallback, localizedFallbacks = null) {
 
   if (localizedFallbacks && typeof localizedFallbacks === "object") {
     const uiLanguage = getPreferredUiLanguage();
-    if (uiLanguage.startsWith("zh_tw") || uiLanguage.startsWith("zh-hk")) {
+    if (/^zh_(tw|hk|mo|hant)/.test(uiLanguage)) {
       return localizedFallbacks.zh_tw || localizedFallbacks.zh_cn || localizedFallbacks.en || fallback;
     }
 
@@ -207,39 +203,16 @@ window.WallosClientCache = {
 function getRequestQueueNoticeMessages(status, pendingCount = 0) {
   if (status === "success") {
     return {
-      title: translateWithFallback("request_queue_success_title", "处理完成", {
-        en: "Processing complete",
-        zh_cn: "处理完成",
-        zh_tw: "處理完成",
-      }),
-      body: translateWithFallback("request_queue_success_body", "排队中的后台写入已经处理完成。", {
-        en: "Queued backend writes have finished.",
-        zh_cn: "排队中的后台写入已经处理完成。",
-        zh_tw: "排隊中的後台寫入已處理完成。",
-      }),
+      title: translate("request_queue_success_title"),
+      body: translate("request_queue_success_body"),
     };
   }
 
-  const multipleFallback = `当前仍有 ${pendingCount} 个写入请求等待完成。`;
-  const body = pendingCount > 1
-    ? translateWithFallback("request_queue_pending_body_multiple", multipleFallback, {
-      en: `%1$d write requests are still waiting to finish.`,
-      zh_cn: "当前仍有 %1$d 个写入请求等待完成。",
-      zh_tw: "目前仍有 %1$d 個寫入請求等待完成。",
-    }).replace("%1$d", String(pendingCount))
-    : translateWithFallback("request_queue_pending_body", "后台写入较忙，正在排队处理，请稍候。", {
-      en: "The server is busy writing data. Your request is queued and will finish shortly.",
-      zh_cn: "服务器写入较忙，当前请求正在排队处理，请稍候。",
-      zh_tw: "伺服器寫入較忙，目前請求正在排隊處理，請稍候。",
-    });
-
   return {
-    title: translateWithFallback("request_queue_pending_title", "后台操作排队处理中", {
-      en: "Backend queue in progress",
-      zh_cn: "后台操作排队处理中",
-      zh_tw: "後台操作排隊處理中",
-    }),
-    body,
+    title: translate("request_queue_pending_title"),
+    body: pendingCount > 1
+      ? translate("request_queue_pending_body_multiple").replace("{count}", String(pendingCount))
+      : translate("request_queue_pending_body"),
   };
 }
 
@@ -952,7 +925,7 @@ async function wallosRequest(url, options = {}) {
   const requestQueueTracker = startRequestQueueTracking(normalizedMethod, options);
 
   try {
-    const response = await fetch(url, {
+    const response = await wallosFetch(url, {
       method: normalizedMethod,
       headers: buildWallosRequestHeaders({
         headers,

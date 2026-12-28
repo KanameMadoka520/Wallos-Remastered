@@ -3,9 +3,9 @@
 function mountStatsCharts(graphs, currency) {
   if (!window.Chart || window.WallosScreenshotPrivacy?.isEnabled?.()) return;
   const labels = new Map(graphs.map(graph => [graph.id, graph]));
-  const formatter = new Intl.NumberFormat(navigator.language, /^[A-Z]{3}$/.test(currency)
+  const formatter = new Intl.NumberFormat(wallosLocale, /^[A-Z]{3}$/.test(currency)
     ? { style: 'currency', currency } : { maximumFractionDigits: 2 });
-  const integer = new Intl.NumberFormat(navigator.language, { maximumFractionDigits: 0 });
+  const integer = new Intl.NumberFormat(wallosLocale, { maximumFractionDigits: 0 });
   const colors = ['#7b72df', '#259b8c', '#ea9358', '#498bd4', '#d46991', '#86ac46', '#9777af', '#a16c51'];
   const shorten = (label, length = 25) => {
     const chars = Array.from(String(label));
